@@ -3091,7 +3091,7 @@
         endEmoji.textContent = showSaveForm ? '⏰' : '🏆';
         endSummary.textContent = showSaveForm
           ? ('總分 ' + totalScore + '・到達第 ' + currentStage + ' 關（' + getCurrentTheme().name + '）')
-          : '記錄已同步保存至本機多層儲存';
+          : '記錄已同步保存至本機，並支援雲端排行榜';
         renderLeaderboard();
         endModal.classList.remove('hidden');
         resetViewportScale();
@@ -3413,14 +3413,15 @@
       initApp();
     })();
   </script>
-  <script type="module">
+  
+<script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
   import {
     getFirestore, collection, addDoc, query, orderBy, limit, getDocs
   } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
 
   const firebaseConfig = {
-    apiKey: "AIzaSyD-6JzMTKv6r5gCYdXtTTKwsfz4NgpZ7yU",
+  apiKey: "AIzaSyD-6JzMTKv6r5gCYdXtTTKwsfz4NgpZ7yU",
   authDomain: "brandwonggame-rank-eb9d7.firebaseapp.com",
   projectId: "brandwonggame-rank-eb9d7",
   storageBucket: "brandwonggame-rank-eb9d7.firebasestorage.app",
@@ -3432,7 +3433,6 @@
   const app = initializeApp(firebaseConfig);
   const db = getFirestore(app);
 
-  // 遊戲結束時呼叫：submitScore("小櫻", 1200)
   window.submitScore = async function (name, score) {
     const cleanName = String(name || "Player").trim().slice(0, 16);
     await addDoc(collection(db, "scores"), {
@@ -3442,13 +3442,33 @@
     });
   };
 
-  // 打開排行榜時呼叫：const top10 = await fetchTopScores()
   window.fetchTopScores = async function () {
     const q = query(collection(db, "scores"), orderBy("score", "desc"), limit(10));
     const snap = await getDocs(q);
     return snap.docs.map(d => d.data());
   };
+
+  // 自動綁定存檔區裡的第一個按鈕（免找監聽器位置）
+  window.addEventListener("DOMContentLoaded", () => {
+    const box = document.getElementById("saveScoreBox") || document.querySelector("[id*='saveScore']");
+    const btn = box ? box.querySelector("button") : null;
+    if (!btn || btn.dataset.fbBound) return;
+    btn.dataset.fbBound = "1";
+
+    btn.addEventListener("click", async () => {
+      const input = box.querySelector("input");
+      const playerName = (input?.value || "Player").trim().slice(0, 16);
+      const scoreVal = typeof totalScore !== "undefined" ? totalScore : 0;
+      try {
+        await window.submitScore(playerName, scoreVal);
+        if (typeof renderLeaderboard === "function") renderLeaderboard();
+      } catch (err) {
+        console.warn("雲端排行榜上傳失敗", err);
+      }
+    });
+  });
 </script>
+
 
 </body>
 </html>
