@@ -1,12 +1,11 @@
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
-     <meta name="apple-mobile-web-app-capable" content="yes" />
-   <meta name="mobile-web-app-capable" content="yes" />
-   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-   <meta name="apple-mobile-web-app-title" content="套索合成" />
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black" />
   <title>奇幻套索合成物語 (Stage Merge Story)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -18,6 +17,7 @@
       inset: 0;
       width: 100%;
       height: 100%;
+      min-height: 100lvh;
       margin: 0;
       padding: 0;
       overflow: hidden;
@@ -28,6 +28,23 @@
       user-select: none;
       touch-action: none;
       overscroll-behavior: none;
+    }
+
+    #gameCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      min-height: 100lvh;
+      display: block;
+      touch-action: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    #hud {
+      padding-top: max(8px, env(safe-area-inset-top));
+      padding-left: max(8px, env(safe-area-inset-left));
+      padding-right: max(8px, env(safe-area-inset-right));
     }
 
     #gameCanvas {
@@ -2996,49 +3013,26 @@
         hudTimer.className = 'text-xs sm:text-sm font-black tabular-nums ' + (timeLeft <= 30 ? 'text-rose-400' : 'text-white');
       }
 
-     function renderLeaderboardRows(list) {
-  leaderboardList.innerHTML = '';
-  if (!list || list.length === 0) {
-    leaderboardList.innerHTML = '<div class="text-center text-slate-400 py-4">暫時未有紀錄，快來挑戰成為第一名！</div>';
-    return;
-  }
-  list.slice(0, 10).forEach(function (item, idx) {
-    const row = document.createElement('div');
-    row.className = 'flex items-center justify-between px-3 py-2 rounded-xl bg-white/10 border border-white/12';
-    const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : (idx + 1) + '.';
-    row.innerHTML =
-      '<div class="flex items-center gap-2 min-w-0">' +
-      '<span class="font-extrabold w-6 text-center">' + medal + '</span>' +
-      '<div class="truncate"><div class="font-bold text-white truncate">' + String(item.name || '玩家') + '</div>' +
-      '<div class="text-[10px] text-slate-400">第 ' + (item.stage || 1) + ' 關・' + (item.themeName || '') + '</div></div></div>' +
-      '<div class="font-black text-amber-300 ml-2">' + (Number(item.score) || 0) + '</div>';
-    leaderboardList.appendChild(row);
-  });
-}
-
-async function renderLeaderboard() {
-  const localList = loadLeaderboard();
-  renderLeaderboardRows(localList);
-
-  if (typeof window.fetchTopScores === 'function') {
-    try {
-      const cloudList = await window.fetchTopScores();
-      if (Array.isArray(cloudList)) {
-        cloudList.sort(function (a, b) { return (b.score || 0) - (a.score || 0); });
-        saveLeaderboard(cloudList);
-        renderLeaderboardRows(cloudList);
+      function renderLeaderboard() {
+        const list = loadLeaderboard();
+        leaderboardList.innerHTML = '';
+        if (list.length === 0) {
+          leaderboardList.innerHTML = '<div class="text-center text-slate-400 py-4">暫時未有紀錄，快來挑戰成為第一名！</div>';
+          return;
+        }
+        list.forEach(function (item, idx) {
+          const row = document.createElement('div');
+          row.className = 'flex items-center justify-between px-3 py-2 rounded-xl bg-white/10 border border-white/12';
+          const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : (idx + 1) + '.';
+          row.innerHTML =
+            '<div class="flex items-center gap-2 min-w-0">' +
+            '<span class="font-extrabold w-6 text-center">' + medal + '</span>' +
+            '<div class="truncate"><div class="font-bold text-white truncate">' + String(item.name || '玩家') + '</div>' +
+            '<div class="text-[10px] text-slate-400">第 ' + (item.stage || 1) + ' 關・' + (item.themeName || '') + '</div></div></div>' +
+            '<div class="font-black text-amber-300 ml-2">' + item.score + '</div>';
+          leaderboardList.appendChild(row);
+        });
       }
-    } catch (err) {
-      console.warn('讀取雲端排行榜失敗，改用本機快取：', err);
-    }
-  }
-}
-
-window.addEventListener('firebase-leaderboard-ready', function () {
-  if (!endModal.classList.contains('hidden')) {
-    renderLeaderboard();
-  }
-});
 
       function startStage(stageNum, keepTotalScore) {
         audio.ensureContext();
@@ -3118,7 +3112,7 @@ window.addEventListener('firebase-leaderboard-ready', function () {
         endEmoji.textContent = showSaveForm ? '⏰' : '🏆';
         endSummary.textContent = showSaveForm
           ? ('總分 ' + totalScore + '・到達第 ' + currentStage + ' 關（' + getCurrentTheme().name + '）')
-          : '記錄已同步保存至本機，並支援雲端排行榜';
+          : '記錄已同步保存至本機多層儲存';
         renderLeaderboard();
         endModal.classList.remove('hidden');
         resetViewportScale();
@@ -3283,42 +3277,25 @@ window.addEventListener('firebase-leaderboard-ready', function () {
 
       playerNameInput.addEventListener('blur', function () { window.setTimeout(resetViewportScale, 120); });
 
-bindTap(saveScoreBtn, async function () {
-  if (scoreSavedThisRound) return;
-  const name = (playerNameInput.value || '神秘玩家').trim().slice(0, 12) || '神秘玩家';
-  const entry = {
-    name: name,
-    score: totalScore,
-    stage: currentStage,
-    themeName: getCurrentTheme().name,
-    date: new Date().toLocaleDateString('zh-Hant')
-  };
-
-  const list = loadLeaderboard();
-  list.push(entry);
-  list.sort(function (a, b) { return b.score - a.score; });
-  saveLeaderboard(list);
-  renderLeaderboardRows(list);
-
-  scoreSavedThisRound = true;
-  saveMsg.classList.remove('hidden');
-  playerNameInput.blur();
-  resetViewportScale();
-
-  if (typeof window.submitScore === 'function') {
-    try {
-      await window.submitScore(name, totalScore, {
-        stage: currentStage,
-        themeName: getCurrentTheme().name
+      bindTap(saveScoreBtn, function () {
+        if (scoreSavedThisRound) return;
+        const name = (playerNameInput.value || '神秘玩家').trim().slice(0, 12) || '神秘玩家';
+        const list = loadLeaderboard();
+        list.push({
+          name: name,
+          score: totalScore,
+          stage: currentStage,
+          themeName: getCurrentTheme().name,
+          date: new Date().toLocaleDateString('zh-Hant')
+        });
+        list.sort(function (a, b) { return b.score - a.score; });
+        saveLeaderboard(list);
+        scoreSavedThisRound = true;
+        saveMsg.classList.remove('hidden');
+        renderLeaderboard();
+        playerNameInput.blur();
+        resetViewportScale();
       });
-      await renderLeaderboard();
-    } catch (err) {
-      console.warn('雲端排行榜上傳失敗：', err);
-      saveMsg.textContent = '⚠️ 僅存於本機（雲端上傳失敗，請檢查 Firestore 權限）';
-      saveMsg.className = 'text-xs text-amber-300 mt-1.5';
-    }
-  }
-});
 
       window.addEventListener('keydown', function (e) {
         if (e.key === 'p' || e.key === 'P' || e.key === ' ') {
@@ -3457,46 +3434,5 @@ bindTap(saveScoreBtn, async function () {
       initApp();
     })();
   </script>
-  
-<script type="module">
-  import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
-  import {
-    getFirestore, collection, addDoc, query, orderBy, limit, getDocs
-  } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
-
-  const firebaseConfig = {
-    apiKey: "AIzaSyD-6JzMTKv6r5gCYdXtTTKwsfz4NgpZ7yU",
-    authDomain: "brandwonggame-rank-eb9d7.firebaseapp.com",
-    projectId: "brandwonggame-rank-eb9d7",
-    storageBucket: "brandwonggame-rank-eb9d7.firebasestorage.app",
-    messagingSenderId: "43869037580",
-    appId: "1:43869037580:web:bc6cd4d4e778760d45ba29"
-  };
-
-  const app = initializeApp(firebaseConfig);
-  const db = getFirestore(app);
-
-  window.submitScore = async function (name, score, meta = {}) {
-    const cleanName = String(name || "神秘玩家").trim().slice(0, 12) || "神秘玩家";
-    await addDoc(collection(db, "scores"), {
-      name: cleanName,
-      score: Number(score) || 0,
-      stage: Number(meta.stage) || 1,
-      themeName: String(meta.themeName || ""),
-      date: new Date().toLocaleDateString("zh-Hant"),
-      createdAt: Date.now()
-    });
-  };
-
-  window.fetchTopScores = async function () {
-    const q = query(collection(db, "scores"), orderBy("score", "desc"), limit(10));
-    const snap = await getDocs(q);
-    return snap.docs.map(d => d.data());
-  };
-
-  window.dispatchEvent(new Event("firebase-leaderboard-ready"));
-</script>
-
-
 </body>
 </html>
