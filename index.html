@@ -36,23 +36,6 @@
       inset: 0;
       width: 100%;
       height: 100%;
-      min-height: 100lvh;
-      display: block;
-      touch-action: none;
-      -webkit-tap-highlight-color: transparent;
-    }
-
-    #hud {
-      padding-top: max(8px, env(safe-area-inset-top));
-      padding-left: max(8px, env(safe-area-inset-left));
-      padding-right: max(8px, env(safe-area-inset-right));
-    }
-
-    #gameCanvas {
-      position: fixed;
-      inset: 0;
-      width: 100%;
-      height: 100%;
       height: 100lvh;
       min-height: 100lvh;
       display: block;
@@ -528,7 +511,7 @@
       <div class="mt-4">
         <div class="flex items-center justify-between mb-2">
           <span class="text-sm font-extrabold text-amber-200">🏆 Top 10 排行榜</span>
-          <span class="text-[10px] text-slate-400">多層持久化保存</span>
+          <span class="text-[10px] text-slate-400">Firebase 雲端同步</span>
         </div>
         <div id="leaderboardList" class="space-y-1.5 max-h-48 overflow-y-auto pr-1 text-xs"></div>
       </div>
@@ -807,35 +790,20 @@
       // 6. Web Audio Multi-Style BGM & SFX (15 Distinct 15s+ Tracks)
       // ============================================================
       const BGM_TRACKS = [
-        // 1. 晨光森林八音盒 (Sine, 輕快明亮, ~18.2s)
         { name: '晨光森林八音盒', type: 'sine', bassType: 'sine', tempo: 380, dur: 0.48, vol: 0.036, bassNotes: [261.63,0,0,0, 196.00,0,0,0, 220.00,0,0,0, 174.61,0,0,0, 261.63,0,0,0, 196.00,0,0,0, 220.00,0,196.00,0, 174.61,0,196.00,0, 261.63,0,0,0, 196.00,0,0,0, 220.00,0,0,0, 196.00,0,0,0], notes: [523.25,659.25,783.99,659.25, 587.33,739.99,880.00,739.99, 659.25,523.25,440.00,523.25, 587.33,698.46,659.25,0, 783.99,987.77,1046.5,987.77, 880.00,783.99,659.25,587.33, 523.25,659.25,783.99,880.00, 783.99,659.25,587.33,0, 698.46,880.00,1046.5,880.00, 783.99,659.25,587.33,659.25, 523.25,587.33,659.25,783.99, 659.25,587.33,523.25,0] },
-        // 2. 復古 8-bit 冒險晶片曲 (Square, 快節奏, ~15.4s)
         { name: '復古8-bit冒險', type: 'square', bassType: 'triangle', tempo: 320, dur: 0.18, vol: 0.018, bassNotes: [130.81,130.81,196.00,196.00, 146.83,146.83,220.00,220.00, 164.81,164.81,196.00,196.00, 130.81,164.81,196.00,0, 174.61,174.61,220.00,220.00, 164.81,164.81,196.00,196.00, 146.83,146.83,174.61,196.00, 130.81,196.00,130.81,0, 130.81,130.81,196.00,196.00, 110.00,110.00,164.81,164.81, 174.61,174.61,196.00,196.00, 130.81,196.00,130.81,0], notes: [523.25,0,659.25,783.99, 659.25,783.99,1046.5,0, 880.00,783.99,698.46,659.25, 587.33,659.25,783.99,0, 698.46,880.00,1046.5,880.00, 783.99,659.25,523.25,659.25, 587.33,698.46,783.99,698.46, 659.25,587.33,523.25,0, 523.25,659.25,523.25,783.99, 659.25,880.00,783.99,659.25, 698.46,783.99,880.00,987.77, 1046.5,783.99,523.25,0] },
-        // 3. 暖陽烏克麗麗民謠 (Triangle, 輕快搖擺, ~16.8s)
         { name: '暖陽烏克麗麗', type: 'triangle', bassType: 'sine', tempo: 350, dur: 0.28, vol: 0.04, bassNotes: [196.00,0,196.00,0, 146.83,0,146.83,0, 164.81,0,164.81,0, 130.81,0,130.81,0, 196.00,0,196.00,0, 146.83,0,146.83,0, 130.81,0,146.83,0, 196.00,0,196.00,0, 164.81,0,164.81,0, 130.81,0,130.81,0, 146.83,0,146.83,0, 196.00,0,196.00,0], notes: [392.00,493.88,587.33,493.88, 659.25,587.33,493.88,392.00, 329.63,440.00,523.25,440.00, 587.33,523.25,440.00,0, 392.00,493.88,587.33,783.99, 659.25,587.33,493.88,587.33, 523.25,493.88,440.00,493.88, 392.00,493.88,392.00,0, 440.00,523.25,659.25,523.25, 493.88,587.33,659.25,587.33, 523.25,493.88,440.00,392.00, 493.88,587.33,392.00,0] },
-        // 4. 深海夢幻水晶 (Sine 慢板長音, ~21.6s)
         { name: '深海夢幻水晶', type: 'sine', bassType: 'sine', tempo: 480, dur: 0.9, vol: 0.032, bassNotes: [146.83,0,0,0,0,0, 164.81,0,0,0,0,0, 174.61,0,0,0,0,0, 130.81,0,0,0,0,0, 146.83,0,0,0,0,0, 164.81,0,0,0,0,0, 130.81,0,0,0,0,0, 146.83,0,0], notes: [587.33,0,880.00,0, 783.99,0,659.25,0, 523.25,0,698.46,0, 659.25,0,587.33,0, 440.00,0,523.25,0, 659.25,0,783.99,0, 880.00,0,783.99,0, 659.25,0,523.25,0, 587.33,0,698.46,0, 880.00,0,1046.5,0, 880.00,0,659.25,0, 587.33,0] },
-        // 5. 極光星空圓舞曲 (3/4 拍優雅, ~17.6s)
         { name: '極光星空圓舞曲', type: 'sine', bassType: 'triangle', tempo: 390, dur: 0.55, vol: 0.035, bassNotes: [220.00,0,0, 174.61,0,0, 196.00,0,0, 130.81,0,0, 220.00,0,0, 174.61,0,0, 164.81,0,0, 220.00,0,0, 146.83,0,0, 196.00,0,0, 130.81,0,0, 174.61,0,0, 164.81,0,0, 196.00,0,0, 220.00,0,0], notes: [659.25,783.99,880.00, 783.99,659.25,523.25, 587.33,698.46,783.99, 659.25,0,523.25, 880.00,987.77,1046.5, 987.77,880.00,783.99, 659.25,739.99,880.00, 659.25,0,0, 587.33,698.46,880.00, 783.99,659.25,587.33, 523.25,659.25,783.99, 698.46,587.33,523.25, 493.88,587.33,659.25, 587.33,523.25,493.88, 440.00,0,0] },
-        // 6. 賽博龐克電音律動 (Sawtooth, 強勁貝斯, ~15.8s)
         { name: '賽博龐克電音', type: 'sawtooth', bassType: 'sawtooth', tempo: 330, dur: 0.19, vol: 0.015, bassNotes: [110.00,0,110.00,110.00, 87.31,0,87.31,87.31, 98.00,0,98.00,98.00, 110.00,0,130.81,123.47, 110.00,0,110.00,110.00, 87.31,0,87.31,87.31, 98.00,0,98.00,110.00, 123.47,110.00,98.00,82.41, 110.00,0,110.00,110.00, 130.81,0,130.81,130.81, 146.83,0,146.83,146.83, 123.47,110.00,82.41,0], notes: [440.00,440.00,523.25,440.00, 349.23,349.23,440.00,523.25, 392.00,392.00,493.88,587.33, 523.25,440.00,392.00,329.63, 440.00,523.25,659.25,523.25, 587.33,523.25,440.00,349.23, 392.00,493.88,587.33,659.25, 587.33,493.88,440.00,0, 880.00,783.99,659.25,523.25, 659.25,587.33,523.25,440.00, 587.33,659.25,783.99,880.00, 783.99,659.25,440.00,0] },
-        // 7. 爵士咖啡廳搖擺 (Triangle 溫暖, ~17.8s)
         { name: '爵士咖啡廳', type: 'triangle', bassType: 'triangle', tempo: 370, dur: 0.34, vol: 0.036, bassNotes: [130.81,0,164.81,196.00, 146.83,0,174.61,220.00, 196.00,0,174.61,164.81, 130.81,146.83,164.81,196.00, 130.81,0,164.81,196.00, 220.00,0,196.00,174.61, 146.83,0,196.00,0, 130.81,0,196.00,0, 174.61,0,220.00,0, 164.81,0,196.00,0, 146.83,0,174.61,196.00, 130.81,0,0,0], notes: [659.25,0,587.33,523.25, 698.46,0,659.25,587.33, 783.99,0,698.46,659.25, 587.33,523.25,493.88,0, 659.25,783.99,880.00,783.99, 698.46,659.25,587.33,523.25, 587.33,698.46,659.25,587.33, 523.25,0,0,0, 698.46,880.00,783.99,698.46, 659.25,783.99,659.25,523.25, 587.33,659.25,587.33,493.88, 523.25,0,0,0] },
-        // 8. 日式和風櫻花小調 (五聲音階, ~19.2s)
         { name: '和風櫻花小調', type: 'triangle', bassType: 'sine', tempo: 400, dur: 0.42, vol: 0.036, bassNotes: [146.83,0,0,0, 146.83,0,0,0, 116.54,0,0,0, 146.83,0,0,0, 130.81,0,0,0, 116.54,0,0,0, 110.00,0,0,0, 146.83,0,0,0, 174.61,0,0,0, 130.81,0,0,0, 116.54,0,110.00,0, 146.83,0,0,0], notes: [587.33,0,587.33,659.25, 587.33,0,587.33,659.25, 587.33,659.25,698.46,659.25, 587.33,523.25,440.00,0, 440.00,466.16,587.33,466.16, 440.00,392.00,349.23,0, 392.00,440.00,466.16,440.00, 392.00,349.23,293.66,0, 587.33,659.25,698.46,880.00, 698.46,659.25,587.33,523.25, 440.00,466.16,587.33,523.25, 440.00,293.66,0,0] },
-        // 9. 北歐雪原冰晶 (Sine 清冷高音, ~20.2s)
         { name: '北歐雪原冰晶', type: 'sine', bassType: 'sine', tempo: 420, dur: 0.65, vol: 0.03, bassNotes: [293.66,0,0,0, 261.63,0,0,0, 220.00,0,0,0, 196.00,0,0,0, 293.66,0,0,0, 261.63,0,0,0, 220.00,0,0,0, 261.63,0,0,0, 174.61,0,0,0, 196.00,0,0,0, 220.00,0,0,0, 293.66,0,0,0], notes: [880.00,0,1046.5,0, 987.77,880.00,783.99,0, 659.25,0,783.99,0, 698.46,659.25,587.33,0, 880.00,1174.7,1046.5,880.00, 783.99,880.00,659.25,0, 587.33,698.46,880.00,698.46, 659.25,587.33,523.25,0, 698.46,0,880.00,0, 783.99,659.25,587.33,0, 659.25,783.99,880.00,1046.5, 880.00,587.33,0,0] },
-        // 10. 草原奔跑進行曲 (Triangle 活力 4/4, ~16.3s)
         { name: '草原奔跑進行曲', type: 'triangle', bassType: 'square', tempo: 340, dur: 0.24, vol: 0.032, bassNotes: [130.81,0,196.00,0, 130.81,0,196.00,0, 174.61,0,220.00,0, 196.00,0,196.00,0, 130.81,0,196.00,0, 164.81,0,196.00,0, 146.83,0,196.00,0, 130.81,196.00,130.81,0, 174.61,0,174.61,0, 130.81,0,130.81,0, 196.00,0,196.00,0, 130.81,196.00,130.81,0], notes: [523.25,523.25,659.25,783.99, 659.25,783.99,1046.5,783.99, 880.00,880.00,698.46,880.00, 783.99,659.25,587.33,0, 523.25,587.33,659.25,783.99, 880.00,783.99,659.25,523.25, 587.33,698.46,783.99,587.33, 523.25,0,523.25,0, 698.46,783.99,880.00,698.46, 523.25,659.25,783.99,659.25, 587.33,783.99,659.25,587.33, 523.25,0,0,0] },
-        // 11. 糖果派對泡泡波普 (Sine 活潑跳音, ~16.8s)
         { name: '糖果泡泡波普', type: 'sine', bassType: 'triangle', tempo: 350, dur: 0.22, vol: 0.04, bassNotes: [174.61,0,261.63,0, 196.00,0,293.66,0, 220.00,0,329.63,0, 174.61,0,261.63,0, 174.61,0,261.63,0, 196.00,0,293.66,0, 261.63,0,196.00,0, 261.63,0,0,0, 220.00,0,174.61,0, 196.00,0,261.63,0, 146.83,0,196.00,0, 261.63,0,0,0], notes: [1046.5,880.00,783.99,880.00, 1046.5,0,783.99,0, 880.00,698.46,659.25,698.46, 880.00,0,659.25,0, 698.46,783.99,880.00,1046.5, 987.77,880.00,783.99,659.25, 523.25,659.25,783.99,1046.5, 783.99,0,0,0, 880.00,1046.5,880.00,698.46, 783.99,880.00,783.99,659.25, 587.33,698.46,783.99,880.00, 1046.5,0,0,0] },
-        // 12. 黃昏峽谷木吉他 (Triangle 抒情分解, ~19.7s)
         { name: '黃昏峽谷木吉他', type: 'triangle', bassType: 'sine', tempo: 410, dur: 0.48, vol: 0.036, bassNotes: [164.81,0,0,0, 130.81,0,0,0, 196.00,0,0,0, 146.83,0,0,0, 164.81,0,0,0, 130.81,0,0,0, 146.83,0,0,0, 164.81,0,0,0, 174.61,0,0,0, 130.81,0,0,0, 146.83,0,196.00,0, 164.81,0,0,0], notes: [329.63,493.88,659.25,493.88, 392.00,523.25,659.25,523.25, 392.00,493.88,587.33,493.88, 369.99,440.00,587.33,440.00, 329.63,493.88,783.99,659.25, 523.25,659.25,523.25,392.00, 440.00,587.33,659.25,587.33, 493.88,0,0,0, 523.25,659.25,698.46,659.25, 523.25,392.00,523.25,392.00, 440.00,587.33,493.88,587.33, 659.25,0,0,0] },
-        // 13. 神祕古堡管風琴 (Sawtooth 低沉小調, ~20.6s)
         { name: '神祕古堡管風琴', type: 'sawtooth', bassType: 'triangle', tempo: 430, dur: 0.52, vol: 0.014, bassNotes: [110.00,0,0,0, 103.83,0,0,0, 98.00,0,0,0, 92.50,0,0,0, 87.31,0,0,0, 82.41,0,0,0, 87.31,0,98.00,0, 110.00,0,0,0, 130.81,0,0,0, 110.00,0,0,0, 98.00,0,82.41,0, 110.00,0,0,0], notes: [440.00,0,523.25,493.88, 440.00,0,415.30,440.00, 493.88,0,587.33,523.25, 493.88,0,440.00,493.88, 523.25,659.25,587.33,523.25, 493.88,523.25,415.30,0, 440.00,523.25,493.88,415.30, 440.00,0,0,0, 659.25,587.33,523.25,493.88, 440.00,523.25,659.25,523.25, 493.88,440.00,415.30,493.88, 440.00,0,0,0] },
-        // 14. 夏日海風雷鬼 (反拍切分, ~17.3s)
         { name: '夏日海風雷鬼', type: 'triangle', bassType: 'sine', tempo: 360, dur: 0.2, vol: 0.038, bassNotes: [146.83,0,0,146.83, 174.61,0,0,174.61, 196.00,0,0,196.00, 146.83,0,0,146.83, 130.81,0,0,130.81, 174.61,0,0,174.61, 196.00,0,196.00,0, 146.83,0,0,0, 174.61,0,0,174.61, 130.81,0,0,130.81, 196.00,0,0,196.00, 146.83,0,0,0], notes: [0,587.33,0,698.46, 0,587.33,0,523.25, 0,587.33,0,783.99, 0,698.46,587.33,0, 0,523.25,0,659.25, 0,523.25,0,440.00, 0,493.88,0,587.33, 523.25,0,0,0, 0,698.46,0,880.00, 0,659.25,0,783.99, 0,587.33,0,698.46, 587.33,0,0,0] },
-        // 15. 星際漫遊合成器 (Square 琶音科幻感, ~15.8s)
         { name: '星際漫遊合成器', type: 'square', bassType: 'sawtooth', tempo: 330, dur: 0.16, vol: 0.015, bassNotes: [164.81,0,164.81,0, 130.81,0,130.81,0, 146.83,0,146.83,0, 123.47,0,123.47,0, 164.81,0,164.81,0, 130.81,0,130.81,0, 146.83,0,196.00,0, 164.81,0,0,0, 110.00,0,110.00,0, 130.81,0,130.81,0, 146.83,0,164.81,0, 123.47,0,0,0], notes: [659.25,783.99,987.77,1318.5, 523.25,659.25,783.99,1046.5, 587.33,739.99,880.00,1174.7, 493.88,659.25,739.99,987.77, 1318.5,987.77,783.99,659.25, 1046.5,783.99,659.25,523.25, 1174.7,880.00,739.99,587.33, 659.25,0,0,0, 440.00,523.25,659.25,880.00, 523.25,659.25,783.99,1046.5, 587.33,783.99,987.77,1174.7, 987.77,0,0,0] }
       ];
       let currentTrackIndex = -1;
@@ -980,7 +948,6 @@
 
           e.angle = Math.atan2(e.vy, e.vx);
 
-          // Subtle trailing embers for Charizard theme
           if (currentThemeId === 'charizard' && gameState === 'PLAYING' && Math.random() < 0.04) {
             const pCol = e.tier === 4 ? '#4CC9F0' : (e.tier === 5 ? '#FF5DA2' : '#FFB703');
             particles.push({
@@ -1200,7 +1167,6 @@
         ctx.quadraticCurveTo(width * 0.88, height * 0.82, width, height * 0.74);
         ctx.lineTo(width, height); ctx.lineTo(0, height); ctx.closePath(); ctx.fill();
 
-        // Cozy storybook cottage
         const hx = width * 0.16, hy = height * 0.62;
         ctx.fillStyle = phase === 2 ? '#e2e8f0' : '#fffbeb';
         ctx.fillRect(hx - 24, hy - 18, 48, 32);
@@ -1211,7 +1177,6 @@
         ctx.fillStyle = '#92400e';
         ctx.fillRect(hx + 4, hy - 4, 12, 18);
 
-        // Tulips
         [[0.28, 0.82, '#fb7185'], [0.34, 0.86, '#fde047'], [0.72, 0.8, '#f472b6'], [0.8, 0.84, '#fb923c'], [0.86, 0.78, '#c084fc']].forEach(function (fl) {
           const x = fl[0] * width, y = fl[1] * height;
           ctx.fillStyle = '#15803d'; ctx.fillRect(x - 1.5, y, 3, 14);
@@ -1253,7 +1218,6 @@
         for (let y = 0; y < height; y += gridStep) { ctx.moveTo(0, y); ctx.lineTo(width, y); }
         ctx.stroke();
 
-        // Subtle scanning digital bar
         const scanY = ((t * 48) % (height + 80)) - 40;
         const sg = ctx.createLinearGradient(0, scanY - 24, 0, scanY + 24);
         sg.addColorStop(0, 'rgba(56,189,248,0)');
@@ -1264,7 +1228,6 @@
       }
 
       function drawGabumonBgDecor(t, phase) {
-        // Aurora ribbon for night phase
         if (phase === 2) {
           ctx.save();
           ctx.globalAlpha = 0.28;
@@ -1285,7 +1248,6 @@
           ctx.fill();
           ctx.restore();
         }
-        // Snow-capped mountains
         const mDark = phase === 0 ? '#94a3b8' : (phase === 1 ? '#64748b' : '#1e293b');
         const mSnow = phase === 0 ? '#f8fafc' : (phase === 1 ? '#fed7aa' : '#cbd5e1');
         [[0.18, 0.56, 150], [0.52, 0.52, 185], [0.85, 0.58, 160]].forEach(function (m) {
@@ -1295,7 +1257,6 @@
           ctx.fillStyle = mSnow;
           ctx.beginPath(); ctx.moveTo(cx, top); ctx.lineTo(cx - hw * 0.34, top + (base - top) * 0.34); ctx.lineTo(cx, top + (base - top) * 0.24); ctx.lineTo(cx + hw * 0.34, top + (base - top) * 0.34); ctx.closePath(); ctx.fill();
         });
-        // Frozen lake floor
         ctx.fillStyle = phase === 0 ? 'rgba(240, 249, 255, 0.72)' : (phase === 1 ? 'rgba(254, 215, 170, 0.38)' : 'rgba(56, 189, 248, 0.16)');
         ctx.fillRect(0, height * 0.78, width, height * 0.22);
       }
@@ -1343,7 +1304,6 @@
         targetCtx.restore();
       }
 
-      // ---- Refined Sharp Anime Lineart Charizard Line ----
       function drawCharFlame(targetCtx, size, outer, mid, inner, t, jagged) {
         const w1 = Math.sin(t * 14) * size * 0.14;
         const w2 = Math.cos(t * 19) * size * 0.12;
@@ -1565,7 +1525,6 @@
           if (vx < -0.1) targetCtx.scale(-1, 1);
         }
 
-        // G-Max floating clouds
         if (tier === 5) {
           for (let i = 0; i < 3; i++) {
             const ca = t * 1.6 + (i * Math.PI * 2) / 3;
@@ -1585,7 +1544,6 @@
           }
         }
 
-        // Tail + flame
         targetCtx.save();
         targetCtx.translate(r * 0.26, r * 0.44);
         targetCtx.rotate(tailSway);
@@ -1604,7 +1562,6 @@
         drawCharFlame(targetCtx, r * (tier === 0 ? 0.34 : tier === 5 ? 0.56 : 0.44), p.fO, p.fM, p.fI, t, tier >= 1);
         targetCtx.restore();
 
-        // Wings (Tier 2+)
         if (tier === 2) {
           drawClassicBatWing(targetCtx, -1, r, wingFlap, p.body, '#1B9AAA', '#0F6B76', ink);
           drawClassicBatWing(targetCtx, 1, r, wingFlap, p.body, '#1B9AAA', '#0F6B76', ink);
@@ -1619,7 +1576,6 @@
           drawFlameWingGmax(targetCtx, 1, r, wingFlap, t);
         }
 
-        // Torso
         const bodyGrad = targetCtx.createLinearGradient(-r * 0.4, -r * 0.2, r * 0.5, r * 0.7);
         bodyGrad.addColorStop(0, p.body);
         bodyGrad.addColorStop(0.65, p.body);
@@ -1638,7 +1594,6 @@
         targetCtx.fill();
         targetCtx.stroke();
 
-        // Belly plate
         targetCtx.fillStyle = p.belly;
         targetCtx.beginPath();
         targetCtx.moveTo(-r * 0.17, -r * 0.04);
@@ -1665,7 +1620,6 @@
           });
         }
 
-        // Mega X shoulder spikes
         if (tier === 4) {
           [-1, 1].forEach(function (side) {
             targetCtx.fillStyle = '#262837';
@@ -1688,7 +1642,6 @@
           });
         }
 
-        // Arms & legs
         [-1, 1].forEach(function (side) {
           targetCtx.fillStyle = p.body;
           targetCtx.strokeStyle = ink;
@@ -1712,7 +1665,6 @@
           targetCtx.stroke();
         });
 
-        // Head
         targetCtx.fillStyle = p.body;
         targetCtx.strokeStyle = ink;
         targetCtx.lineWidth = Math.max(1.6, r * 0.085);
@@ -1736,7 +1688,6 @@
         targetCtx.fill();
         targetCtx.stroke();
 
-        // Horns
         if (tier === 1) {
           targetCtx.fillStyle = p.body;
           targetCtx.beginPath();
@@ -1772,7 +1723,6 @@
           targetCtx.stroke();
         }
 
-        // Eyes
         [-1, 1].forEach(function (side) {
           targetCtx.fillStyle = ink;
           if (tier === 0) {
@@ -1806,7 +1756,6 @@
           }
         });
 
-        // Sleek compact cyan cheek flames on Mega Charizard X
         if (tier === 4) {
           [-1, 1].forEach(function (side) {
             targetCtx.save();
@@ -1819,7 +1768,6 @@
         targetCtx.restore();
       }
 
-      // ---- Classic Thick-Outline Storybook Crawling Miffy ----
       function drawMiffyCrawling(targetCtx, r, info, t, isCloseup) {
         const outline = '#1e1b18';
         const crawl = isCloseup ? 0 : Math.sin(t * 7.2);
@@ -1847,7 +1795,6 @@
         targetCtx.lineCap = 'round';
         targetCtx.fillStyle = info.fur;
 
-        // Far rear paw
         targetCtx.beginPath();
         targetCtx.moveTo(r * 0.36 + bB, r * 0.42);
         targetCtx.bezierCurveTo(r * 0.56 + bB, r * 0.44, r * 0.72 + bB, r * 0.56, r * 0.66 + bB, r * 0.7);
@@ -1856,7 +1803,6 @@
         targetCtx.fill();
         targetCtx.stroke();
 
-        // Tucked puff tail
         targetCtx.beginPath();
         targetCtx.moveTo(r * 0.58, r * 0.1 + tailBob);
         targetCtx.bezierCurveTo(r * 0.68, -r * 0.14 + tailBob, r * 0.92, -r * 0.04 + tailBob, r * 0.86, r * 0.18 + tailBob);
@@ -1865,7 +1811,6 @@
         targetCtx.fill();
         targetCtx.stroke();
 
-        // Arched crawling torso
         targetCtx.beginPath();
         targetCtx.moveTo(-r * 0.36, r * 0.2);
         targetCtx.bezierCurveTo(-r * 0.02, r * 0.02, r * 0.5, -r * 0.02, r * 0.7, r * 0.2);
@@ -1875,7 +1820,6 @@
         targetCtx.fill();
         targetCtx.stroke();
 
-        // Front far paw
         targetCtx.beginPath();
         targetCtx.moveTo(-r * 0.38 + fA, r * 0.34);
         targetCtx.bezierCurveTo(-r * 0.64 + fA, r * 0.42, -r * 0.8 + fA, r * 0.56, -r * 0.68 + fA, r * 0.68);
@@ -1883,7 +1827,6 @@
         targetCtx.fill();
         targetCtx.stroke();
 
-        // Front near paw
         targetCtx.beginPath();
         targetCtx.moveTo(-r * 0.1 + fB, r * 0.42);
         targetCtx.bezierCurveTo(-r * 0.3 + fB, r * 0.54, -r * 0.4 + fB, r * 0.7, -r * 0.22 + fB, r * 0.78);
@@ -1891,7 +1834,6 @@
         targetCtx.fill();
         targetCtx.stroke();
 
-        // Near rear paw
         targetCtx.beginPath();
         targetCtx.moveTo(r * 0.42 + bA, r * 0.38);
         targetCtx.bezierCurveTo(r * 0.66 + bA, r * 0.42, r * 0.8 + bA, r * 0.56, r * 0.72 + bA, r * 0.7);
@@ -1899,7 +1841,6 @@
         targetCtx.fill();
         targetCtx.stroke();
 
-        // Head + gently wobbling ears
         targetCtx.save();
         targetCtx.translate(-r * 0.18, -r * 0.12);
         targetCtx.rotate(earBob * 0.5);
@@ -1920,7 +1861,6 @@
         targetCtx.fill();
         targetCtx.stroke();
 
-        // Eyes (with periodic blink)
         targetCtx.fillStyle = outline;
         if (blink) {
           targetCtx.lineWidth = Math.max(1.8, r * 0.075);
@@ -1935,7 +1875,6 @@
           targetCtx.fill();
         }
 
-        // Crisp X mouth
         const mx = -r * 0.28, my = r * 0.12, ms = r * 0.082;
         targetCtx.strokeStyle = outline;
         targetCtx.lineWidth = Math.max(1.8, r * 0.085);
@@ -1948,7 +1887,6 @@
         targetCtx.restore();
       }
 
-      // ---- Refined Korean Chibi Soft Pastel Care Bears (Offscreen Cached) ----
       function drawBearHeartPath(targetCtx, cx, cy, size) {
         targetCtx.beginPath();
         targetCtx.moveTo(cx, cy + size * 0.45);
@@ -2223,7 +2161,6 @@
         targetCtx.lineJoin = 'round';
         targetCtx.lineCap = 'round';
 
-        // Alternating Stepping Legs & Pink Paw Pads
         [-1, 1].forEach(function (side) {
           const isLeft = side === -1;
           const lift = Math.max(0, isLeft ? stepSin : -stepSin) * r * 0.18;
@@ -2252,7 +2189,6 @@
           targetCtx.restore();
         });
 
-        // Opposite Swinging Arms
         [-1, 1].forEach(function (side) {
           const armSwing = (side === -1 ? -stepSin : stepSin) * 0.44;
           targetCtx.save();
@@ -2273,7 +2209,6 @@
           targetCtx.restore();
         });
 
-        // Chubby Pear-Shaped Torso
         targetCtx.fillStyle = furFill;
         targetCtx.beginPath();
         targetCtx.moveTo(0, -r * 0.02);
@@ -2284,7 +2219,6 @@
         targetCtx.fill();
         targetCtx.stroke();
 
-        // Soft Cream Belly Patch
         targetCtx.fillStyle = '#fffdf9';
         targetCtx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
         targetCtx.lineWidth = Math.max(0.7, r * 0.03);
@@ -2293,17 +2227,14 @@
         targetCtx.fill();
         targetCtx.stroke();
 
-        // Intricate Belly Badge
         drawRefinedCareBearBadge(targetCtx, bear.badge, 0, r * 0.38, r * 0.29, t);
 
-        // Squishable Bun-Shaped ("Baozi") Head
         targetCtx.save();
         targetCtx.translate(0, -r * 0.36 + headBob);
         targetCtx.scale(1.16, 1.12);
         targetCtx.strokeStyle = line;
         targetCtx.lineWidth = lw / 1.14;
 
-        // Plush Ears
         [-1, 1].forEach(function (side) {
           targetCtx.save();
           targetCtx.translate(side * r * 0.42, -r * 0.26);
@@ -2324,7 +2255,6 @@
           targetCtx.restore();
         });
 
-        // Soft Bun-Shaped Cheeks Silhouette
         targetCtx.fillStyle = furFill;
         targetCtx.beginPath();
         targetCtx.moveTo(0, -r * 0.44);
@@ -2335,7 +2265,6 @@
         targetCtx.fill();
         targetCtx.stroke();
 
-        // Top gloss rim highlight
         targetCtx.strokeStyle = 'rgba(255,255,255,0.72)';
         targetCtx.lineWidth = Math.max(1.0, r * 0.042);
         targetCtx.beginPath();
@@ -2351,13 +2280,11 @@
           targetCtx.fill();
         }
 
-        // Cream Oval Muzzle
         targetCtx.fillStyle = '#fffdf9';
         targetCtx.beginPath();
         targetCtx.ellipse(0, r * 0.16, r * 0.24, r * 0.165, 0, 0, Math.PI * 2);
         targetCtx.fill();
 
-        // Classic Heart Nose with Gloss Dot
         targetCtx.fillStyle = bear.nose || '#ec4899';
         drawBearHeartPath(targetCtx, 0, r * 0.105, r * 0.145);
         targetCtx.fill();
@@ -2366,14 +2293,12 @@
         targetCtx.arc(-r * 0.036, r * 0.072, r * 0.024, 0, Math.PI * 2);
         targetCtx.fill();
 
-        // Warm Blush Ovals
         targetCtx.fillStyle = 'rgba(244, 114, 182, 0.42)';
         targetCtx.beginPath();
         targetCtx.ellipse(-r * 0.35, r * 0.12, r * 0.12, r * 0.065, 0, 0, Math.PI * 2);
         targetCtx.ellipse(r * 0.35, r * 0.12, r * 0.12, r * 0.065, 0, 0, Math.PI * 2);
         targetCtx.fill();
 
-        // Expressive Starry Eyes + Individual Brows
         [-1, 1].forEach(function (side) {
           const ex = side * r * 0.215;
           const ey = -r * 0.03;
@@ -2988,7 +2913,7 @@
       canvas.addEventListener('pointercancel', function () { isDrawing = false; activePointerId = null; lassoPoints = []; });
 
       // ============================================================
-      // 12. HUD, Stage Flow, Pause & Leaderboard
+      // 12. HUD, Stage Flow, Pause & Firebase Leaderboard
       // ============================================================
       function updateHud() {
         const theme = getCurrentTheme();
@@ -3023,14 +2948,13 @@
         hudTimer.className = 'text-xs sm:text-sm font-black tabular-nums ' + (timeLeft <= 30 ? 'text-rose-400' : 'text-white');
       }
 
-      function renderLeaderboard() {
-        const list = loadLeaderboard();
+      function renderLeaderboardRows(list) {
         leaderboardList.innerHTML = '';
-        if (list.length === 0) {
+        if (!list || list.length === 0) {
           leaderboardList.innerHTML = '<div class="text-center text-slate-400 py-4">暫時未有紀錄，快來挑戰成為第一名！</div>';
           return;
         }
-        list.forEach(function (item, idx) {
+        list.slice(0, 10).forEach(function (item, idx) {
           const row = document.createElement('div');
           row.className = 'flex items-center justify-between px-3 py-2 rounded-xl bg-white/10 border border-white/12';
           const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : (idx + 1) + '.';
@@ -3039,10 +2963,34 @@
             '<span class="font-extrabold w-6 text-center">' + medal + '</span>' +
             '<div class="truncate"><div class="font-bold text-white truncate">' + String(item.name || '玩家') + '</div>' +
             '<div class="text-[10px] text-slate-400">第 ' + (item.stage || 1) + ' 關・' + (item.themeName || '') + '</div></div></div>' +
-            '<div class="font-black text-amber-300 ml-2">' + item.score + '</div>';
+            '<div class="font-black text-amber-300 ml-2">' + (Number(item.score) || 0) + '</div>';
           leaderboardList.appendChild(row);
         });
       }
+
+      async function renderLeaderboard() {
+        const localList = loadLeaderboard();
+        renderLeaderboardRows(localList);
+
+        if (typeof window.fetchTopScores === 'function') {
+          try {
+            const cloudList = await window.fetchTopScores();
+            if (Array.isArray(cloudList)) {
+              cloudList.sort(function (a, b) { return (b.score || 0) - (a.score || 0); });
+              saveLeaderboard(cloudList);
+              renderLeaderboardRows(cloudList);
+            }
+          } catch (err) {
+            console.warn('讀取雲端排行榜失敗，改用本機快取：', err);
+          }
+        }
+      }
+
+      window.addEventListener('firebase-leaderboard-ready', function () {
+        if (!endModal.classList.contains('hidden')) {
+          renderLeaderboard();
+        }
+      });
 
       function startStage(stageNum, keepTotalScore) {
         audio.ensureContext();
@@ -3122,7 +3070,7 @@
         endEmoji.textContent = showSaveForm ? '⏰' : '🏆';
         endSummary.textContent = showSaveForm
           ? ('總分 ' + totalScore + '・到達第 ' + currentStage + ' 關（' + getCurrentTheme().name + '）')
-          : '記錄已同步保存至本機多層儲存';
+          : '記錄已同步保存至本機，並支援雲端排行榜';
         renderLeaderboard();
         endModal.classList.remove('hidden');
         resetViewportScale();
@@ -3287,24 +3235,41 @@
 
       playerNameInput.addEventListener('blur', function () { window.setTimeout(resetViewportScale, 120); });
 
-      bindTap(saveScoreBtn, function () {
+      bindTap(saveScoreBtn, async function () {
         if (scoreSavedThisRound) return;
         const name = (playerNameInput.value || '神秘玩家').trim().slice(0, 12) || '神秘玩家';
-        const list = loadLeaderboard();
-        list.push({
+        const entry = {
           name: name,
           score: totalScore,
           stage: currentStage,
           themeName: getCurrentTheme().name,
           date: new Date().toLocaleDateString('zh-Hant')
-        });
+        };
+
+        const list = loadLeaderboard();
+        list.push(entry);
         list.sort(function (a, b) { return b.score - a.score; });
         saveLeaderboard(list);
+        renderLeaderboardRows(list);
+
         scoreSavedThisRound = true;
         saveMsg.classList.remove('hidden');
-        renderLeaderboard();
         playerNameInput.blur();
         resetViewportScale();
+
+        if (typeof window.submitScore === 'function') {
+          try {
+            await window.submitScore(name, totalScore, {
+              stage: currentStage,
+              themeName: getCurrentTheme().name
+            });
+            await renderLeaderboard();
+          } catch (err) {
+            console.warn('雲端排行榜上傳失敗：', err);
+            saveMsg.textContent = '⚠️ 僅存於本機（雲端上傳失敗，請檢查 Firestore 權限）';
+            saveMsg.className = 'text-xs text-amber-300 mt-1.5';
+          }
+        }
       });
 
       window.addEventListener('keydown', function (e) {
@@ -3443,6 +3408,45 @@
 
       initApp();
     })();
+  </script>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
+    import {
+      getFirestore, collection, addDoc, query, orderBy, limit, getDocs
+    } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyD-6JzMTKv6r5gCYdXtTTKwsfz4NgpZ7yU",
+      authDomain: "brandwonggame-rank-eb9d7.firebaseapp.com",
+      projectId: "brandwonggame-rank-eb9d7",
+      storageBucket: "brandwonggame-rank-eb9d7.firebasestorage.app",
+      messagingSenderId: "43869037580",
+      appId: "1:43869037580:web:bc6cd4d4e778760d45ba29"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    window.submitScore = async function (name, score, meta = {}) {
+      const cleanName = String(name || "神秘玩家").trim().slice(0, 12) || "神秘玩家";
+      await addDoc(collection(db, "scores"), {
+        name: cleanName,
+        score: Number(score) || 0,
+        stage: Number(meta.stage) || 1,
+        themeName: String(meta.themeName || ""),
+        date: new Date().toLocaleDateString("zh-Hant"),
+        createdAt: Date.now()
+      });
+    };
+
+    window.fetchTopScores = async function () {
+      const q = query(collection(db, "scores"), orderBy("score", "desc"), limit(10));
+      const snap = await getDocs(q);
+      return snap.docs.map(d => d.data());
+    };
+
+    window.dispatchEvent(new Event("firebase-leaderboard-ready"));
   </script>
 </body>
 </html>
