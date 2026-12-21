@@ -3413,5 +3413,42 @@
       initApp();
     })();
   </script>
+  <script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
+  import {
+    getFirestore, collection, addDoc, query, orderBy, limit, getDocs
+  } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyD-6JzMTKv6r5gCYdXtTTKwsfz4NgpZ7yU",
+  authDomain: "brandwonggame-rank-eb9d7.firebaseapp.com",
+  projectId: "brandwonggame-rank-eb9d7",
+  storageBucket: "brandwonggame-rank-eb9d7.firebasestorage.app",
+  messagingSenderId: "43869037580",
+  appId: "1:43869037580:web:bc6cd4d4e778760d45ba29"
+
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getFirestore(app);
+
+  // 遊戲結束時呼叫：submitScore("小櫻", 1200)
+  window.submitScore = async function (name, score) {
+    const cleanName = String(name || "Player").trim().slice(0, 16);
+    await addDoc(collection(db, "scores"), {
+      name: cleanName,
+      score: Number(score) || 0,
+      createdAt: Date.now()
+    });
+  };
+
+  // 打開排行榜時呼叫：const top10 = await fetchTopScores()
+  window.fetchTopScores = async function () {
+    const q = query(collection(db, "scores"), orderBy("score", "desc"), limit(10));
+    const snap = await getDocs(q);
+    return snap.docs.map(d => d.data());
+  };
+</script>
+
 </body>
 </html>
