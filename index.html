@@ -17,8 +17,6 @@
       inset: 0;
       width: 100%;
       height: 100%;
-      height: 100lvh;
-      min-height: 100lvh;
       margin: 0;
       padding: 0;
       overflow: hidden;
@@ -36,8 +34,6 @@
       inset: 0;
       width: 100%;
       height: 100%;
-      height: 100lvh;
-      min-height: 100lvh;
       display: block;
       touch-action: none;
       -webkit-tap-highlight-color: transparent;
@@ -766,11 +762,12 @@
       }
 
       // ============================================================
-      // 4. Storage (Leaderboard, Dex, Tutorial)
+      // 4. Storage (Leaderboard, Dex, Tutorial, Auto-Save Progress)
       // ============================================================
       const LB_KEY = 'sms_leaderboard_v1';
       const DEX_KEY = 'sms_dex_v1';
       const TUT_KEY = 'sms_tut_seen_v1';
+      const SAVE_STATE_KEY = 'sms_saved_game_v1';
       let dexUnlocked = {};
       try { dexUnlocked = JSON.parse(localStorage.getItem(DEX_KEY) || '{}') || {}; } catch (e) { dexUnlocked = {}; }
 
@@ -794,20 +791,111 @@
         try { localStorage.setItem(TUT_KEY, '1'); } catch (e) {}
       }
 
+      function saveGameProgress() {
+        if (gameState !== 'PLAYING' && gameState !== 'PAUSED') return;
+        try {
+          const payload = {
+            currentStage: currentStage,
+            currentThemeId: currentThemeId,
+            playMode: playMode,
+            selectedCustomTheme: selectedCustomTheme,
+            stageScore: stageScore,
+            totalScore: totalScore,
+            timeLeft: timeLeft,
+            targetEntityCount: targetEntityCount,
+            powerUpSpawnedAt60: powerUpSpawnedAt60,
+            freezeRemaining: freezeRemaining,
+            activePowerUp: activePowerUp,
+            goldenSnitch: goldenSnitch,
+            entities: entities.map(function (e) {
+              return { x: e.x, y: e.y, vx: e.vx, vy: e.vy, angle: e.angle, tier: e.tier, phase: e.phase };
+            }),
+            savedAt: Date.now()
+          };
+          localStorage.setItem(SAVE_STATE_KEY, JSON.stringify(payload));
+        } catch (e) {}
+      }
+
+      function clearGameProgress() {
+        try { localStorage.removeItem(SAVE_STATE_KEY); } catch (e) {}
+      }
+
+      function restoreGameProgress() {
+        try {
+          const raw = localStorage.getItem(SAVE_STATE_KEY);
+          if (!raw) return false;
+          const s = JSON.parse(raw);
+          if (!s || !Array.isArray(s.entities) || s.entities.length === 0) return false;
+          if (typeof s.timeLeft !== 'number' || s.timeLeft <= 0) { clearGameProgress(); return false; }
+
+          playMode = s.playMode === 'custom' ? 'custom' : 'rotate';
+          selectedCustomTheme = THEMES[s.selectedCustomTheme] ? s.selectedCustomTheme : 'ladybug';
+          currentStage = Math.max(1, Number(s.currentStage) || 1);
+          currentThemeId = THEMES[s.currentThemeId] ? s.currentThemeId : pickThemeForStage(currentStage);
+          stageScore = Number(s.stageScore) || 0;
+          totalScore = Number(s.totalScore) || 0;
+          timeLeft = Math.max(1, Number(s.timeLeft) || STAGE_DURATION_SEC);
+          targetEntityCount = Math.max(20, Number(s.targetEntityCount) || 50);
+          powerUpSpawnedAt60 = Boolean(s.powerUpSpawnedAt60);
+          freezeRemaining = Math.max(0, Number(s.freezeRemaining) || 0);
+          activePowerUp = s.activePowerUp || null;
+          goldenSnitch = s.goldenSnitch || null;
+          entities = s.entities.map(function (e) {
+            return {
+              x: Number(e.x) || width * 0.5,
+              y: Number(e.y) || height * 0.5,
+              vx: Number(e.vx) || 1,
+              vy: Number(e.vy) || 1,
+              angle: Number(e.angle) || 0,
+              tier: Math.max(0, Number(e.tier) || 0),
+              phase: Number(e.phase) || 0,
+              scaleAnim: 1.0
+            };
+          });
+
+          titleModal.classList.add('hidden');
+          hud.classList.remove('hidden');
+          if (freezeRemaining > 0) {
+            freezeVignette.classList.remove('hidden');
+            freezeHudBadge.classList.remove('hidden');
+          }
+          updateHud();
+          gameState = 'PAUSED';
+          if (pauseModeLabel) {
+            pauseModeLabel.textContent = playMode === 'custom'
+              ? ('✨ 自選角色模式：' + getCurrentTheme().name)
+              : '🎲 輪換闖關模式';
+          }
+          pauseModal.classList.remove('hidden');
+          return true;
+        } catch (e) {
+          return false;
+        }
+      }
+
       // ============================================================
-      // 5. Canvas Resize & Portrait Lock Helper
+      // 5. Canvas Resize & Exact Pointer Mapping (Safari Fix)
       // ============================================================
       function resizeCanvas() {
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        const vw = Math.round(window.innerWidth || document.documentElement.clientWidth || 0);
-        const vh = Math.round(window.innerHeight || document.documentElement.clientHeight || 0);
+        const rect = canvas.getBoundingClientRect();
+        const vw = Math.round(rect.width || window.innerWidth || document.documentElement.clientWidth || 0);
+        const vh = Math.round(rect.height || window.innerHeight || document.documentElement.clientHeight || 0);
+        if (!vw || !vh) return;
         width = vw;
         height = vh;
-        canvas.style.width = width + 'px';
-        canvas.style.height = height + 'px';
         canvas.width = Math.round(width * dpr);
         canvas.height = Math.round(height * dpr);
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      function getCanvasPoint(e) {
+        const rect = canvas.getBoundingClientRect();
+        const scaleX = rect.width ? (width / rect.width) : 1;
+        const scaleY = rect.height ? (height / rect.height) : 1;
+        return {
+          x: (e.clientX - rect.left) * scaleX,
+          y: (e.clientY - rect.top) * scaleY
+        };
       }
       function scheduleResize() {
         resizeCanvas();
@@ -819,6 +907,9 @@
       }
       window.addEventListener('resize', scheduleResize);
       window.addEventListener('orientationchange', scheduleResize);
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener('resize', scheduleResize);
+      }
       try { if (screen.orientation && screen.orientation.lock) screen.orientation.lock('portrait').catch(function () {}); } catch (e) {}
 
       // ============================================================
@@ -839,7 +930,7 @@
         { name: '黃昏峽谷木吉他', type: 'triangle', bassType: 'sine', tempo: 410, dur: 0.48, vol: 0.036, bassNotes: [164.81,0,0,0, 130.81,0,0,0, 196.00,0,0,0, 146.83,0,0,0, 164.81,0,0,0, 130.81,0,0,0, 146.83,0,0,0, 164.81,0,0,0, 174.61,0,0,0, 130.81,0,0,0, 146.83,0,196.00,0, 164.81,0,0,0], notes: [329.63,493.88,659.25,493.88, 392.00,523.25,659.25,523.25, 392.00,493.88,587.33,493.88, 369.99,440.00,587.33,440.00, 329.63,493.88,783.99,659.25, 523.25,659.25,523.25,392.00, 440.00,587.33,659.25,587.33, 493.88,0,0,0, 523.25,659.25,698.46,659.25, 523.25,392.00,523.25,392.00, 440.00,587.33,493.88,587.33, 659.25,0,0,0] },
         { name: '神祕古堡管風琴', type: 'sawtooth', bassType: 'triangle', tempo: 430, dur: 0.52, vol: 0.014, bassNotes: [110.00,0,0,0, 103.83,0,0,0, 98.00,0,0,0, 92.50,0,0,0, 87.31,0,0,0, 82.41,0,0,0, 87.31,0,98.00,0, 110.00,0,0,0, 130.81,0,0,0, 110.00,0,0,0, 98.00,0,82.41,0, 110.00,0,0,0], notes: [440.00,0,523.25,493.88, 440.00,0,415.30,440.00, 493.88,0,587.33,523.25, 493.88,0,440.00,493.88, 523.25,659.25,587.33,523.25, 493.88,523.25,415.30,0, 440.00,523.25,493.88,415.30, 440.00,0,0,0, 659.25,587.33,523.25,493.88, 440.00,523.25,659.25,523.25, 493.88,440.00,415.30,493.88, 440.00,0,0,0] },
         { name: '夏日海風雷鬼', type: 'triangle', bassType: 'sine', tempo: 360, dur: 0.2, vol: 0.038, bassNotes: [146.83,0,0,146.83, 174.61,0,0,174.61, 196.00,0,0,196.00, 146.83,0,0,146.83, 130.81,0,0,130.81, 174.61,0,0,174.61, 196.00,0,196.00,0, 146.83,0,0,0, 174.61,0,0,174.61, 130.81,0,0,130.81, 196.00,0,0,196.00, 146.83,0,0,0], notes: [0,587.33,0,698.46, 0,587.33,0,523.25, 0,587.33,0,783.99, 0,698.46,587.33,0, 0,523.25,0,659.25, 0,523.25,0,440.00, 0,493.88,0,587.33, 523.25,0,0,0, 0,698.46,0,880.00, 0,659.25,0,783.99, 0,587.33,0,698.46, 587.33,0,0,0] },
-        { name: '星際漫遊合成器', type: 'square', bassType: 'sawtooth', tempo: 330, dur: 0.16, vol: 0.015, bassNotes: [164.81,0,164.81,0, 130.81,0,130.81,0, 146.83,0,146.83,0, 123.47,0,123.47,0, 164.81,0,164.81,0, 130.81,0,130.81,0, 146.83,0,196.00,0, 164.81,0,0,0, 110.00,0,110.00,0, 130.81,0,130.81,0, 146.83,0,164.81,0, 123.47,0,0,0], notes: [659.25,783.99,987.77,1318.5, 523.25,659.25,783.99,1046.5, 587.33,739.99,880.00,1174.7, 493.88,659.25,739.99,987.77, 1318.5,987.77,783.99,659.25, 1046.5,783.99,659.25,523.25, 1174.7,880.00,739.99,587.33, 659.25,0,0,0, 440.00,523.25,659.25,880.00, 523.25,659.25,783.99,1046.5, 587.33,783.99,987.77,1174.7, 987.77,0,0,0] }
+        { name: '星際漫遊合成器', type: 'square', bassType: 'sawtooth', tempo: 330, dur: 0.16, vol: 0.015, bassNotes: [164.81,0,164.81,0, 130.81,0,130.81,0, 146.83,0,146.83,0, 123.47,0,123.47,0, 164.81,0,164.81,0, 130.81,0,130.81,0, 146.83,0,196.00,0, 164.81,0,0,0, 110.00,0,110.00,0, 130.81,0,130.81,0, 146.83,0,164.81,0, 123.47,0,0,0], notes: [659.25,783.99,987.77,1318.5, 523.25,659.25,783.99,1046.5, 587.33,739.99,880.00,1174.7, 493.88,659.25,739.99,987.77, 1318.5,987.77,783.99,659.25, 1046.5,783.99,659.25,523.25, 1174.7,880.00,739.99,587.33, 659.25,0,0,0, 440.00,523.25,659.25,880.00, 523.25,659.25,783.99,1046.5, 587.33,739.99,987.77,1174.7, 987.77,0,0,0] }
       ];
       let currentTrackIndex = -1;
       let lastBgmPhase = -1;
@@ -2925,20 +3016,18 @@
       canvas.addEventListener('pointerdown', function (e) {
         if (gameState !== 'PLAYING') return;
         audio.ensureContext();
-        const rect = canvas.getBoundingClientRect();
-        const x = e.clientX - rect.left, y = e.clientY - rect.top;
-        if (activePowerUp && Math.hypot(x - activePowerUp.x, y - activePowerUp.y) <= activePowerUp.r + 14) {
+        const pt = getCanvasPoint(e);
+        if (activePowerUp && Math.hypot(pt.x - activePowerUp.x, pt.y - activePowerUp.y) <= activePowerUp.r + 14) {
           const pu = activePowerUp; activePowerUp = null; activatePowerUp(pu); return;
         }
-        isDrawing = true; activePointerId = e.pointerId; lassoPoints = [{ x: x, y: y }];
+        isDrawing = true; activePointerId = e.pointerId; lassoPoints = [pt];
       });
 
       canvas.addEventListener('pointermove', function (e) {
         if (!isDrawing || e.pointerId !== activePointerId || gameState !== 'PLAYING') return;
-        const rect = canvas.getBoundingClientRect();
-        const x = e.clientX - rect.left, y = e.clientY - rect.top;
+        const pt = getCanvasPoint(e);
         const last = lassoPoints[lassoPoints.length - 1];
-        if (!last || Math.hypot(x - last.x, y - last.y) >= 7) lassoPoints.push({ x: x, y: y });
+        if (!last || Math.hypot(pt.x - last.x, pt.y - last.y) >= 7) lassoPoints.push(pt);
       });
 
       canvas.addEventListener('pointerup', function (e) {
@@ -3062,6 +3151,7 @@
         unlockDexEntry(currentThemeId, 0);
         gameState = 'PLAYING';
         audio.startBgm();
+        saveGameProgress();
         resetViewportScale();
       }
 
@@ -3075,6 +3165,7 @@
           }
           pauseModal.classList.remove('hidden');
           audio.stopBgm();
+          saveGameProgress();
         } else if (gameState === 'PAUSED') {
           gameState = 'PLAYING';
           pauseModal.classList.add('hidden');
@@ -3085,6 +3176,7 @@
       function triggerStageClear() {
         gameState = 'CLEAR';
         audio.stopBgm();
+        clearGameProgress();
         clearTitle.textContent = '第 ' + currentStage + ' 關過關！';
         clearSubtitle.textContent = '即將進入第 ' + (currentStage + 1) + ' 關主題';
         clearStageScore.textContent = String(stageScore);
@@ -3099,6 +3191,7 @@
       function triggerEndGame(showSaveForm) {
         gameState = 'END';
         audio.stopBgm();
+        if (showSaveForm) clearGameProgress();
         freezeVignette.classList.add('hidden');
         freezeHudBadge.classList.add('hidden');
         hud.classList.add('hidden');
@@ -3253,6 +3346,7 @@
       bindTap(pauseHomeBtn, function () {
         gameState = 'TITLE';
         audio.stopBgm();
+        clearGameProgress();
         pauseModal.classList.add('hidden');
         hud.classList.add('hidden');
         titleModal.classList.remove('hidden');
@@ -3318,6 +3412,13 @@
           }
         }
       });
+
+      document.addEventListener('visibilitychange', function () {
+        if (document.visibilityState === 'hidden') saveGameProgress();
+      });
+      window.addEventListener('pagehide', saveGameProgress);
+      window.addEventListener('beforeunload', saveGameProgress);
+      window.setInterval(function () { if (gameState === 'PLAYING') saveGameProgress(); }, 3000);
 
       // ============================================================
       // 14. Tutorial Canvas Mini-Animation & Title Theme Previews
@@ -3438,7 +3539,9 @@
       function initApp() {
         resizeCanvas();
         initAmbientDots();
-        initEntities();
+        if (!restoreGameProgress()) {
+          initEntities();
+        }
         updateHud();
         lastTime = performance.now();
         window.requestAnimationFrame(gameLoop);
