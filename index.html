@@ -31,7 +31,8 @@
 
     #gameCanvas {
       position: fixed;
-      inset: 0;
+      top: 0;
+      left: 0;
       width: 100%;
       height: 100%;
       display: block;
@@ -628,7 +629,7 @@
       const backToTitleBtn = document.getElementById('backToTitleBtn');
 
       // ============================================================
-      // 2. Game Constants & Themes (Stage 1 smallest -> Stage 6 largest)
+      // 2. Game Constants & Themes
       // ============================================================
       const STAGE_DURATION_SEC = 180;
       const THEME_ORDER = ['ladybug', 'charizard', 'miffy', 'carebears', 'digimon', 'gabumon'];
@@ -890,11 +891,16 @@
       }
       function getCanvasPoint(e) {
         const rect = canvas.getBoundingClientRect();
+        const vv = window.visualViewport;
+        const offsetLeft = vv ? (vv.offsetLeft || 0) : 0;
+        const offsetTop = vv ? (vv.offsetTop || 0) : 0;
+        const clientX = e.clientX - offsetLeft;
+        const clientY = e.clientY - offsetTop;
         const scaleX = rect.width ? (width / rect.width) : 1;
         const scaleY = rect.height ? (height / rect.height) : 1;
         return {
-          x: (e.clientX - rect.left) * scaleX,
-          y: (e.clientY - rect.top) * scaleY
+          x: (clientX - rect.left) * scaleX,
+          y: (clientY - rect.top) * scaleY
         };
       }
       function scheduleResize() {
@@ -2544,7 +2550,7 @@
           pal: { K: '#222021', W: '#FFFFFF', G: '#BCC4CC', D: '#788088', Y: '#F8D838', L: '#FFF088', O: '#F08820', B: '#4870C8', S: '#80A8F0', U: '#2E4A8C', C: '#48D0F0', T: '#285868', R: '#C81828', M: '#8C101C' },
           frames: [
             ['.....KK...K.....KK......','.....KWK.KYK...KYK......','......KWKYKKK.KYK.......','......KWWWWWWKYK........','.......GWWWWWYKK........','.......KGWWWWWGK........','.......KWWWTKWWGKK......','......KGKKKCKWWKRRK.....','.....KSKGGGGKWKKRYLK....','....KBSSKGGDWKKYRLYYK...','....KSBBKWWGKKYYKRYYK...','....KBBUGGKKWKYYYKRRK.K.','...KKUUKWSSSSWGKKKKKK.K.','..KSBBKKSWYSSSKRMKOOKKK.','..KSSBKRKKKKKKRMKWDOOK..','.KSKBKRKYKKKKYKRKOOOOOK.','.KSBBKMKKWWWWKKRKOOKOWWK','KRSKBKRKGKWWKGKRRKOOOOK.','KRBKKRRKGKWKKWKMRRKGKOK.','.KK.MRRKKKKKKWGKRRKWGK..','....MRRKWGKMRKWGKRRKWWK.','...KRRRKWGKRRKWGKRRKKGWK','....KKKKWGK...WGKKKK.KWK','....KYYYKGKKKKWYWYK...KK','...KKKKKKKKKKKKKKKKK....'],
-            ['........................','.....KK...K.....KK......','.....KWK.KYK...KYK......','......KWKYKKK.KYK.......','......KWWWWWWKYK........','.......GWWWWWYKK........','.......KGWWWWWGK........','.......KWWWTKWWGKK......','......KGKKKCKWWKRRK.....','.....KSKGGGGKWKKRYLK....','....KBSSKGGDWKKYRLYYK...','....KSBBKWWGKKYYKRYYK...','....KBBUGGKKWKYYYKRRK.K.','...KKUUKWSSSSWGKKKKKK.K.','..KSBBKKSWYSSSKRMKOOKKK.','..KSSBKRKKKKKKRMKWDOOK..','.KSKBKRKYKKKKYKRKOOOOOK.','.KSBBKMKKWWWWKKRKOOKOWWK','KRSKBKRKGKWWKGKRRKOOOOK.','KRBKKRRKGKWKKWKMRRKGKOK.','.KK.MRRKKKKKKWGKRRKWGK..','...KRRRKWGKMRKWGKRRKWWK.','...KKKK.WGKRRKWGKKKKKGWK','.....KYYYKG..KKWYWYK.KWK','....KKKKKKKKKKKKKKKK..KK']
+            ['........................','.....KK...K.....KK......','.....KWK.KYK...KYK......','......KWKYKKK.KYK.......','......KWWWWWWKYK........','.......GWWWWWYKK........','.......KGWWWWWGK........','.......KWWWTKWWGKK......','......KGKKKCKWWKRRK.....','.....KSKGGGGKWKKRYLK....','....KBSSKGGDWKKYRLYYK...','....KSBBKWWGKKYYKRYYK...','....KBBUGGKKWKYYYKRRK.K.','...KKUUKWSSSSWGKKKKKK.K.','..KSBBKKSWYSSSKRMKOOKKK.','..KSSBKRKKKKKKRMKWDOOK..','.KSKBKRKYKKKKYKRKOOOOOK.','.KSBBKMKKWWWWKKRKOOKOWWK','KRSKBKRKGKWWKGKRRKOOOOK.','KRBKKRRKGKWKKWKMRRKGKOK.','.KK.MRRkkkkkkWGKRRKWGK..','...KRRRKWGKMRKWGKRRKWWK.','...KKKK.WGKRRKWGKKKKKGWK','.....KYYYKG..KKWYWYK.KWK','....KKKKKKKKKKKKKKKK..KK']
           ]
         }
       ];
@@ -3015,20 +3021,22 @@
 
       canvas.addEventListener('pointerdown', function (e) {
         if (gameState !== 'PLAYING') return;
+        if (e.cancelable) e.preventDefault();
         audio.ensureContext();
         const pt = getCanvasPoint(e);
         if (activePowerUp && Math.hypot(pt.x - activePowerUp.x, pt.y - activePowerUp.y) <= activePowerUp.r + 14) {
           const pu = activePowerUp; activePowerUp = null; activatePowerUp(pu); return;
         }
         isDrawing = true; activePointerId = e.pointerId; lassoPoints = [pt];
-      });
+      }, { passive: false });
 
       canvas.addEventListener('pointermove', function (e) {
         if (!isDrawing || e.pointerId !== activePointerId || gameState !== 'PLAYING') return;
+        if (e.cancelable) e.preventDefault();
         const pt = getCanvasPoint(e);
         const last = lassoPoints[lassoPoints.length - 1];
         if (!last || Math.hypot(pt.x - last.x, pt.y - last.y) >= 7) lassoPoints.push(pt);
-      });
+      }, { passive: false });
 
       canvas.addEventListener('pointerup', function (e) {
         if (!isDrawing || e.pointerId !== activePointerId) return;
@@ -3037,10 +3045,12 @@
         lassoPoints = [];
       });
 
-      canvas.addEventListener('pointercancel', function () { isDrawing = false; activePointerId = null; lassoPoints = []; });
+      canvas.addEventListener('pointercancel', function () {
+        isDrawing = false; activePointerId = null; lassoPoints = [];
+      });
 
       // ============================================================
-      // 12. HUD, Stage Flow, Pause & Firebase Leaderboard
+      // 12. HUD, Stage Flow, Pause & Leaderboard
       // ============================================================
       function updateHud() {
         const theme = getCurrentTheme();
@@ -3201,14 +3211,14 @@
         endEmoji.textContent = showSaveForm ? '⏰' : '🏆';
         endSummary.textContent = showSaveForm
           ? ('總分 ' + totalScore + '・到達第 ' + currentStage + ' 關（' + getCurrentTheme().name + '）')
-          : '記錄已同步保存至本機，並支援雲端排行榜';
+          : '記錄已同步保存至 Firebase 雲端排行榜';
         renderLeaderboard();
         endModal.classList.remove('hidden');
         resetViewportScale();
       }
 
       // ============================================================
-      // 13. Instant Click + Touch Button Listeners
+      // 13. Instant Click + Touch Button Listeners (RESTORED)
       // ============================================================
       function bindTap(el, handler) {
         if (!el) return;
