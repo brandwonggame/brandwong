@@ -800,7 +800,7 @@
       function resizeCanvas() {
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
         const vw = Math.round(window.innerWidth || document.documentElement.clientWidth || 0);
-        const vh = Math.max(window.innerHeight || 0, document.documentElement.clientHeight || 0);
+        const vh = Math.round(window.innerHeight || document.documentElement.clientHeight || 0);
         width = vw;
         height = vh;
         canvas.style.width = width + 'px';
@@ -930,11 +930,12 @@
         const theme = getCurrentTheme();
         const t = Math.max(0, Math.min(theme.tiers.length - 1, tier));
         const pad = 38;
+        const bottomPad = 54;
         const speed = 0.85 + Math.random() * 1.1;
         const ang = Math.random() * Math.PI * 2;
         return {
           x: pad + Math.random() * Math.max(40, width - pad * 2),
-          y: 92 + Math.random() * Math.max(40, height - 92 - pad),
+          y: 92 + Math.random() * Math.max(40, height - 92 - bottomPad),
           vx: Math.cos(ang) * speed,
           vy: Math.sin(ang) * speed,
           angle: ang,
@@ -968,6 +969,7 @@
         const step = dt * 60;
         const pad = 26;
         const topPad = 82;
+        const bottomPad = 48;
         for (let i = 0; i < entities.length; i++) {
           const e = entities[i];
           e.phase += dt * 1.4;
@@ -979,7 +981,7 @@
           if (e.x < pad) { e.x = pad; e.vx = Math.abs(e.vx); }
           if (e.x > width - pad) { e.x = width - pad; e.vx = -Math.abs(e.vx); }
           if (e.y < topPad) { e.y = topPad; e.vy = Math.abs(e.vy); }
-          if (e.y > height - pad) { e.y = height - pad; e.vy = -Math.abs(e.vy); }
+          if (e.y > height - bottomPad) { e.y = height - bottomPad; e.vy = -Math.abs(e.vy); }
 
           e.angle = Math.atan2(e.vy, e.vx);
 
@@ -2808,10 +2810,11 @@
           goldenSnitch.x += goldenSnitch.vx * dt * 60;
           goldenSnitch.y += goldenSnitch.vy * dt * 60;
           const pad = 32;
+          const bottomPad = 52;
           if (goldenSnitch.x < pad) { goldenSnitch.x = pad; goldenSnitch.vx = Math.abs(goldenSnitch.vx); }
           if (goldenSnitch.x > width - pad) { goldenSnitch.x = width - pad; goldenSnitch.vx = -Math.abs(goldenSnitch.vx); }
           if (goldenSnitch.y < 90) { goldenSnitch.y = 90; goldenSnitch.vy = Math.abs(goldenSnitch.vy); }
-          if (goldenSnitch.y > height - pad) { goldenSnitch.y = height - pad; goldenSnitch.vy = -Math.abs(goldenSnitch.vy); }
+          if (goldenSnitch.y > height - bottomPad) { goldenSnitch.y = height - bottomPad; goldenSnitch.vy = -Math.abs(goldenSnitch.vy); }
           if (goldenSnitch.ttl <= 0) {
             spawnBurst(goldenSnitch.x, goldenSnitch.y, '#fde047', 20, false);
             goldenSnitch = null;
