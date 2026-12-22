@@ -244,7 +244,7 @@
       <div class="hud-pill rounded-full px-2.5 sm:px-3 py-1.5 text-white flex items-center gap-1.5">
         <span id="hudStage" class="text-[11px] sm:text-sm font-extrabold text-amber-300 whitespace-nowrap">第 1 關</span>
         <span class="text-white/30 hidden sm:inline">·</span>
-        <span id="hudTheme" class="text-[11px] sm:text-xs font-bold text-emerald-200 truncate max-w-[82px] sm:max-w-none hidden sm:inline">七色瓢蟲</span>
+        <span id="hudTheme" class="text-[11px] sm:text-xs font-bold text-emerald-200 truncate max-w-[82px] sm:max-w-none hidden sm:inline">六色瓢蟲</span>
       </div>
       <div id="hudModeBadge" class="hud-pill rounded-full px-2 py-1 text-[10px] font-extrabold text-amber-200 border-amber-300/40 hidden md:flex items-center whitespace-nowrap">
         🎲 輪換闖關
@@ -314,26 +314,26 @@
   <!-- Title Screen Modal -->
   <div id="titleModal" class="modal-overlay">
     <div class="modal-card bg-slate-900/86 text-white p-5 sm:p-6 max-w-md">
-      <div class="text-center">
-        <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-400/20 border border-amber-300/35 text-amber-200 text-[11px] font-bold mb-2">
-          ✨ 闖關合成物語・6 大主題純程式動態繪製
-        </div>
-        <h1 class="text-2xl sm:text-3xl font-black tracking-tight bg-gradient-to-r from-amber-200 via-pink-200 to-sky-200 bg-clip-text text-transparent">
-          奇幻套索合成物語
-        </h1>
-        <p class="text-xs text-slate-300 mt-1.5">
-          每關 3 分鐘，用金色套索<span class="text-amber-300 font-bold">圈出 2 隻相同角色</span>即可合成升級！
-        </p>
+      <!-- Mode Switcher: Rotating vs Time vs Custom Character Mode -->
+      <div class="grid grid-cols-3 gap-1.5 mt-4">
+        <button id="modeRotateBtn" type="button" class="mode-tab-active py-2 px-1.5 rounded-2xl border text-[11px] sm:text-xs font-black transition active:scale-95">
+          🎲 輪換闖關
+        </button>
+        <button id="modeTimeBtn" type="button" class="mode-tab-idle py-2 px-1.5 rounded-2xl border text-[11px] sm:text-xs font-black transition active:scale-95">
+          ⏱ 時間模式
+        </button>
+        <button id="modeCustomBtn" type="button" class="mode-tab-idle py-2 px-1.5 rounded-2xl border text-[11px] sm:text-xs font-black transition active:scale-95">
+          ✨ 自選角色
+        </button>
       </div>
 
-      <!-- Mode Switcher: Rotating vs Custom Character Mode -->
-      <div class="grid grid-cols-2 gap-2 mt-4">
-        <button id="modeRotateBtn" type="button" class="mode-tab-active py-2 px-2.5 rounded-2xl border text-xs sm:text-sm font-black transition active:scale-95">
-          🎲 輪換闖關模式
-        </button>
-        <button id="modeCustomBtn" type="button" class="mode-tab-idle py-2 px-2.5 rounded-2xl border text-xs sm:text-sm font-black transition active:scale-95">
-          ✨ 自選角色模式
-        </button>
+      <!-- Time Mode Info Panel -->
+      <div id="timeModePanel" class="hidden mt-3 p-2.5 rounded-2xl bg-sky-500/15 border border-sky-400/35 text-center">
+        <div class="text-[11px] font-extrabold text-sky-200">⏱ 時間生存挑戰（起始 1:00）</div>
+        <div class="text-[10px] text-slate-200 mt-1 leading-relaxed">
+          合成角色<span class="text-amber-300 font-bold">補充時間</span>（依階數 +1s～+12s）<br/>
+          速度隨時間加快・每 2 分鐘隨機換系列並掉出 <span class="text-amber-200 font-bold">⏱ 陀錶／✨ 金探子</span>
+        </div>
       </div>
 
       <!-- Rotating Mode Theme Legend Panel (Default visible) -->
@@ -341,7 +341,7 @@
         <div class="flex items-center justify-between gap-1">
           <div class="flex-1 text-center">
             <div class="text-[10px] font-extrabold text-rose-300">第 1 關</div>
-            <div class="text-[10px] text-slate-200 mt-0.5">七色瓢蟲</div>
+            <div class="text-[10px] text-slate-200 mt-0.5">六色瓢蟲</div>
           </div>
           <div class="w-px h-6 bg-white/15"></div>
           <div class="flex-1 text-center">
@@ -379,7 +379,7 @@
         <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
           <button type="button" data-theme-pick="ladybug" class="theme-card theme-card-active rounded-2xl p-2 flex flex-col items-center active:scale-95">
             <canvas class="mini-theme-canvas w-16 h-14" data-theme-preview="ladybug" width="80" height="70"></canvas>
-            <span class="text-xs font-extrabold text-rose-200 mt-0.5">七色瓢蟲</span>
+            <span class="text-xs font-extrabold text-rose-200 mt-0.5">六色瓢蟲</span>
             <span class="text-[10px] text-slate-300">Ladybug</span>
           </button>
           <button type="button" data-theme-pick="charizard" class="theme-card rounded-2xl p-2 flex flex-col items-center active:scale-95">
@@ -414,6 +414,11 @@
         倒數 1 分鐘隨機出現道具：⏱ 陀錶・⬆️ 升級箭嘴・🧤 寶石手套・✨ 金探子・🟣 百變怪
       </div>
 
+      <!-- Add to Home Screen Tip -->
+      <div class="mt-2.5 px-3 py-2 rounded-2xl bg-sky-500/15 border border-sky-400/30 text-[10.5px] text-sky-100 leading-relaxed text-center">
+        📲 <span class="font-extrabold text-amber-200">全螢幕遊玩小提示</span>：用 <span class="font-bold">iPhone Safari</span> 點「分享」→「加入主畫面」，或用 <span class="font-bold">Android Chrome</span> 點選單 →「加到主畫面」，即可獲得最佳全螢幕體驗！
+      </div>
+
       <div class="flex gap-2 mt-4">
         <button id="startBtn" type="button" class="flex-1 py-3 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-black text-base shadow-lg hover:brightness-105 active:scale-95 transition">
           🚀 開始闖關
@@ -442,6 +447,20 @@
       </div>
       <div id="dexTabs" class="flex gap-1.5 overflow-x-auto pb-2 mb-2"></div>
       <div id="dexGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 max-h-[52vh] overflow-y-auto pr-1"></div>
+    </div>
+  </div>
+
+  <!-- Custom Mode Locked Modal (Hold "明白" 5s for secret dev unlock) -->
+  <div id="customLockModal" class="modal-overlay hidden">
+    <div class="modal-card bg-slate-900/92 text-white p-5 max-w-xs text-center">
+      <div class="text-4xl mb-1">🔒</div>
+      <h2 class="text-lg font-black text-amber-300">尚未解鎖自選角色模式</h2>
+      <p id="customLockText" class="text-xs text-slate-200 mt-2 leading-relaxed">
+        需要解鎖全部圖鑑角色，才可以進入「自選角色模式」喔！
+      </p>
+      <button id="customLockOkBtn" type="button" class="w-full mt-4 py-2.5 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-black text-sm shadow-lg active:scale-95 transition select-none">
+        明白
+      </button>
     </div>
   </div>
 
@@ -482,9 +501,6 @@
         </button>
         <button id="pauseMusicBtn" type="button" class="w-full py-2.5 rounded-2xl bg-white/12 border border-white/20 text-white font-bold text-sm active:scale-95 transition">
           🔊 音樂：開啟
-        </button>
-        <button id="restartStageBtn" type="button" class="w-full py-2.5 rounded-2xl bg-amber-500/20 border border-amber-300/40 text-amber-200 font-bold text-sm active:scale-95 transition">
-          🔄 重新開始本關
         </button>
         <button id="pauseHomeBtn" type="button" class="w-full py-2.5 rounded-2xl bg-white/10 border border-white/15 text-slate-200 font-bold text-sm active:scale-95 transition">
           🎨 切換角色／回主選單
@@ -531,8 +547,16 @@
       </div>
 
       <div class="mt-4">
-        <div class="flex items-center justify-between mb-2">
-          <span class="text-sm font-extrabold text-amber-200">🏆 Top 10 排行榜</span>
+        <div class="grid grid-cols-2 gap-1.5 mb-2">
+          <button id="lbTabStageBtn" type="button" class="mode-tab-active py-1.5 px-2 rounded-xl border text-[11px] font-black transition active:scale-95">
+            🏆 闖關積分榜
+          </button>
+          <button id="lbTabTimeBtn" type="button" class="mode-tab-idle py-1.5 px-2 rounded-xl border text-[11px] font-black transition active:scale-95">
+            ⏱ 時間生存榜
+          </button>
+        </div>
+        <div class="flex items-center justify-between mb-1.5">
+          <span id="lbTitleText" class="text-xs font-extrabold text-amber-200">Top 10 闖關積分</span>
           <span class="text-[10px] text-slate-400">Firebase 雲端同步</span>
         </div>
         <div id="leaderboardList" class="space-y-1.5 max-h-48 overflow-y-auto pr-1 text-xs"></div>
@@ -585,8 +609,10 @@
       const closeupScore = document.getElementById('closeupScore');
       const titleModal = document.getElementById('titleModal');
       const modeRotateBtn = document.getElementById('modeRotateBtn');
+      const modeTimeBtn = document.getElementById('modeTimeBtn');
       const modeCustomBtn = document.getElementById('modeCustomBtn');
       const rotateModePanel = document.getElementById('rotateModePanel');
+      const timeModePanel = document.getElementById('timeModePanel');
       const customModePanel = document.getElementById('customModePanel');
       const themePickButtons = document.querySelectorAll('[data-theme-pick]');
       const miniPreviewCanvases = document.querySelectorAll('.mini-theme-canvas');
@@ -598,6 +624,9 @@
       const dexTabsEl = document.getElementById('dexTabs');
       const dexGridEl = document.getElementById('dexGrid');
       const closeDexBtn = document.getElementById('closeDexBtn');
+      const customLockModal = document.getElementById('customLockModal');
+      const customLockText = document.getElementById('customLockText');
+      const customLockOkBtn = document.getElementById('customLockOkBtn');
       const tutorialModal = document.getElementById('tutorialModal');
       const tutorialCanvas = document.getElementById('tutorialCanvas');
       const tutCtx = tutorialCanvas.getContext('2d');
@@ -607,7 +636,6 @@
       const pauseModeLabel = document.getElementById('pauseModeLabel');
       const resumeBtn = document.getElementById('resumeBtn');
       const pauseMusicBtn = document.getElementById('pauseMusicBtn');
-      const restartStageBtn = document.getElementById('restartStageBtn');
       const pauseHomeBtn = document.getElementById('pauseHomeBtn');
       const stageClearModal = document.getElementById('stageClearModal');
       const clearTitle = document.getElementById('clearTitle');
@@ -624,6 +652,9 @@
       const playerNameInput = document.getElementById('playerNameInput');
       const saveScoreBtn = document.getElementById('saveScoreBtn');
       const saveMsg = document.getElementById('saveMsg');
+      const lbTabStageBtn = document.getElementById('lbTabStageBtn');
+      const lbTabTimeBtn = document.getElementById('lbTabTimeBtn');
+      const lbTitleText = document.getElementById('lbTitleText');
       const leaderboardList = document.getElementById('leaderboardList');
       const retryGameBtn = document.getElementById('retryGameBtn');
       const backToTitleBtn = document.getElementById('backToTitleBtn');
@@ -632,22 +663,25 @@
       // 2. Game Constants & Themes
       // ============================================================
       const STAGE_DURATION_SEC = 180;
+      const TIME_MODE_DURATION_SEC = 60;
       const THEME_ORDER = ['ladybug', 'charizard', 'miffy', 'carebears', 'digimon', 'gabumon'];
       const POWERUP_TYPES = ['stopwatch', 'upgrade', 'gauntlet', 'snitch', 'ditto'];
+      const TIME_MODE_POWERUP_TYPES = ['stopwatch', 'snitch'];
+      const TIME_MODE_BONUS_SEC = [0, 1, 2, 4, 6, 9];
+      const UNIFIED_SCORES = [10, 20, 40, 80, 160, 320];
 
       const THEMES = {
         ladybug: {
           id: 'ladybug',
-          name: '七色瓢蟲',
+          name: '六色瓢蟲',
           bgPhases: ['晨光森林', '暖陽黃昏', '星夜螢光'],
           tiers: [
             { name: '紅瓢蟲', body: '#ef4444', spot: '#1f2937', glow: '#f87171', score: 10, r: 13 },
             { name: '橙瓢蟲', body: '#f97316', spot: '#1f2937', glow: '#fb923c', score: 20, r: 16 },
-            { name: '黃瓢蟲', body: '#facc15', spot: '#1f2937', glow: '#fde047', score: 35, r: 19 },
-            { name: '綠瓢蟲', body: '#22c55e', spot: '#1f2937', glow: '#4ade80', score: 55, r: 22 },
-            { name: '藍瓢蟲', body: '#3b82f6', spot: '#1f2937', glow: '#60a5fa', score: 85, r: 25 },
-            { name: '粉瓢蟲', body: '#f472b6', spot: '#ffffff', glow: '#f9a8d4', score: 130, r: 28 },
-            { name: '紫瓢蟲', body: '#a855f7', spot: '#fde047', glow: '#c084fc', score: 220, r: 31, multiSpot: true }
+            { name: '黃瓢蟲', body: '#facc15', spot: '#1f2937', glow: '#fde047', score: 40, r: 19 },
+            { name: '綠瓢蟲', body: '#22c55e', spot: '#1f2937', glow: '#4ade80', score: 80, r: 22 },
+            { name: '藍瓢蟲', body: '#3b82f6', spot: '#1f2937', glow: '#60a5fa', score: 160, r: 25 },
+            { name: '紫瓢蟲', body: '#a855f7', spot: '#fde047', glow: '#c084fc', score: 320, r: 29, multiSpot: true }
           ]
         },
         charizard: {
@@ -659,8 +693,8 @@
             { name: '火恐龍', glow: '#E63946', score: 20, r: 15.5 },
             { name: '噴火龍', glow: '#1B9AAA', score: 40, r: 19 },
             { name: '超級噴火龍Y', glow: '#FFB703', score: 80, r: 22.5 },
-            { name: '超級噴火龍X', glow: '#4CC9F0', score: 150, r: 26 },
-            { name: '超極巨化噴火龍', glow: '#FF5DA2', score: 400, r: 30 }
+            { name: '超級噴火龍X', glow: '#4CC9F0', score: 160, r: 26 },
+            { name: '超極巨化噴火龍', glow: '#FF5DA2', score: 320, r: 30 }
           ]
         },
         miffy: {
@@ -670,10 +704,10 @@
           tiers: [
             { name: '經典白米菲', fur: '#ffffff', shade: '#e5e7eb', glow: '#f8fafc', score: 10, r: 13.5 },
             { name: '櫻花粉米菲', fur: '#ffd6e7', shade: '#f497bc', glow: '#f472b6', score: 20, r: 16.5 },
-            { name: '奶油黃米菲', fur: '#fff3b8', shade: '#f7d154', glow: '#facc15', score: 35, r: 20 },
-            { name: '晴空藍米菲', fur: '#bae6fd', shade: '#38bdf8', glow: '#60a5fa', score: 60, r: 23.5 },
-            { name: '薰衣紫米菲', fur: '#e6d9ff', shade: '#c4a5f7', glow: '#a855f7', score: 100, r: 27 },
-            { name: '薄荷綠米菲', fur: '#cff7e8', shade: '#7ee0be', glow: '#34d399', score: 180, r: 30.5 }
+            { name: '奶油黃米菲', fur: '#fff3b8', shade: '#f7d154', glow: '#facc15', score: 40, r: 20 },
+            { name: '晴空藍米菲', fur: '#bae6fd', shade: '#38bdf8', glow: '#60a5fa', score: 80, r: 23.5 },
+            { name: '薰衣紫米菲', fur: '#e6d9ff', shade: '#c4a5f7', glow: '#a855f7', score: 160, r: 27 },
+            { name: '薄荷綠米菲', fur: '#cff7e8', shade: '#7ee0be', glow: '#34d399', score: 320, r: 30.5 }
           ]
         },
         carebears: {
@@ -681,12 +715,12 @@
           name: 'Care Bears',
           bgPhases: ['彩虹晴空', '粉彩晚霞', '夢幻星夜'],
           tiers: [
-            { name: 'Cheer Bear 彩虹熊', fur: '#ff94bd', light: '#ffe0ec', shade: '#e26193', line: '#8e2d56', innerEar: '#ffd1e1', nose: '#e11d48', eyeTop: '#2a1622', eyeBot: '#7c2d58', sparkle: '#fda4af', badge: 'rainbow', expr: 'cheer', glow: '#f472b6', score: 15, r: 13 },
-            { name: 'Grumpy Bear 藍雲熊', fur: '#6cb0f5', light: '#cbe4ff', shade: '#3e7cc2', line: '#1e4273', innerEar: '#b3d6fb', nose: '#2563eb', eyeTop: '#16233a', eyeBot: '#2b558c', sparkle: '#7dd3fc', badge: 'raincloud', expr: 'grumpy', glow: '#3b82f6', score: 30, r: 16 },
-            { name: 'Funshine Bear 陽光熊', fur: '#ffd452', light: '#fff5b8', shade: '#e09d12', line: '#8d5900', innerEar: '#ffea9e', nose: '#ea580c', eyeTop: '#33200a', eyeBot: '#8c530b', sparkle: '#fde047', badge: 'sun', expr: 'wink', glow: '#fde047', score: 50, r: 19.5 },
-            { name: 'Share Bear 分享熊', fur: '#b88ef0', light: '#e8d7ff', shade: '#8252c9', line: '#4d2786', innerEar: '#dec7fc', nose: '#9333ea', eyeTop: '#231438', eyeBot: '#5c2f91', sparkle: '#d8b4fe', badge: 'lollipop', expr: 'sweet', glow: '#a855f7', score: 85, r: 23 },
-            { name: 'Wish Bear 許願熊', fur: '#5fd1c1', light: '#c3f5ed', shade: '#2f9689', line: '#13544b', innerEar: '#a6ede2', nose: '#0d9488', eyeTop: '#0f2e2a', eyeBot: '#1f6e64', sparkle: '#5eead4', badge: 'star', expr: 'dreamy', glow: '#2dd4bf', score: 135, r: 26.5 },
-            { name: 'Good Luck Bear 幸運熊', fur: '#5acb75', light: '#baf3c8', shade: '#2c8f45', line: '#14532d', innerEar: '#a0ebb3', nose: '#15803d', eyeTop: '#0f2918', eyeBot: '#216638', sparkle: '#86efac', badge: 'clover', expr: 'grin', glow: '#22c55e', score: 260, r: 30 }
+            { name: 'Cheer Bear 彩虹熊', fur: '#ff94bd', light: '#ffe0ec', shade: '#e26193', line: '#8e2d56', innerEar: '#ffd1e1', nose: '#e11d48', eyeTop: '#2a1622', eyeBot: '#7c2d58', sparkle: '#fda4af', badge: 'rainbow', expr: 'cheer', glow: '#f472b6', score: 10, r: 13 },
+            { name: 'Grumpy Bear 藍雲熊', fur: '#6cb0f5', light: '#cbe4ff', shade: '#3e7cc2', line: '#1e4273', innerEar: '#b3d6fb', nose: '#2563eb', eyeTop: '#16233a', eyeBot: '#2b558c', sparkle: '#7dd3fc', badge: 'raincloud', expr: 'grumpy', glow: '#3b82f6', score: 20, r: 16 },
+            { name: 'Funshine Bear 陽光熊', fur: '#ffd452', light: '#fff5b8', shade: '#e09d12', line: '#8d5900', innerEar: '#ffea9e', nose: '#ea580c', eyeTop: '#33200a', eyeBot: '#8c530b', sparkle: '#fde047', badge: 'sun', expr: 'wink', glow: '#fde047', score: 40, r: 19.5 },
+            { name: 'Share Bear 分享熊', fur: '#b88ef0', light: '#e8d7ff', shade: '#8252c9', line: '#4d2786', innerEar: '#dec7fc', nose: '#9333ea', eyeTop: '#231438', eyeBot: '#5c2f91', sparkle: '#d8b4fe', badge: 'lollipop', expr: 'sweet', glow: '#a855f7', score: 80, r: 23 },
+            { name: 'Wish Bear 許願熊', fur: '#5fd1c1', light: '#c3f5ed', shade: '#2f9689', line: '#13544b', innerEar: '#a6ede2', nose: '#0d9488', eyeTop: '#0f2e2a', eyeBot: '#1f6e64', sparkle: '#5eead4', badge: 'star', expr: 'dreamy', glow: '#2dd4bf', score: 160, r: 26.5 },
+            { name: 'Good Luck Bear 幸運熊', fur: '#5acb75', light: '#baf3c8', shade: '#2c8f45', line: '#14532d', innerEar: '#a0ebb3', nose: '#15803d', eyeTop: '#0f2918', eyeBot: '#216638', sparkle: '#86efac', badge: 'clover', expr: 'grin', glow: '#22c55e', score: 320, r: 30 }
           ]
         },
         digimon: {
@@ -694,10 +728,10 @@
           name: '數碼暴龍進化組',
           bgPhases: ['彩機藍格', '復古灰綠', '星夜數碼'],
           tiers: [
-            { name: '滾球獸 Koromon', glow: '#f472b6', score: 15, r: 12.5, drawSize: 25 },
-            { name: '亞古獸 Agumon', glow: '#f59e0b', score: 30, r: 15.5, drawSize: 31 },
-            { name: '暴龍獸 Greymon', glow: '#f97316', score: 55, r: 19, drawSize: 38 },
-            { name: '機械暴龍獸 MetalGreymon', glow: '#38bdf8', score: 95, r: 22.5, drawSize: 45 },
+            { name: '滾球獸 Koromon', glow: '#f472b6', score: 10, r: 12.5, drawSize: 25 },
+            { name: '亞古獸 Agumon', glow: '#f59e0b', score: 20, r: 15.5, drawSize: 31 },
+            { name: '暴龍獸 Greymon', glow: '#f97316', score: 40, r: 19, drawSize: 38 },
+            { name: '機械暴龍獸 MetalGreymon', glow: '#38bdf8', score: 80, r: 22.5, drawSize: 45 },
             { name: '戰鬥暴龍獸 WarGreymon', glow: '#facc15', score: 160, r: 26, drawSize: 52 },
             { name: '奧米加獸 Omegamon', glow: '#ef4444', score: 320, r: 30, drawSize: 60 }
           ]
@@ -707,10 +741,10 @@
           name: '加布獸進化組',
           bgPhases: ['冰川晨光', '暮雪冰湖', '極光雪夜'],
           tiers: [
-            { name: '獨角獸 Tsunomon', glow: '#fb923c', score: 15, r: 12.5, drawSize: 25 },
-            { name: '加布獸 Gabumon', glow: '#60a5fa', score: 30, r: 16, drawSize: 32 },
-            { name: '加魯魯獸 Garurumon', glow: '#38bdf8', score: 55, r: 19.5, drawSize: 39 },
-            { name: '獸人加魯魯 WereGarurumon', glow: '#818cf8', score: 95, r: 23, drawSize: 46 },
+            { name: '獨角獸 Tsunomon', glow: '#fb923c', score: 10, r: 12.5, drawSize: 25 },
+            { name: '加布獸 Gabumon', glow: '#60a5fa', score: 20, r: 16, drawSize: 32 },
+            { name: '加魯魯獸 Garurumon', glow: '#38bdf8', score: 40, r: 19.5, drawSize: 39 },
+            { name: '獸人加魯魯 WereGarurumon', glow: '#818cf8', score: 80, r: 23, drawSize: 46 },
             { name: '鋼鐵加魯魯 MetalGarurumon', glow: '#22d3ee', score: 160, r: 26.5, drawSize: 53 },
             { name: '黑暗奧米加獸 Omegamon Zwart', glow: '#c084fc', score: 320, r: 30, drawSize: 60 }
           ]
@@ -723,13 +757,16 @@
       let width = window.innerWidth;
       let height = window.innerHeight;
       let gameState = 'TITLE'; // 'TITLE' | 'TUTORIAL' | 'PLAYING' | 'PAUSED' | 'CLEAR' | 'END'
-      let playMode = 'rotate'; // 'rotate' | 'custom'
+      let playMode = 'rotate'; // 'rotate' | 'time' | 'custom'
       let selectedCustomTheme = 'ladybug';
       let currentStage = 1;
       let currentThemeId = 'ladybug';
       let stageScore = 0;
       let totalScore = 0;
       let timeLeft = STAGE_DURATION_SEC;
+      let survivalTime = 0;
+      let nextTimeEventSec = 120;
+      let currentLbTab = 'stage'; // 'stage' | 'time'
       let targetEntityCount = 50;
       let entities = [];
       let ambientDots = [];
@@ -753,19 +790,62 @@
 
       function getCurrentTheme() { return THEMES[currentThemeId] || THEMES.ladybug; }
       function getTargetScore(stageNum) { return 400 + (stageNum - 1) * 250; }
+      function formatDuration(sec) {
+        const s = Math.max(0, Math.floor(sec || 0));
+        const m = Math.floor(s / 60);
+        const r = s % 60;
+        return String(m).padStart(2, '0') + ':' + String(r).padStart(2, '0');
+      }
+      function pickRandomTheme(excludeId) {
+        if (THEME_ORDER.length <= 1) return THEME_ORDER[0];
+        let picked = THEME_ORDER[Math.floor(Math.random() * THEME_ORDER.length)];
+        while (picked === excludeId) picked = THEME_ORDER[Math.floor(Math.random() * THEME_ORDER.length)];
+        return picked;
+      }
       function pickThemeForStage(stageNum) {
         if (playMode === 'custom') return selectedCustomTheme;
+        if (playMode === 'time') return pickRandomTheme('');
         return THEME_ORDER[(stageNum - 1) % THEME_ORDER.length];
       }
       function getBgPhase() {
-        const elapsed = Math.max(0, STAGE_DURATION_SEC - timeLeft);
-        return Math.min(2, Math.floor(elapsed / 60));
+        const elapsed = playMode === 'time' ? survivalTime : Math.max(0, STAGE_DURATION_SEC - timeLeft);
+        return Math.min(2, Math.floor(elapsed / 60) % 3);
+      }
+      // 角色尺寸依場地尺寸等比縮放（以 iPhone 直向 390x780 為基準，讓電腦大螢幕與手機公平）
+      function getEntityScaleFactor() {
+        const minSide = Math.min(width || 390, height || 780);
+        return Math.max(0.95, Math.min(2.15, minSide / 390));
+      }
+      // 第 1 關最慢，線性遞增至第 15 關達到正常速度 (1.0)；時間模式則隨遊玩時間愈來愈快
+      function getStageSpeedMultiplier(stageNum) {
+        if (playMode === 'time') {
+          return Math.min(2.2, 0.35 + (survivalTime / 60) * 0.16);
+        }
+        if (stageNum >= 15) return 1.0;
+        return 0.35 + ((Math.max(1, stageNum) - 1) / 14) * 0.65;
+      }
+      function getDexCounts() {
+        let total = 0, unlocked = 0;
+        THEME_ORDER.forEach(function (tid) {
+          THEMES[tid].tiers.forEach(function (_, idx) {
+            total += 1;
+            if (dexUnlocked[tid + ':' + idx]) unlocked += 1;
+          });
+        });
+        return { total: total, unlocked: unlocked };
+      }
+      let secretCustomUnlocked = false;
+      function isCustomModeUnlocked() {
+        if (secretCustomUnlocked) return true;
+        const c = getDexCounts();
+        return c.total > 0 && c.unlocked >= c.total;
       }
 
       // ============================================================
       // 4. Storage (Leaderboard, Dex, Tutorial, Auto-Save Progress)
       // ============================================================
       const LB_KEY = 'sms_leaderboard_v1';
+      const TIME_LB_KEY = 'sms_time_leaderboard_v1';
       const DEX_KEY = 'sms_dex_v1';
       const TUT_KEY = 'sms_tut_seen_v1';
       const SAVE_STATE_KEY = 'sms_saved_game_v1';
@@ -785,6 +865,12 @@
       function saveLeaderboard(list) {
         try { localStorage.setItem(LB_KEY, JSON.stringify(list.slice(0, 10))); } catch (e) {}
       }
+      function loadTimeLeaderboard() {
+        try { return JSON.parse(localStorage.getItem(TIME_LB_KEY) || '[]') || []; } catch (e) { return []; }
+      }
+      function saveTimeLeaderboard(list) {
+        try { localStorage.setItem(TIME_LB_KEY, JSON.stringify(list.slice(0, 10))); } catch (e) {}
+      }
       function hasSeenTutorial() {
         try { return localStorage.getItem(TUT_KEY) === '1'; } catch (e) { return false; }
       }
@@ -803,6 +889,8 @@
             stageScore: stageScore,
             totalScore: totalScore,
             timeLeft: timeLeft,
+            survivalTime: survivalTime,
+            nextTimeEventSec: nextTimeEventSec,
             targetEntityCount: targetEntityCount,
             powerUpSpawnedAt60: powerUpSpawnedAt60,
             freezeRemaining: freezeRemaining,
@@ -829,13 +917,15 @@
           if (!s || !Array.isArray(s.entities) || s.entities.length === 0) return false;
           if (typeof s.timeLeft !== 'number' || s.timeLeft <= 0) { clearGameProgress(); return false; }
 
-          playMode = s.playMode === 'custom' ? 'custom' : 'rotate';
+          playMode = (s.playMode === 'custom' || s.playMode === 'time') ? s.playMode : 'rotate';
           selectedCustomTheme = THEMES[s.selectedCustomTheme] ? s.selectedCustomTheme : 'ladybug';
           currentStage = Math.max(1, Number(s.currentStage) || 1);
           currentThemeId = THEMES[s.currentThemeId] ? s.currentThemeId : pickThemeForStage(currentStage);
           stageScore = Number(s.stageScore) || 0;
           totalScore = Number(s.totalScore) || 0;
           timeLeft = Math.max(1, Number(s.timeLeft) || STAGE_DURATION_SEC);
+          survivalTime = Math.max(0, Number(s.survivalTime) || 0);
+          nextTimeEventSec = Math.max(120, Number(s.nextTimeEventSec) || 120);
           targetEntityCount = Math.max(20, Number(s.targetEntityCount) || 50);
           powerUpSpawnedAt60 = Boolean(s.powerUpSpawnedAt60);
           freezeRemaining = Math.max(0, Number(s.freezeRemaining) || 0);
@@ -865,7 +955,7 @@
           if (pauseModeLabel) {
             pauseModeLabel.textContent = playMode === 'custom'
               ? ('✨ 自選角色模式：' + getCurrentTheme().name)
-              : '🎲 輪換闖關模式';
+              : (playMode === 'time' ? '⏱ 時間模式' : '🎲 輪換闖關模式');
           }
           pauseModal.classList.remove('hidden');
           return true;
@@ -1063,10 +1153,11 @@
 
       function updateEntities(dt) {
         if (freezeRemaining > 0) return;
-        const step = dt * 60;
-        const pad = 26;
+        const speedMult = getStageSpeedMultiplier(currentStage);
+        const step = dt * 60 * speedMult;
+        const pad = 26 * getEntityScaleFactor();
         const topPad = 82;
-        const bottomPad = 48;
+        const bottomPad = Math.max(48, 42 * getEntityScaleFactor());
         for (let i = 0; i < entities.length; i++) {
           const e = entities[i];
           e.phase += dt * 1.4;
@@ -2550,7 +2641,7 @@
           pal: { K: '#222021', W: '#FFFFFF', G: '#BCC4CC', D: '#788088', Y: '#F8D838', L: '#FFF088', O: '#F08820', B: '#4870C8', S: '#80A8F0', U: '#2E4A8C', C: '#48D0F0', T: '#285868', R: '#C81828', M: '#8C101C' },
           frames: [
             ['.....KK...K.....KK......','.....KWK.KYK...KYK......','......KWKYKKK.KYK.......','......KWWWWWWKYK........','.......GWWWWWYKK........','.......KGWWWWWGK........','.......KWWWTKWWGKK......','......KGKKKCKWWKRRK.....','.....KSKGGGGKWKKRYLK....','....KBSSKGGDWKKYRLYYK...','....KSBBKWWGKKYYKRYYK...','....KBBUGGKKWKYYYKRRK.K.','...KKUUKWSSSSWGKKKKKK.K.','..KSBBKKSWYSSSKRMKOOKKK.','..KSSBKRKKKKKKRMKWDOOK..','.KSKBKRKYKKKKYKRKOOOOOK.','.KSBBKMKKWWWWKKRKOOKOWWK','KRSKBKRKGKWWKGKRRKOOOOK.','KRBKKRRKGKWKKWKMRRKGKOK.','.KK.MRRKKKKKKWGKRRKWGK..','....MRRKWGKMRKWGKRRKWWK.','...KRRRKWGKRRKWGKRRKKGWK','....KKKKWGK...WGKKKK.KWK','....KYYYKGKKKKWYWYK...KK','...KKKKKKKKKKKKKKKKK....'],
-            ['........................','.....KK...K.....KK......','.....KWK.KYK...KYK......','......KWKYKKK.KYK.......','......KWWWWWWKYK........','.......GWWWWWYKK........','.......KGWWWWWGK........','.......KWWWTKWWGKK......','......KGKKKCKWWKRRK.....','.....KSKGGGGKWKKRYLK....','....KBSSKGGDWKKYRLYYK...','....KSBBKWWGKKYYKRYYK...','....KBBUGGKKWKYYYKRRK.K.','...KKUUKWSSSSWGKKKKKK.K.','..KSBBKKSWYSSSKRMKOOKKK.','..KSSBKRKKKKKKRMKWDOOK..','.KSKBKRKYKKKKYKRKOOOOOK.','.KSBBKMKKWWWWKKRKOOKOWWK','KRSKBKRKGKWWKGKRRKOOOOK.','KRBKKRRKGKWKKWKMRRKGKOK.','.KK.MRRkkkkkkWGKRRKWGK..','...KRRRKWGKMRKWGKRRKWWK.','...KKKK.WGKRRKWGKKKKKGWK','.....KYYYKG..KKWYWYK.KWK','....KKKKKKKKKKKKKKKK..KK']
+            ['........................','.....KK...K.....KK......','.....KWK.KYK...KYK......','......KWKYKKK.KYK.......','......KWWWWWWKYK........','.......GWWWWWYKK........','.......KGWWWWWGK........','.......KWWWTKWWGKK......','......KGKKKCKWWKRRK.....','.....KSKGGGGKWKKRYLK....','....KBSSKGGDWKKYRLYYK...','....KSBBKWWGKKYYKRYYK...','....KBBUGGKKWKYYYKRRK.K.','...KKUUKWSSSSWGKKKKKK.K.','..KSBBKKSWYSSSKRMKOOKKK.','..KSSBKRKKKKKKRMKWDOOK..','.KSKBKRKYKKKKYKRKOOOOOK.','.KSBBKMKKWWWWKKRKOOKOWWK','KRSKBKRKGKWWKGKRRKOOOOK.','KRBKKRRKGKWKKWKMRRKGKOK.','.KK.MRRKKKKKKWGKRRKWGK..','...KRRRKWGKMRKWGKRRKWWK.','...KKKK.WGKRRKWGKKKKKGWK','.....KYYYKG..KKWYWYK.KWK','....KKKKKKKKKKKKKKKK..KK']
           ]
         }
       ];
@@ -2852,7 +2943,7 @@
         } else if (pu.type === 'snitch') {
           const ang = Math.random() * Math.PI * 2;
           goldenSnitch = { x: width * 0.5, y: height * 0.45, vx: Math.cos(ang) * 3.0, vy: Math.sin(ang) * 3.0, r: 18, wingPhase: 0, ttl: 18 };
-          showPowerToast('✨ 金探子出現！', '單獨圈出飛舞的金探子可獲 +600 分！');
+          showPowerToast('✨ 金探子出現！', playMode === 'time' ? '單獨圈出飛舞的金探子可補充 +20 秒！' : '單獨圈出飛舞的金探子可獲 +600 分！');
         } else if (pu.type === 'ditto') {
           const indices = entities.map(function (_, i) { return i; });
           for (let i = indices.length - 1; i > 0; i--) {
@@ -2879,13 +2970,25 @@
             freezeHudBadge.classList.add('hidden');
           }
         }
-        if (!powerUpSpawnedAt60 && timeLeft <= 60 && gameState === 'PLAYING') {
+        if (playMode !== 'time' && !powerUpSpawnedAt60 && timeLeft <= 60 && gameState === 'PLAYING') {
           powerUpSpawnedAt60 = true;
           const type = POWERUP_TYPES[Math.floor(Math.random() * POWERUP_TYPES.length)];
           const px = 64 + Math.random() * Math.max(40, width - 128);
           const py = 120 + Math.random() * Math.max(40, height - 200);
           activePowerUp = { type: type, x: px, y: py, r: 26, ttl: 10, maxTtl: 10, pulse: 0 };
           spawnBurst(px, py, '#fde047', 26, true);
+        }
+        if (playMode === 'time' && gameState === 'PLAYING' && survivalTime >= nextTimeEventSec) {
+          nextTimeEventSec += 120;
+          currentThemeId = pickRandomTheme(currentThemeId);
+          currentTrackIndex = pickRandomTrack(currentTrackIndex);
+          unlockDexEntry(currentThemeId, 0);
+          const type = TIME_MODE_POWERUP_TYPES[Math.floor(Math.random() * TIME_MODE_POWERUP_TYPES.length)];
+          const px = 64 + Math.random() * Math.max(40, width - 128);
+          const py = 120 + Math.random() * Math.max(40, height - 200);
+          activePowerUp = { type: type, x: px, y: py, r: 26, ttl: 10, maxTtl: 10, pulse: 0 };
+          spawnBurst(px, py, '#38bdf8', 32, true);
+          showPowerToast('🔄 換成 ' + getCurrentTheme().name + '！', '場上已隨機出現限定道具，快點擊發動！');
         }
         if (activePowerUp) {
           activePowerUp.ttl -= dt;
@@ -2973,12 +3076,21 @@
         if (snitchInside && captured.length === 0) {
           const sx = goldenSnitch.x, sy = goldenSnitch.y;
           goldenSnitch = null;
-          stageScore += 600; totalScore += 600;
-          updateHud();
-          spawnBurst(sx, sy, '#fde047', 60, true);
-          floatingTexts.push({ x: sx, y: sy, text: '+600 金探子！', color: '#fef08a', life: 1.5, maxLife: 1.5 });
+          if (playMode === 'time') {
+            const bonus = 12;
+            timeLeft += bonus;
+            updateHud();
+            spawnBurst(sx, sy, '#fde047', 60, true);
+            floatingTexts.push({ x: sx, y: sy, text: '+' + bonus + 's 金探子！', color: '#38bdf8', life: 1.5, maxLife: 1.5 });
+            showPowerToast('🏆 捕獲金探子！', '單獨圈出金探子，補充 +' + bonus + ' 秒！');
+          } else {
+            stageScore += 600; totalScore += 600;
+            updateHud();
+            spawnBurst(sx, sy, '#fde047', 60, true);
+            floatingTexts.push({ x: sx, y: sy, text: '+600 金探子！', color: '#fef08a', life: 1.5, maxLife: 1.5 });
+            showPowerToast('🏆 捕獲金探子！', '單獨圈出金探子，獲得 +600 分！');
+          }
           audio.playTone(880, 0.16, 0.09, 'sine'); audio.playTone(1318.5, 0.3, 0.09, 'triangle');
-          showPowerToast('🏆 捕獲金探子！', '單獨圈出金探子，獲得 +600 分！');
           return;
         }
 
@@ -2990,6 +3102,33 @@
           const t = a.tier;
           entities = entities.filter(function (e) { return e !== a && e !== b; });
 
+          if (playMode === 'time') {
+            if (t === maxTier) {
+              const bonus = 12;
+              timeLeft += bonus;
+              spawnBurst(mx, my, '#fde047', 55, true);
+              floatingTexts.push({ x: mx, y: my, text: '+' + bonus + 's 傳說爆發！', color: '#38bdf8', life: 1.6, maxLife: 1.6 });
+              showCloseupHalo(t, theme.tiers[t].name + ' 傳說消失！', '+' + bonus + 's', '#38bdf8');
+              audio.playTone(1046.5, 0.35, 0.1, 'triangle');
+            } else {
+              const nextTier = t + 1;
+              const info = theme.tiers[nextTier];
+              const bonus = TIME_MODE_BONUS_SEC[nextTier] || 2;
+              timeLeft += bonus;
+              unlockDexEntry(currentThemeId, nextTier);
+              const merged = createEntity(nextTier);
+              merged.x = mx; merged.y = my; merged.scaleAnim = 0.35;
+              entities.push(merged);
+              spawnBurst(mx, my, info.glow || '#38bdf8', 34, true);
+              floatingTexts.push({ x: mx, y: my, text: '+' + bonus + 's', color: '#7dd3fc', life: 1.1, maxLife: 1.1 });
+              if (nextTier >= 1) showCloseupHalo(nextTier, info.name, '+' + bonus + 's', info.glow || '#38bdf8');
+              audio.playTone(523.25 + nextTier * 70, 0.24, 0.08, 'sine');
+            }
+            ensureEntityCount();
+            updateHud();
+            return;
+          }
+
           if (t === maxTier) {
             stageScore += 400; totalScore += 400;
             spawnBurst(mx, my, '#fde047', 55, true);
@@ -2999,7 +3138,7 @@
           } else {
             const nextTier = t + 1;
             const info = theme.tiers[nextTier];
-            const pts = info.score;
+            const pts = UNIFIED_SCORES[nextTier] || info.score;
             stageScore += pts; totalScore += pts;
             unlockDexEntry(currentThemeId, nextTier);
             const merged = createEntity(nextTier);
@@ -3054,6 +3193,24 @@
       // ============================================================
       function updateHud() {
         const theme = getCurrentTheme();
+        if (playMode === 'time') {
+          hudStage.textContent = '⏱ 生存模式';
+          hudTheme.textContent = theme.name;
+          if (hudModeBadge) hudModeBadge.textContent = '⏱ 時間模式';
+          hudStageScore.textContent = formatDuration(survivalTime);
+          hudTargetScore.textContent = '已堅持';
+          hudTotalScore.textContent = formatDuration(survivalTime);
+          const pct = Math.min(100, Math.round((timeLeft / TIME_MODE_DURATION_SEC) * 100));
+          hudProgressPct.textContent = getStageSpeedMultiplier(1).toFixed(2) + 'x';
+          hudProgressFill.style.width = pct + '%';
+          hudProgressFill.style.background = timeLeft <= 15
+            ? 'linear-gradient(90deg, #f43f5e 0%, #fb7185 100%)'
+            : 'linear-gradient(90deg, #0ea5e9 0%, #38bdf8 65%, #7dd3fc 100%)';
+          hudProgressFill.classList.remove('progress-shimmer');
+          hudTimer.textContent = formatDuration(timeLeft);
+          hudTimer.className = 'text-xs sm:text-sm font-black tabular-nums ' + (timeLeft <= 15 ? 'text-rose-400' : 'text-sky-300');
+          return;
+        }
         const target = getTargetScore(currentStage);
         const pct = Math.min(100, Math.round((stageScore / Math.max(1, target)) * 100));
 
@@ -3064,28 +3221,19 @@
         }
         hudStageScore.textContent = String(stageScore);
         hudTargetScore.textContent = String(target);
-        hudTotalScore.textContent = String(totalScore);
         hudProgressPct.textContent = pct + '%';
+        hudTotalScore.textContent = String(totalScore);
         hudProgressFill.style.width = pct + '%';
+        hudProgressFill.style.background = pct >= 85
+          ? 'linear-gradient(90deg, #10b981 0%, #6ee7b7 65%, #fde047 100%)'
+          : 'linear-gradient(90deg, #f59e0b 0%, #fde047 65%, #fbbf24 100%)';
+        hudProgressFill.classList.toggle('progress-shimmer', pct >= 80);
 
-        if (pct >= 100) {
-          hudProgressFill.style.background = 'linear-gradient(90deg, #10b981 0%, #34d399 60%, #a7f3d0 100%)';
-          hudProgressFill.classList.add('progress-shimmer');
-        } else if (pct >= 80) {
-          hudProgressFill.style.background = 'linear-gradient(90deg, #f59e0b 0%, #fde047 55%, #34d399 100%)';
-          hudProgressFill.classList.add('progress-shimmer');
-        } else {
-          hudProgressFill.style.background = 'linear-gradient(90deg, #f59e0b 0%, #fde047 65%, #fbbf24 100%)';
-          hudProgressFill.classList.remove('progress-shimmer');
-        }
-
-        const mins = Math.floor(Math.max(0, timeLeft) / 60);
-        const secs = Math.floor(Math.max(0, timeLeft) % 60);
-        hudTimer.textContent = String(mins).padStart(2, '0') + ':' + String(secs).padStart(2, '0');
+        hudTimer.textContent = formatDuration(timeLeft);
         hudTimer.className = 'text-xs sm:text-sm font-black tabular-nums ' + (timeLeft <= 30 ? 'text-rose-400' : 'text-white');
       }
 
-      function renderLeaderboardRows(list) {
+      function renderLeaderboardRows(list, isTimeTab) {
         leaderboardList.innerHTML = '';
         if (!list || list.length === 0) {
           leaderboardList.innerHTML = '<div class="text-center text-slate-400 py-4">暫時未有紀錄，快來挑戰成為第一名！</div>';
@@ -3095,27 +3243,49 @@
           const row = document.createElement('div');
           row.className = 'flex items-center justify-between px-3 py-2 rounded-xl bg-white/10 border border-white/12';
           const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : (idx + 1) + '.';
+          const subText = isTimeTab
+            ? ('生存紀錄・' + (item.date || ''))
+            : ('第 ' + (item.stage || 1) + ' 關・' + (item.themeName || ''));
+          const valText = isTimeTab
+            ? formatDuration(Number(item.duration) || Number(item.score) || 0)
+            : String(Number(item.score) || 0);
           row.innerHTML =
             '<div class="flex items-center gap-2 min-w-0">' +
             '<span class="font-extrabold w-6 text-center">' + medal + '</span>' +
             '<div class="truncate"><div class="font-bold text-white truncate">' + String(item.name || '玩家') + '</div>' +
-            '<div class="text-[10px] text-slate-400">第 ' + (item.stage || 1) + ' 關・' + (item.themeName || '') + '</div></div></div>' +
-            '<div class="font-black text-amber-300 ml-2">' + (Number(item.score) || 0) + '</div>';
+            '<div class="text-[10px] text-slate-400">' + subText + '</div></div></div>' +
+            '<div class="font-black ' + (isTimeTab ? 'text-sky-300' : 'text-amber-300') + ' ml-2">' + valText + '</div>';
           leaderboardList.appendChild(row);
         });
       }
 
-      async function renderLeaderboard() {
-        const localList = loadLeaderboard();
-        renderLeaderboardRows(localList);
+      function setLeaderboardTab(tab) {
+        currentLbTab = tab === 'time' ? 'time' : 'stage';
+        const isTime = currentLbTab === 'time';
+        if (lbTabStageBtn) lbTabStageBtn.className = (isTime ? 'mode-tab-idle' : 'mode-tab-active') + ' py-1.5 px-2 rounded-xl border text-[11px] font-black transition active:scale-95';
+        if (lbTabTimeBtn) lbTabTimeBtn.className = (isTime ? 'mode-tab-active' : 'mode-tab-idle') + ' py-1.5 px-2 rounded-xl border text-[11px] font-black transition active:scale-95';
+        if (lbTitleText) lbTitleText.textContent = isTime ? 'Top 10 時間生存榜' : 'Top 10 闖關積分';
+        renderLeaderboard();
+      }
 
-        if (typeof window.fetchTopScores === 'function') {
+      async function renderLeaderboard() {
+        const isTime = currentLbTab === 'time';
+        const localList = isTime ? loadTimeLeaderboard() : loadLeaderboard();
+        renderLeaderboardRows(localList, isTime);
+
+        const fetcher = isTime ? window.fetchTopTimeScores : window.fetchTopScores;
+        if (typeof fetcher === 'function') {
           try {
-            const cloudList = await window.fetchTopScores();
+            const cloudList = await fetcher();
             if (Array.isArray(cloudList)) {
-              cloudList.sort(function (a, b) { return (b.score || 0) - (a.score || 0); });
-              saveLeaderboard(cloudList);
-              renderLeaderboardRows(cloudList);
+              cloudList.sort(function (a, b) {
+                const va = isTime ? (Number(a.duration) || Number(a.score) || 0) : (Number(a.score) || 0);
+                const vb = isTime ? (Number(b.duration) || Number(b.score) || 0) : (Number(b.score) || 0);
+                return vb - va;
+              });
+              if (isTime) saveTimeLeaderboard(cloudList);
+              else saveLeaderboard(cloudList);
+              renderLeaderboardRows(cloudList, isTime);
             }
           } catch (err) {
             console.warn('讀取雲端排行榜失敗，改用本機快取：', err);
@@ -3137,7 +3307,9 @@
         lastBgmPhase = getBgPhase();
         stageScore = 0;
         if (!keepTotalScore) totalScore = 0;
-        timeLeft = STAGE_DURATION_SEC;
+        timeLeft = playMode === 'time' ? TIME_MODE_DURATION_SEC : STAGE_DURATION_SEC;
+        survivalTime = 0;
+        nextTimeEventSec = 120;
         targetEntityCount = 50;
         scoreSavedThisRound = false;
 
@@ -3171,7 +3343,7 @@
           if (pauseModeLabel) {
             pauseModeLabel.textContent = playMode === 'custom'
               ? ('✨ 自選角色模式：' + getCurrentTheme().name)
-              : '🎲 輪換闖關模式';
+              : (playMode === 'time' ? '⏱ 時間模式' : '🎲 輪換闖關模式');
           }
           pauseModal.classList.remove('hidden');
           audio.stopBgm();
@@ -3205,20 +3377,26 @@
         freezeVignette.classList.add('hidden');
         freezeHudBadge.classList.add('hidden');
         hud.classList.add('hidden');
-        saveMsg.classList.add('hidden');
         saveScoreBox.classList.toggle('hidden', !showSaveForm);
-        endTitle.textContent = showSaveForm ? '時間到・挑戰結束' : 'Top 10 排行榜';
+        saveMsg.classList.add('hidden');
+        saveMsg.textContent = '✅ 已成功保存至排行榜！';
+        saveMsg.className = 'text-xs text-emerald-300 mt-1.5 hidden';
+        endTitle.textContent = showSaveForm
+          ? (playMode === 'time' ? '時間到・生存結束' : '時間到・挑戰結束')
+          : 'Top 10 排行榜';
         endEmoji.textContent = showSaveForm ? '⏰' : '🏆';
         endSummary.textContent = showSaveForm
-          ? ('總分 ' + totalScore + '・到達第 ' + currentStage + ' 關（' + getCurrentTheme().name + '）')
+          ? (playMode === 'time'
+            ? ('⏱ 總堅持時間：' + formatDuration(survivalTime))
+            : ('總分 ' + totalScore + '・到達第 ' + currentStage + ' 關（' + getCurrentTheme().name + '）'))
           : '記錄已同步保存至 Firebase 雲端排行榜';
-        renderLeaderboard();
+        setLeaderboardTab(playMode === 'time' ? 'time' : 'stage');
         endModal.classList.remove('hidden');
         resetViewportScale();
       }
 
       // ============================================================
-      // 13. Instant Click + Touch Button Listeners (RESTORED)
+      // 13. Instant Click + Touch Button Listeners
       // ============================================================
       function bindTap(el, handler) {
         if (!el) return;
@@ -3248,21 +3426,69 @@
       function setPlayMode(mode) {
         playMode = mode;
         const isCustom = mode === 'custom';
-        modeRotateBtn.className = (isCustom ? 'mode-tab-idle' : 'mode-tab-active') + ' py-2 px-2.5 rounded-2xl border text-xs sm:text-sm font-black transition active:scale-95';
-        modeCustomBtn.className = (isCustom ? 'mode-tab-active' : 'mode-tab-idle') + ' py-2 px-2.5 rounded-2xl border text-xs sm:text-sm font-black transition active:scale-95';
-        rotateModePanel.classList.toggle('hidden', isCustom);
+        const isTime = mode === 'time';
+        const isRotate = mode === 'rotate';
+        modeRotateBtn.className = (isRotate ? 'mode-tab-active' : 'mode-tab-idle') + ' py-2 px-1.5 rounded-2xl border text-[11px] sm:text-xs font-black transition active:scale-95';
+        if (modeTimeBtn) modeTimeBtn.className = (isTime ? 'mode-tab-active' : 'mode-tab-idle') + ' py-2 px-1.5 rounded-2xl border text-[11px] sm:text-xs font-black transition active:scale-95';
+        modeCustomBtn.className = (isCustom ? 'mode-tab-active' : 'mode-tab-idle') + ' py-2 px-1.5 rounded-2xl border text-[11px] sm:text-xs font-black transition active:scale-95';
+        rotateModePanel.classList.toggle('hidden', !isRotate);
+        if (timeModePanel) timeModePanel.classList.toggle('hidden', !isTime);
         customModePanel.classList.toggle('hidden', !isCustom);
         if (isCustom) {
           currentThemeId = selectedCustomTheme;
           initEntities();
         } else {
-          currentThemeId = 'ladybug';
+          currentThemeId = isTime ? pickRandomTheme('') : 'ladybug';
           initEntities();
         }
       }
 
       bindTap(modeRotateBtn, function () { setPlayMode('rotate'); });
-      bindTap(modeCustomBtn, function () { setPlayMode('custom'); });
+      if (modeTimeBtn) bindTap(modeTimeBtn, function () { setPlayMode('time'); });
+      bindTap(modeCustomBtn, function () {
+        if (!isCustomModeUnlocked()) {
+          const c = getDexCounts();
+          if (customLockText) {
+            customLockText.textContent = '需要解鎖全部圖鑑角色（目前 ' + c.unlocked + ' / ' + c.total + '），才可以進入「自選角色模式」喔！';
+          }
+          customLockModal.classList.remove('hidden');
+          return;
+        }
+        setPlayMode('custom');
+      });
+
+      // 隱藏測試密技：在「尚未解鎖」提示框內長按「明白」鍵 5 秒即可解鎖自選角色模式
+      if (customLockOkBtn) {
+        let lockHoldTimer = null;
+        let lockLongPressed = false;
+        const startHold = function () {
+          lockLongPressed = false;
+          if (lockHoldTimer) window.clearTimeout(lockHoldTimer);
+          lockHoldTimer = window.setTimeout(function () {
+            lockLongPressed = true;
+            secretCustomUnlocked = true;
+            customLockModal.classList.add('hidden');
+            setPlayMode('custom');
+            showPowerToast('🔓 測試模式已開啟', '已解鎖自選角色模式！');
+          }, 5000);
+        };
+        const cancelHold = function () {
+          if (lockHoldTimer) {
+            window.clearTimeout(lockHoldTimer);
+            lockHoldTimer = null;
+          }
+        };
+        customLockOkBtn.addEventListener('pointerdown', startHold);
+        customLockOkBtn.addEventListener('pointerup', cancelHold);
+        customLockOkBtn.addEventListener('pointerleave', cancelHold);
+        customLockOkBtn.addEventListener('pointercancel', cancelHold);
+        customLockOkBtn.addEventListener('touchstart', startHold, { passive: true });
+        customLockOkBtn.addEventListener('touchend', cancelHold);
+        customLockOkBtn.addEventListener('click', function () {
+          if (lockLongPressed) { lockLongPressed = false; return; }
+          customLockModal.classList.add('hidden');
+        });
+      }
 
       themePickButtons.forEach(function (btn) {
         bindTap(btn, function () {
@@ -3287,14 +3513,8 @@
       let dexCanvasEntries = [];
 
       function updateDexProgress() {
-        let total = 0, unlocked = 0;
-        THEME_ORDER.forEach(function (tid) {
-          THEMES[tid].tiers.forEach(function (_, idx) {
-            total += 1;
-            if (dexUnlocked[tid + ':' + idx]) unlocked += 1;
-          });
-        });
-        if (dexProgressText) dexProgressText.textContent = '已解鎖 ' + unlocked + ' / ' + total + ' 個角色（合成即可解鎖彩色動態圖）';
+        const c = getDexCounts();
+        if (dexProgressText) dexProgressText.textContent = '已解鎖 ' + c.unlocked + ' / ' + c.total + ' 個角色（合成即可解鎖彩色動態圖）';
       }
 
       function renderDex(themeId) {
@@ -3351,7 +3571,8 @@
       bindTap(pauseMusicBtn, function () { audio.toggle(); });
       bindTap(pauseBtn, togglePause);
       bindTap(resumeBtn, togglePause);
-      bindTap(restartStageBtn, function () { startStage(currentStage, currentStage > 1); });
+      if (lbTabStageBtn) bindTap(lbTabStageBtn, function () { setLeaderboardTab('stage'); });
+      if (lbTabTimeBtn) bindTap(lbTabTimeBtn, function () { setLeaderboardTab('time'); });
 
       bindTap(pauseHomeBtn, function () {
         gameState = 'TITLE';
@@ -3380,6 +3601,40 @@
       bindTap(saveScoreBtn, async function () {
         if (scoreSavedThisRound) return;
         const name = (playerNameInput.value || '神秘玩家').trim().slice(0, 12) || '神秘玩家';
+        const isTimeSave = playMode === 'time';
+
+        if (isTimeSave) {
+          const sec = Math.floor(survivalTime);
+          const entry = {
+            name: name,
+            duration: sec,
+            score: sec,
+            date: new Date().toLocaleDateString('zh-Hant')
+          };
+          const list = loadTimeLeaderboard();
+          list.push(entry);
+          list.sort(function (a, b) { return (b.duration || b.score || 0) - (a.duration || a.score || 0); });
+          saveTimeLeaderboard(list);
+          if (currentLbTab === 'time') renderLeaderboardRows(list, true);
+
+          scoreSavedThisRound = true;
+          saveMsg.classList.remove('hidden');
+          playerNameInput.blur();
+          resetViewportScale();
+
+          if (typeof window.submitTimeScore === 'function') {
+            try {
+              await window.submitTimeScore(name, sec);
+              await renderLeaderboard();
+            } catch (err) {
+              console.warn('時間模式雲端排行榜上傳失敗：', err);
+              saveMsg.textContent = '⚠️ 僅存於本機（雲端上傳失敗，請檢查 Firestore 權限）';
+              saveMsg.className = 'text-xs text-amber-300 mt-1.5';
+            }
+          }
+          return;
+        }
+
         const entry = {
           name: name,
           score: totalScore,
@@ -3392,7 +3647,7 @@
         list.push(entry);
         list.sort(function (a, b) { return b.score - a.score; });
         saveLeaderboard(list);
-        renderLeaderboardRows(list);
+        if (currentLbTab === 'stage') renderLeaderboardRows(list, false);
 
         scoreSavedThisRound = true;
         saveMsg.classList.remove('hidden');
@@ -3410,15 +3665,6 @@
             console.warn('雲端排行榜上傳失敗：', err);
             saveMsg.textContent = '⚠️ 僅存於本機（雲端上傳失敗，請檢查 Firestore 權限）';
             saveMsg.className = 'text-xs text-amber-300 mt-1.5';
-          }
-        }
-      });
-
-      window.addEventListener('keydown', function (e) {
-        if (e.key === 'p' || e.key === 'P' || e.key === ' ') {
-          if (document.activeElement !== playerNameInput && (gameState === 'PLAYING' || gameState === 'PAUSED')) {
-            e.preventDefault();
-            togglePause();
           }
         }
       });
@@ -3479,6 +3725,7 @@
 
         if (gameState === 'PLAYING') {
           timeLeft = Math.max(0, timeLeft - dt);
+          if (playMode === 'time') survivalTime += dt;
           updateEntities(dt);
           updatePowerUps(dt);
           updateHud();
@@ -3498,10 +3745,10 @@
             drawEntityByTheme(entry.themeId, entry.ctx, entry.cv.width * 0.5, entry.cv.height * 0.56, -Math.PI * 0.5, entry.tier, tVal, sc, false, 0);
           }
         }
-
+        const entityScale = getEntityScaleFactor();
         for (let i = 0; i < entities.length; i++) {
           const e = entities[i];
-          drawEntityByTheme(currentThemeId, ctx, e.x, e.y, e.angle, e.tier, e.phase, e.scaleAnim, false, e.vx);
+          drawEntityByTheme(currentThemeId, ctx, e.x, e.y, e.angle, e.tier, e.phase, e.scaleAnim * entityScale, false, e.vx);
         }
 
         drawGoldenSnitch();
@@ -3593,6 +3840,24 @@
 
     window.fetchTopScores = async function () {
       const q = query(collection(db, "scores"), orderBy("score", "desc"), limit(10));
+      const snap = await getDocs(q);
+      return snap.docs.map(d => d.data());
+    };
+
+    window.submitTimeScore = async function (name, durationSec) {
+      const cleanName = String(name || "神秘玩家").trim().slice(0, 12) || "神秘玩家";
+      const sec = Math.max(0, Math.floor(Number(durationSec) || 0));
+      await addDoc(collection(db, "time_scores"), {
+        name: cleanName,
+        duration: sec,
+        score: sec,
+        date: new Date().toLocaleDateString("zh-Hant"),
+        createdAt: Date.now()
+      });
+    };
+
+    window.fetchTopTimeScores = async function () {
+      const q = query(collection(db, "time_scores"), orderBy("duration", "desc"), limit(10));
       const snap = await getDocs(q);
       return snap.docs.map(d => d.data());
     };
