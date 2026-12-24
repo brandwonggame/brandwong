@@ -2837,6 +2837,74 @@
         targetCtx.restore();
       }
 
+      // ---- Multi-Angle 3D-Style Pokéball Renderer (Inspired by Reference Sheet) ----
+      function drawPokeballMultiAngle(targetCtx, x, y, radius, yaw, pitch) {
+        targetCtx.save();
+        targetCtx.translate(x, y);
+        targetCtx.beginPath();
+        targetCtx.arc(0, 0, radius, 0, Math.PI * 2);
+        targetCtx.clip();
+
+        // Sphere base (lower white shell)
+        targetCtx.fillStyle = '#f8fafc';
+        targetCtx.fillRect(-radius, -radius, radius * 2, radius * 2);
+
+        // Compute equator curve from yaw/pitch
+        const yOff = Math.sin(pitch) * radius * 0.42;
+        const tilt = Math.sin(yaw) * 0.24;
+
+        targetCtx.save();
+        targetCtx.rotate(tilt);
+        // Red upper dome
+        targetCtx.fillStyle = '#ef4444';
+        targetCtx.beginPath();
+        targetCtx.arc(0, yOff, radius * 1.45, Math.PI, Math.PI * 2);
+        targetCtx.quadraticCurveTo(0, yOff + Math.sin(pitch) * radius * 0.26, -radius * 1.45, yOff);
+        targetCtx.closePath();
+        targetCtx.fill();
+
+        // Subtle red highlight crescent
+        targetCtx.fillStyle = 'rgba(255, 255, 255, 0.28)';
+        targetCtx.beginPath();
+        targetCtx.ellipse(-radius * 0.32, yOff - radius * 0.44, radius * 0.46, radius * 0.22, -0.35, 0, Math.PI * 2);
+        targetCtx.fill();
+
+        // Curved black equator band
+        targetCtx.strokeStyle = '#1f2937';
+        targetCtx.lineWidth = Math.max(2.6, radius * 0.22);
+        targetCtx.beginPath();
+        targetCtx.moveTo(-radius * 1.25, yOff);
+        targetCtx.quadraticCurveTo(0, yOff + Math.sin(pitch) * radius * 0.32, radius * 1.25, yOff);
+        targetCtx.stroke();
+
+        // Center double-ring button shifted horizontally by yaw
+        const bx = Math.sin(yaw) * radius * 0.56;
+        const by = yOff + Math.sin(pitch) * radius * 0.16;
+        const br = radius * 0.34;
+        targetCtx.fillStyle = '#1f2937';
+        targetCtx.beginPath();
+        targetCtx.ellipse(bx, by, br * (1 - Math.abs(Math.sin(yaw)) * 0.28), br, 0, 0, Math.PI * 2);
+        targetCtx.fill();
+        targetCtx.fillStyle = '#ffffff';
+        targetCtx.beginPath();
+        targetCtx.ellipse(bx, by, br * 0.68 * (1 - Math.abs(Math.sin(yaw)) * 0.28), br * 0.68, 0, 0, Math.PI * 2);
+        targetCtx.fill();
+        targetCtx.strokeStyle = '#1f2937';
+        targetCtx.lineWidth = Math.max(1.2, radius * 0.08);
+        targetCtx.stroke();
+        targetCtx.restore();
+
+        // Outer crisp rim
+        targetCtx.restore();
+        targetCtx.save();
+        targetCtx.strokeStyle = '#1f2937';
+        targetCtx.lineWidth = Math.max(1.5, radius * 0.1);
+        targetCtx.beginPath();
+        targetCtx.arc(x, y, radius, 0, Math.PI * 2);
+        targetCtx.stroke();
+        targetCtx.restore();
+      }
+
       function drawEntityByTheme(themeId, targetCtx, x, y, angle, tier, phase, scale, isCloseup, vx, opts) {
         const theme = THEMES[themeId] || THEMES.ladybug;
         const info = theme.tiers[Math.min(tier, theme.tiers.length - 1)];
@@ -2858,12 +2926,18 @@
           return;
         }
 
-        // Golden rare species: glowing golden silhouette edge (no outer ring circle)
+        // Golden rare species: pure outer aura drawn BEHIND entity (no ctx.filter for iOS Safari compatibility, original colors stay 100% pure)
         if (opts && opts.isGolden) {
           const gPulse = 0.5 + 0.5 * Math.sin(phase * 7.5);
-          targetCtx.shadowColor = '#facc15';
-          targetCtx.shadowBlur = 12 + gPulse * 14;
-          targetCtx.filter = 'drop-shadow(0 0 ' + Math.round(4 + gPulse * 6) + 'px #fde047) brightness(1.12)';
+          const auraR = r * (1.3 + gPulse * 0.14);
+          const aura = targetCtx.createRadialGradient(0, 0, r * 0.72, 0, 0, auraR * 1.25);
+          aura.addColorStop(0, 'rgba(250, 204, 21, 0.92)');
+          aura.addColorStop(0.55, 'rgba(253, 224, 71, 0.42)');
+          aura.addColorStop(1, 'rgba(250, 204, 21, 0)');
+          targetCtx.fillStyle = aura;
+          targetCtx.beginPath();
+          targetCtx.arc(0, 0, auraR * 1.25, 0, Math.PI * 2);
+          targetCtx.fill();
         }
 
         if (themeId === 'ladybug') {
@@ -2970,22 +3044,24 @@
           particles.push({
             x: x, y: y,
             vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
-            size: 2.5 + Math.random() * 4.2,
+            size: glyph === 'POKEBALL' ? (10 + Math.random() * 5) : (3.5 + Math.random() * 5.0),
             color: color || '#fde047',
             glyph: glyph || null,
-            life: 0.55 + Math.random() * 0.45,
-            maxLife: 1.0
+            yaw: Math.random() * Math.PI * 2,
+            pitch: (Math.random() - 0.5) * 1.4,
+            life: 0.6 + Math.random() * 0.45,
+            maxLife: 1.05
           });
         }
         if (withShockwave) {
-          shockwaves.push({ x: x, y: y, r: 10, maxR: 110, color: color || '#fde047', life: 0.55, maxLife: 0.55 });
+          shockwaves.push({ x: x, y: y, r: 12, maxR: 120, color: color || '#fde047', life: 0.55, maxLife: 0.55 });
         }
       }
 
       function spawnSkinTrailParticle(x, y) {
         const skin = getActiveSkin();
         const fx = skin.fx;
-        if (!fx || fx === 'none' || Math.random() > 0.45) return;
+        if (!fx || fx === 'none' || Math.random() > 0.52) return;
         let glyph = null, color = skin.color;
         if (fx === 'leaf') glyph = '🍃';
         else if (fx === 'sakura') glyph = '🌸';
@@ -2996,23 +3072,37 @@
         else if (fx === 'star_red') { glyph = '★'; color = '#f87171'; }
         else if (fx === 'star_purple') { glyph = '★'; color = '#c084fc'; }
         else if (fx === 'heart_pink') glyph = '💗';
-        else if (fx === 'music_note') { glyph = '♪'; color = '#a3e635'; }
-        else if (fx === 'ripple_blue') {
-          shockwaves.push({ x: x, y: y, r: 4, maxR: 26, color: '#7dd3fc', life: 0.35, maxLife: 0.35 });
+        else if (fx === 'music_note') { glyph = Math.random() < 0.5 ? '♪' : '♫'; color = '#a3e635'; }
+        else if (fx === 'pokeball') {
+          particles.push({
+            x: x + (Math.random() - 0.5) * 12,
+            y: y + (Math.random() - 0.5) * 12,
+            vx: (Math.random() - 0.5) * 1.4,
+            vy: (Math.random() - 0.5) * 1.4,
+            size: 9,
+            glyph: 'POKEBALL',
+            yaw: Math.random() * Math.PI * 2,
+            pitch: (Math.random() - 0.5) * 1.2,
+            life: 0.42,
+            maxLife: 0.42
+          });
+          return;
+        } else if (fx === 'ripple_blue') {
+          shockwaves.push({ x: x, y: y, r: 6, maxR: 38, color: '#7dd3fc', life: 0.38, maxLife: 0.38 });
           return;
         } else if (fx === 'electric_blue') {
-          glyph = '⚡'; color = '#38bdf8';
+          return;
         }
         particles.push({
-          x: x + (Math.random() - 0.5) * 10,
-          y: y + (Math.random() - 0.5) * 10,
-          vx: (Math.random() - 0.5) * 1.2,
-          vy: (Math.random() - 0.5) * 1.2,
-          size: 3.5,
+          x: x + (Math.random() - 0.5) * 14,
+          y: y + (Math.random() - 0.5) * 14,
+          vx: (Math.random() - 0.5) * 1.4,
+          vy: (Math.random() - 0.5) * 1.4,
+          size: fx === 'music_note' ? (30 + Math.random() * 6) : 5.5,
           color: color === 'rainbow' ? ('hsl(' + ((animTime * 180) % 360) + ',90%,65%)') : color,
           glyph: glyph,
-          life: 0.45,
-          maxLife: 0.45
+          life: 0.5,
+          maxLife: 0.5
         });
       }
 
@@ -3164,7 +3254,7 @@
           sw.life -= dt;
           if (sw.life <= 0) { shockwaves.splice(i, 1); continue; }
           const p = 1 - sw.life / sw.maxLife;
-          ctx.save(); ctx.globalAlpha = 1 - p; ctx.strokeStyle = sw.color; ctx.lineWidth = 4 * (1 - p) + 1;
+          ctx.save(); ctx.globalAlpha = 1 - p; ctx.strokeStyle = sw.color; ctx.lineWidth = 4.5 * (1 - p) + 1.5;
           ctx.beginPath(); ctx.arc(sw.x, sw.y, sw.r + p * sw.maxR, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
         }
         for (let i = shatterShards.length - 1; i >= 0; i--) {
@@ -3197,10 +3287,22 @@
           if (pt.life <= 0) { particles.splice(i, 1); continue; }
           pt.x += pt.vx * dt * 60; pt.y += pt.vy * dt * 60;
           ctx.save(); ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
-          if (pt.glyph) {
-            ctx.font = 'bold 14px sans-serif';
+          if (pt.glyph === 'POKEBALL') {
+            pt.yaw = (pt.yaw || 0) + dt * 6;
+            pt.pitch = (pt.pitch || 0) + dt * 3;
+            drawPokeballMultiAngle(ctx, pt.x, pt.y, pt.size, pt.yaw, pt.pitch);
+          } else if (pt.glyph) {
+            const isNote = pt.glyph === '♪' || pt.glyph === '♫';
+            ctx.font = 'bold ' + (isNote ? Math.round(pt.size || 32) : 21) + 'px sans-serif';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
+            if (isNote) {
+              ctx.shadowColor = pt.color || '#a3e635';
+              ctx.shadowBlur = 12;
+              ctx.strokeStyle = '#0f172a';
+              ctx.lineWidth = 3;
+              ctx.strokeText(pt.glyph, pt.x, pt.y);
+            }
             ctx.fillStyle = pt.color || '#fde047';
             ctx.fillText(pt.glyph, pt.x, pt.y);
           } else {
@@ -3354,7 +3456,7 @@
 
           const skin = getActiveSkin();
           if (skin.fx === 'pokeball') {
-            spawnBurst(mx, my, '#ef4444', 18, true, '🔴');
+            spawnBurst(mx, my, '#ef4444', 10, true, 'POKEBALL');
           }
 
           advanceQuest('merge');
@@ -3702,6 +3804,33 @@
         });
       }
 
+      function getSkinIconHtml(skin) {
+        const fx = skin.fx || 'none';
+        if (fx === 'pokeball') {
+          return '<svg viewBox="0 0 32 32" class="w-8 h-8 shrink-0 drop-shadow"><circle cx="16" cy="16" r="14" fill="#f8fafc" stroke="#1f2937" stroke-width="2.2"/><path d="M2 16 A14 14 0 0 1 30 16 Z" fill="#ef4444" stroke="#1f2937" stroke-width="2.2"/><path d="M2 16 Q16 19 30 16" fill="none" stroke="#1f2937" stroke-width="3"/><circle cx="16" cy="17.5" r="4.5" fill="#fff" stroke="#1f2937" stroke-width="2"/></svg>';
+        }
+        const map = {
+          none: '✨',
+          leaf: '🍃',
+          sakura: '🌸',
+          rainbow: '🌈',
+          digigold: '<span class="text-lg font-black" style="color:#facc15;text-shadow:0 0 8px #eab308">■</span>',
+          digiblue: '<span class="text-lg font-black" style="color:#38bdf8;text-shadow:0 0 8px #0ea5e9">■</span>',
+          star_blue: '<span class="text-xl" style="color:#60a5fa;text-shadow:0 0 8px #2563eb">★</span>',
+          star_yellow: '<span class="text-xl" style="color:#fde047;text-shadow:0 0 8px #ca8a04">★</span>',
+          star_red: '<span class="text-xl" style="color:#f87171;text-shadow:0 0 8px #dc2626">★</span>',
+          star_purple: '<span class="text-xl" style="color:#c084fc;text-shadow:0 0 8px #9333ea">★</span>',
+          glow_red: '<span class="text-lg" style="color:#fb7185;text-shadow:0 0 10px #e11d48">●</span>',
+          glow_green: '<span class="text-lg" style="color:#34d399;text-shadow:0 0 10px #059669">●</span>',
+          ripple_blue: '🌊',
+          electric_blue: '⚡',
+          heart_pink: '💗',
+          music_note: '<span class="text-xl font-black" style="color:#a3e635;text-shadow:0 0 8px #65a30d">♪</span>'
+        };
+        const content = map[fx] || '✨';
+        return '<span class="w-8 h-8 rounded-full bg-slate-900/75 border border-white/25 flex items-center justify-center shrink-0 text-lg">' + content + '</span>';
+      }
+
       function renderSkinModal() {
         if (!skinGrid) return;
         skinGrid.innerHTML = '';
@@ -3714,12 +3843,9 @@
           row.type = 'button';
           row.className = 'w-full text-left flex items-center justify-between gap-2 px-3 py-2.5 rounded-2xl border transition active:scale-95 ' +
             (isActive ? 'bg-amber-400/20 border-amber-300' : (isUnlocked ? 'bg-white/10 border-white/20 hover:bg-white/15' : 'bg-slate-950/60 border-white/10 opacity-65'));
-          const swatchStyle = skin.color === 'rainbow'
-            ? 'background: linear-gradient(90deg, #f87171, #facc15, #4ade80, #38bdf8, #c084fc);'
-            : ('background:' + skin.color + '; box-shadow: 0 0 8px ' + skin.glow + ';');
           row.innerHTML =
             '<div class="flex items-center gap-2.5 min-w-0">' +
-            '<span class="w-5 h-5 rounded-full shrink-0 border border-white/50" style="' + swatchStyle + '"></span>' +
+            getSkinIconHtml(skin) +
             '<div class="min-w-0"><div class="text-xs font-black text-white truncate">' + skin.name + '</div>' +
             '<div class="text-[10px] text-slate-300 truncate">' + skin.desc + '</div></div></div>' +
             '<span class="text-[10px] font-extrabold shrink-0 ' + (isActive ? 'text-amber-300' : (isUnlocked ? 'text-emerald-300' : 'text-slate-500')) + '">' +
@@ -4010,7 +4136,9 @@
           const tier = themeKey === 'charizard' ? 2 : (themeKey === 'digimon' ? 1 : 0);
           const sc = themeKey === 'charizard' ? 0.85 : (themeKey === 'miffy' ? 0.92 : (themeKey === 'digimon' ? 1.2 : 0.88));
           mctx.clearRect(0, 0, cv.width, cv.height);
-          drawEntityByTheme(themeKey, mctx, cv.width * 0.5, cv.height * 0.58, -Math.PI * 0.5, tier, t + i * 0.6, sc, false, 0);
+          try {
+            drawEntityByTheme(themeKey, mctx, cv.width * 0.5, cv.height * 0.58, -Math.PI * 0.5, tier, t + i * 0.6, sc, false, 0);
+          } catch (err) {}
         }
       }
 
@@ -4079,24 +4207,54 @@
           const isRainbow = feverRemaining > 0 || skin.color === 'rainbow';
           const strokeCol = isRainbow ? ('hsl(' + ((animTime * 220) % 360) + ', 95%, 62%)') : skin.color;
           ctx.save();
-          ctx.strokeStyle = strokeCol;
-          ctx.lineWidth = feverRemaining > 0 ? 6 : 4.5;
           ctx.lineCap = 'round';
           ctx.lineJoin = 'round';
-          ctx.shadowColor = isRainbow ? strokeCol : skin.glow;
-          ctx.shadowBlur = 12;
-          ctx.beginPath();
-          ctx.moveTo(lassoPoints[0].x, lassoPoints[0].y);
-          for (let i = 1; i < lassoPoints.length; i++) ctx.lineTo(lassoPoints[i].x, lassoPoints[i].y);
-          ctx.stroke();
+          if (skin.fx === 'electric_blue' && feverRemaining <= 0) {
+            const drawBolt = function (jitter, lw, col, blur) {
+              ctx.strokeStyle = col;
+              ctx.lineWidth = lw;
+              ctx.shadowColor = '#38bdf8';
+              ctx.shadowBlur = blur;
+              ctx.beginPath();
+              ctx.moveTo(lassoPoints[0].x, lassoPoints[0].y);
+              for (let i = 1; i < lassoPoints.length; i++) {
+                const p0 = lassoPoints[i - 1];
+                const p1 = lassoPoints[i];
+                const dx = p1.x - p0.x;
+                const dy = p1.y - p0.y;
+                const len = Math.hypot(dx, dy) || 1;
+                const nx = -dy / len;
+                const ny = dx / len;
+                const midOff = (Math.random() - 0.5) * jitter;
+                const endOff = i < lassoPoints.length - 1 ? (Math.random() - 0.5) * jitter * 0.7 : 0;
+                ctx.lineTo((p0.x + p1.x) * 0.5 + nx * midOff, (p0.y + p1.y) * 0.5 + ny * midOff);
+                ctx.lineTo(p1.x + nx * endOff, p1.y + ny * endOff);
+              }
+              ctx.stroke();
+            };
+            drawBolt(16, 10, 'rgba(37, 99, 235, 0.55)', 24);
+            drawBolt(13, 5.5, '#38bdf8', 18);
+            drawBolt(8, 2.2, '#e0f2fe', 10);
+          } else {
+            ctx.strokeStyle = strokeCol;
+            ctx.lineWidth = feverRemaining > 0 ? 8.5 : 6.5;
+            ctx.shadowColor = isRainbow ? strokeCol : skin.glow;
+            ctx.shadowBlur = 18;
+            ctx.beginPath();
+            ctx.moveTo(lassoPoints[0].x, lassoPoints[0].y);
+            for (let i = 1; i < lassoPoints.length; i++) ctx.lineTo(lassoPoints[i].x, lassoPoints[i].y);
+            ctx.stroke();
+          }
 
           if (skin.fx === 'pokeball') {
             const head = lassoPoints[lassoPoints.length - 1];
+            const prev = lassoPoints[Math.max(0, lassoPoints.length - 3)];
+            const dx = head.x - prev.x;
+            const dy = head.y - prev.y;
+            const yaw = Math.sin(animTime * 4.5) * 0.45 + Math.max(-0.8, Math.min(0.8, dx * 0.045));
+            const pitch = Math.cos(animTime * 3.8) * 0.35 + Math.max(-0.6, Math.min(0.6, dy * 0.035));
             ctx.shadowBlur = 0;
-            ctx.font = '18px sans-serif';
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'middle';
-            ctx.fillText('🔴', head.x, head.y);
+            drawPokeballMultiAngle(ctx, head.x, head.y, 17, yaw, pitch);
           }
           ctx.restore();
         }
