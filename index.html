@@ -94,6 +94,41 @@
       box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
     }
 
+    .combo-pill-prominent {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.96), rgba(234, 88, 12, 0.96));
+      border: 2px solid #fef08a;
+      animation: badgePop 0.45s cubic-bezier(0.22, 1, 0.36, 1), comboGlowPulse 1.1s ease-in-out infinite alternate;
+    }
+
+    .fever-pill-prominent {
+      background: linear-gradient(135deg, rgba(236, 72, 153, 0.94), rgba(168, 85, 247, 0.94), rgba(245, 158, 11, 0.94));
+      border: 2px solid #fde047;
+      box-shadow: 0 0 22px rgba(236, 72, 153, 0.8), 0 0 12px rgba(253, 224, 71, 0.7);
+      animation: feverBadgePulse 0.65s ease-in-out infinite alternate;
+    }
+
+    @keyframes badgePop {
+      0% { transform: scale(0.75); }
+      60% { transform: scale(1.16); }
+      100% { transform: scale(1); }
+    }
+
+    @keyframes comboGlowPulse {
+      0% {
+        box-shadow: 0 0 12px rgba(251, 191, 36, 0.6), 0 0 4px rgba(254, 240, 138, 0.5);
+        filter: brightness(1);
+      }
+      100% {
+        box-shadow: 0 0 26px rgba(251, 191, 36, 0.98), 0 0 12px rgba(251, 113, 133, 0.75);
+        filter: brightness(1.18);
+      }
+    }
+
+    @keyframes feverBadgePulse {
+      0% { transform: scale(1); filter: brightness(1); }
+      100% { transform: scale(1.06); filter: brightness(1.18); }
+    }
+
     .mode-tab-active {
       background: linear-gradient(135deg, rgba(251, 191, 36, 0.92), rgba(249, 115, 22, 0.92));
       color: #0f172a;
@@ -127,6 +162,11 @@
       width: 45%;
       background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.72), transparent);
       animation: barShimmer 1.35s ease-in-out infinite;
+    }
+
+    @keyframes barShimmer {
+      0% { transform: translateX(-120%); }
+      100% { transform: translateX(300%); }
     }
 
     #closeupOverlay {
@@ -182,9 +222,24 @@
       animation: frostPulse 1.4s ease-in-out infinite;
     }
 
+    #feverVignette {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 14;
+      box-shadow: inset 0 0 68px 22px rgba(250, 204, 21, 0.56), inset 0 0 116px 32px rgba(236, 72, 153, 0.42);
+      border: 5px solid rgba(253, 224, 71, 0.9);
+      animation: feverPulse 0.7s ease-in-out infinite alternate;
+    }
+
     @keyframes frostPulse {
       0%, 100% { opacity: 0.78; }
       50% { opacity: 1; }
+    }
+
+    @keyframes feverPulse {
+      0% { opacity: 0.65; filter: hue-rotate(0deg); }
+      100% { opacity: 1; filter: hue-rotate(45deg); }
     }
 
     .hidden {
@@ -204,7 +259,6 @@
       border-color: rgba(255, 255, 255, 0.16);
     }
 
-    /* 橫向自動鎖定提示遮罩（確保任何裝置轉橫向時不變形） */
     #portraitLockOverlay {
       position: fixed;
       inset: 0;
@@ -234,67 +288,87 @@
     <p class="text-xs text-slate-300 mt-2">本遊戲僅支援直向介面，轉回直向後會自動恢復畫面比例</p>
   </div>
 
-  <!-- Stopwatch Freeze Edge Vignette -->
+  <!-- Stopwatch Freeze & Fever Edge Vignettes -->
   <div id="freezeVignette" class="hidden"></div>
+  <div id="feverVignette" class="hidden"></div>
 
   <!-- Top Floating Glass Pill HUD -->
-  <div id="hud" class="hidden fixed top-0 left-0 right-0 z-20 px-2 py-2 sm:px-3 sm:py-2.5 flex items-center justify-between gap-1.5 sm:gap-2 pointer-events-none">
-    <!-- Left: Stage & Theme Badge -->
-    <div class="flex items-center gap-1.5 pointer-events-auto min-w-0 shrink-0">
-      <div class="hud-pill rounded-full px-2.5 sm:px-3 py-1.5 text-white flex items-center gap-1.5">
-        <span id="hudStage" class="text-[11px] sm:text-sm font-extrabold text-amber-300 whitespace-nowrap">第 1 關</span>
-        <span class="text-white/30 hidden sm:inline">·</span>
-        <span id="hudTheme" class="text-[11px] sm:text-xs font-bold text-emerald-200 truncate max-w-[82px] sm:max-w-none hidden sm:inline">六色瓢蟲</span>
+  <div id="hud" class="hidden fixed top-0 left-0 right-0 z-20 px-2 py-2 sm:px-3 sm:py-2.5 flex flex-col gap-1.5 pointer-events-none">
+    <div class="flex items-center justify-between gap-1.5 sm:gap-2">
+      <!-- Left: Stage & Theme Badge -->
+      <div class="flex items-center gap-1.5 pointer-events-auto min-w-0 shrink-0">
+        <div class="hud-pill rounded-full px-2.5 sm:px-3 py-1.5 text-white flex items-center gap-1.5">
+          <span id="hudStage" class="text-[11px] sm:text-sm font-extrabold text-amber-300 whitespace-nowrap">第 1 關</span>
+          <span class="text-white/30 hidden sm:inline">·</span>
+          <span id="hudTheme" class="text-[11px] sm:text-xs font-bold text-emerald-200 truncate max-w-[82px] sm:max-w-none hidden sm:inline">六色瓢蟲</span>
+        </div>
+        <div id="hudModeBadge" class="hud-pill rounded-full px-2 py-1 text-[10px] font-extrabold text-amber-200 border-amber-300/40 hidden md:flex items-center whitespace-nowrap">
+          🎲 輪換闖關
+        </div>
+        <div class="hud-pill rounded-full px-2.5 py-1.5 text-[11px] font-bold text-pink-200 hidden lg:flex items-center">
+          <span id="hudPhaseBadge">晨光森林</span>
+        </div>
+        <div id="freezeHudBadge" class="hidden hud-pill rounded-full px-2 py-1.5 text-[11px] sm:text-xs font-extrabold text-sky-200 border-sky-300/60 whitespace-nowrap">
+          ⏱ 10.0s
+        </div>
       </div>
-      <div id="hudModeBadge" class="hud-pill rounded-full px-2 py-1 text-[10px] font-extrabold text-amber-200 border-amber-300/40 hidden md:flex items-center whitespace-nowrap">
-        🎲 輪換闖關
+
+      <!-- Center: Score Progress Bar -->
+      <div class="hud-pill rounded-2xl px-2.5 sm:px-3.5 py-1.5 text-white flex flex-col justify-center gap-1 pointer-events-auto flex-1 max-w-[260px] sm:max-w-[320px] min-w-[115px]">
+        <div class="flex items-center justify-between text-[10px] sm:text-xs font-bold leading-none gap-1">
+          <div class="flex items-baseline gap-1 tabular-nums">
+            <span id="hudStageScore" class="text-xs sm:text-sm font-black text-amber-300">0</span>
+            <span class="text-slate-400">/</span>
+            <span id="hudTargetScore" class="text-white/90">400</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span id="hudProgressPct" class="text-[10px] sm:text-[11px] font-extrabold text-amber-200 tabular-nums">0%</span>
+            <span class="hidden sm:inline text-white/25">|</span>
+            <span class="hidden sm:inline text-[10px] text-slate-300">總</span>
+            <span id="hudTotalScore" class="hidden sm:inline text-[11px] font-extrabold text-sky-300 tabular-nums">0</span>
+          </div>
+        </div>
+        <div class="relative w-full h-2 sm:h-2.5 rounded-full bg-slate-950/75 overflow-hidden border border-white/15">
+          <div id="hudProgressFill" class="relative h-full w-0 rounded-full transition-[width] duration-200 ease-out overflow-hidden" style="background: linear-gradient(90deg, #f59e0b 0%, #fde047 65%, #fbbf24 100%); box-shadow: 0 0 10px rgba(251, 191, 36, 0.7);">
+            <div class="absolute right-0 top-0 bottom-0 w-2 rounded-full bg-white/90 blur-[1px]"></div>
+          </div>
+        </div>
       </div>
-      <div class="hud-pill rounded-full px-2.5 py-1.5 text-[11px] font-bold text-pink-200 hidden lg:flex items-center">
-        <span id="hudPhaseBadge">晨光森林</span>
-      </div>
-      <div id="freezeHudBadge" class="hidden hud-pill rounded-full px-2 py-1.5 text-[11px] sm:text-xs font-extrabold text-sky-200 border-sky-300/60 whitespace-nowrap">
-        ⏱ 10.0s
+
+      <!-- Right: Timer, Music & Pause -->
+      <div class="flex items-center gap-1 sm:gap-1.5 pointer-events-auto shrink-0">
+        <div class="hud-pill rounded-full px-2.5 sm:px-3 py-1.5 text-white flex items-center gap-1">
+          <span id="hudTimer" class="text-xs sm:text-sm font-black tabular-nums text-white">03:00</span>
+        </div>
+        <button id="musicToggleBtn" type="button" aria-label="音樂開關" class="hud-pill rounded-full w-8 h-8 sm:w-9 sm:h-9 flex items-center justify-center text-sm text-white hover:bg-slate-800/80 active:scale-95 transition">
+          🔊
+        </button>
+        <button id="pauseBtn" type="button" aria-label="暫停" class="hud-pill rounded-full w-8 h-8 sm:w-9 sm:h-9 flex items-center justify-center text-sm text-amber-200 hover:bg-slate-800/80 active:scale-95 transition">
+          ⏸
+        </button>
       </div>
     </div>
 
-    <!-- Center: Score Progress Bar (分數儲值條) -->
-    <div class="hud-pill rounded-2xl px-2.5 sm:px-3.5 py-1.5 text-white flex flex-col justify-center gap-1 pointer-events-auto flex-1 max-w-[260px] sm:max-w-[320px] min-w-[115px]">
-      <div class="flex items-center justify-between text-[10px] sm:text-xs font-bold leading-none gap-1">
-        <div class="flex items-baseline gap-1 tabular-nums">
-          <span id="hudStageScore" class="text-xs sm:text-sm font-black text-amber-300">0</span>
-          <span class="text-slate-400">/</span>
-          <span id="hudTargetScore" class="text-white/90">400</span>
-        </div>
-        <div class="flex items-center gap-1.5">
-          <span id="hudProgressPct" class="text-[10px] sm:text-[11px] font-extrabold text-amber-200 tabular-nums">0%</span>
-          <span class="hidden sm:inline text-white/25">|</span>
-          <span class="hidden sm:inline text-[10px] text-slate-300">總</span>
-          <span id="hudTotalScore" class="hidden sm:inline text-[11px] font-extrabold text-sky-300 tabular-nums">0</span>
-        </div>
+    <!-- Second Row: Active Mini Quest & Prominent Combo / Fever Badges -->
+    <div class="flex items-center justify-between gap-1.5 px-0.5">
+      <div id="questHudBadge" class="hud-pill rounded-full px-2.5 py-1 text-[10px] sm:text-[11px] font-bold text-emerald-100 border-emerald-300/35 flex items-center gap-1.5 truncate max-w-[54vw]">
+        <span class="text-amber-300 shrink-0">任務：</span>
+        <span id="questHudText" class="truncate">任務載入中...</span>
+        <span id="questHudProg" class="font-black text-amber-300 tabular-nums shrink-0">0/1</span>
       </div>
-      <div class="relative w-full h-2 sm:h-2.5 rounded-full bg-slate-950/75 overflow-hidden border border-white/15">
-        <div id="hudProgressFill" class="relative h-full w-0 rounded-full transition-[width] duration-200 ease-out overflow-hidden" style="background: linear-gradient(90deg, #f59e0b 0%, #fde047 65%, #fbbf24 100%); box-shadow: 0 0 10px rgba(251, 191, 36, 0.7);">
-          <div class="absolute right-0 top-0 bottom-0 w-2 rounded-full bg-white/90 blur-[1px]"></div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <div id="comboHudBadge" class="hidden combo-pill-prominent rounded-full px-3 py-1 text-xs sm:text-sm font-black text-white whitespace-nowrap tracking-wide">
+          🔥 x0 連擊
+        </div>
+        <div id="feverHudBadge" class="hidden fever-pill-prominent rounded-full px-3 py-1 text-xs sm:text-sm font-black text-white whitespace-nowrap tracking-wide">
+          🌈 FEVER 8.0s
         </div>
       </div>
-    </div>
-
-    <!-- Right: Timer, Music & Pause -->
-    <div class="flex items-center gap-1 sm:gap-1.5 pointer-events-auto shrink-0">
-      <div class="hud-pill rounded-full px-2.5 sm:px-3 py-1.5 text-white flex items-center gap-1">
-        <span id="hudTimer" class="text-xs sm:text-sm font-black tabular-nums text-white">03:00</span>
-      </div>
-      <button id="musicToggleBtn" type="button" aria-label="音樂開關" class="hud-pill rounded-full w-8 h-8 sm:w-9 sm:h-9 flex items-center justify-center text-sm text-white hover:bg-slate-800/80 active:scale-95 transition">
-        🔊
-      </button>
-      <button id="pauseBtn" type="button" aria-label="暫停" class="hud-pill rounded-full w-8 h-8 sm:w-9 sm:h-9 flex items-center justify-center text-sm text-amber-200 hover:bg-slate-800/80 active:scale-95 transition">
-        ⏸
-      </button>
     </div>
   </div>
 
   <!-- Power-Up Activation Toast -->
-  <div id="powerToast" class="hidden fixed top-16 sm:top-20 left-1/2 -translate-x-1/2 z-30 pointer-events-none px-4 w-full max-w-md flex justify-center">
+  <div id="powerToast" class="hidden fixed top-24 sm:top-28 left-1/2 -translate-x-1/2 z-30 pointer-events-none px-4 w-full max-w-md flex justify-center">
     <div class="hud-pill rounded-2xl px-4 py-2 text-center border-amber-300/60 shadow-2xl">
       <div id="powerToastTitle" class="text-sm font-extrabold text-amber-300">道具發動！</div>
       <div id="powerToastDesc" class="text-xs text-white mt-0.5">效果說明</div>
@@ -336,7 +410,7 @@
         </div>
       </div>
 
-      <!-- Rotating Mode Theme Legend Panel (Default visible) -->
+      <!-- Rotating Mode Theme Legend Panel -->
       <div id="rotateModePanel" class="mt-3 p-2.5 rounded-2xl bg-white/10 border border-white/15">
         <div class="flex items-center justify-between gap-1">
           <div class="flex-1 text-center">
@@ -371,7 +445,7 @@
         </div>
       </div>
 
-      <!-- Custom Character Selection Grid (Live Mini Canvas Previews) -->
+      <!-- Custom Character Selection Grid -->
       <div id="customModePanel" class="hidden mt-3">
         <div class="text-[11px] text-center text-amber-200 font-bold mb-2">
           點選你想連續遊玩的角色主題（目標分數逐關遞增）：
@@ -411,7 +485,7 @@
       </div>
 
       <div class="mt-3 text-center text-[11px] text-slate-300">
-        倒數 1 分鐘隨機出現道具：⏱ 陀錶・⬆️ 升級箭嘴・🧤 寶石手套・✨ 金探子・🟣 百變怪
+        🔥 5 連擊觸發 Fever ×1.5（續連擊重設 8s）・💣 炸彈扣 5s・✨ 黃金種 3 倍分
       </div>
 
       <!-- Add to Home Screen Tip -->
@@ -419,17 +493,36 @@
         📲 <span class="font-extrabold text-amber-200">全螢幕遊玩小提示</span>：用 <span class="font-bold">iPhone Safari</span> 點「分享」→「加入主畫面」，或用 <span class="font-bold">Android Chrome</span> 點選單 →「加到主畫面」，即可獲得最佳全螢幕體驗！
       </div>
 
-      <div class="flex gap-2 mt-4">
-        <button id="startBtn" type="button" class="flex-1 py-3 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-black text-base shadow-lg hover:brightness-105 active:scale-95 transition">
+      <div class="grid grid-cols-3 gap-2 mt-4">
+        <button id="startBtn" type="button" class="col-span-3 py-3 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-black text-base shadow-lg hover:brightness-105 active:scale-95 transition">
           🚀 開始闖關
         </button>
-        <button id="openDexBtn" type="button" class="py-3 px-4 rounded-2xl bg-white/12 border border-white/25 text-white font-bold text-sm hover:bg-white/20 active:scale-95 transition">
+        <button id="openDexBtn" type="button" class="py-2.5 px-2 rounded-2xl bg-white/12 border border-white/25 text-white font-bold text-xs hover:bg-white/20 active:scale-95 transition">
           📖 圖鑑
         </button>
-        <button id="openLeaderboardBtn" type="button" class="py-3 px-4 rounded-2xl bg-white/12 border border-white/25 text-white font-bold text-sm hover:bg-white/20 active:scale-95 transition">
+        <button id="openSkinBtn" type="button" class="py-2.5 px-2 rounded-2xl bg-white/12 border border-white/25 text-amber-200 font-bold text-xs hover:bg-white/20 active:scale-95 transition">
+          🎨 皮膚
+        </button>
+        <button id="openLeaderboardBtn" type="button" class="py-2.5 px-2 rounded-2xl bg-white/12 border border-white/25 text-white font-bold text-xs hover:bg-white/20 active:scale-95 transition">
           🏆 排行榜
         </button>
       </div>
+    </div>
+  </div>
+
+  <!-- Lasso Skin Selection Modal -->
+  <div id="skinModal" class="modal-overlay hidden">
+    <div class="modal-card bg-slate-900/92 text-white p-5 max-w-md">
+      <div class="flex items-center justify-between mb-3">
+        <div>
+          <h2 class="text-xl font-black text-amber-300">🎨 套索皮膚與特效</h2>
+          <p id="skinProgressText" class="text-[11px] text-slate-300 mt-0.5">已解鎖 1 / 17 款皮膚</p>
+        </div>
+        <button id="closeSkinBtn" type="button" class="py-1.5 px-3 rounded-xl bg-white/12 border border-white/25 text-white font-bold text-xs active:scale-95 transition">
+          ✕ 關閉
+        </button>
+      </div>
+      <div id="skinGrid" class="space-y-2 max-h-[58vh] overflow-y-auto pr-1"></div>
     </div>
   </div>
 
@@ -583,6 +676,7 @@
       const canvas = document.getElementById('gameCanvas');
       const ctx = canvas.getContext('2d');
       const freezeVignette = document.getElementById('freezeVignette');
+      const feverVignette = document.getElementById('feverVignette');
       const hud = document.getElementById('hud');
       const hudStage = document.getElementById('hudStage');
       const hudTheme = document.getElementById('hudTheme');
@@ -595,6 +689,10 @@
       const hudTotalScore = document.getElementById('hudTotalScore');
       const hudProgressFill = document.getElementById('hudProgressFill');
       const hudTimer = document.getElementById('hudTimer');
+      const questHudText = document.getElementById('questHudText');
+      const questHudProg = document.getElementById('questHudProg');
+      const comboHudBadge = document.getElementById('comboHudBadge');
+      const feverHudBadge = document.getElementById('feverHudBadge');
       const musicToggleBtn = document.getElementById('musicToggleBtn');
       const pauseBtn = document.getElementById('pauseBtn');
       const powerToast = document.getElementById('powerToast');
@@ -618,7 +716,12 @@
       const miniPreviewCanvases = document.querySelectorAll('.mini-theme-canvas');
       const startBtn = document.getElementById('startBtn');
       const openDexBtn = document.getElementById('openDexBtn');
+      const openSkinBtn = document.getElementById('openSkinBtn');
       const openLeaderboardBtn = document.getElementById('openLeaderboardBtn');
+      const skinModal = document.getElementById('skinModal');
+      const skinProgressText = document.getElementById('skinProgressText');
+      const skinGrid = document.getElementById('skinGrid');
+      const closeSkinBtn = document.getElementById('closeSkinBtn');
       const dexModal = document.getElementById('dexModal');
       const dexProgressText = document.getElementById('dexProgressText');
       const dexTabsEl = document.getElementById('dexTabs');
@@ -752,7 +855,33 @@
       };
 
       // ============================================================
-      // 3. State Variables & Helpers
+      // 3. Achievement Skins (16 Unlockable + Default)
+      // ============================================================
+      let secretAllSkinsUnlocked = false;
+      let secretCustomUnlocked = false;
+
+      const SKINS = [
+        { id: 'default', name: '經典金色套索', desc: '預設經典款式', color: '#fde047', glow: '#f59e0b', fx: 'none', check: function () { return true; } },
+        { id: 'a_ladybug', name: 'a. 螢光綠葉子', desc: '解鎖「六色瓢蟲」全圖鑑', color: '#4ade80', glow: '#22c55e', fx: 'leaf', check: function () { return secretAllSkinsUnlocked || isThemeDexComplete('ladybug'); } },
+        { id: 'b_charizard', name: 'b. 寶可夢球收服', desc: '解鎖「噴火龍進化組」全圖鑑', color: '#ef4444', glow: '#dc2626', fx: 'pokeball', check: function () { return secretAllSkinsUnlocked || isThemeDexComplete('charizard'); } },
+        { id: 'c_miffy', name: 'c. 櫻花花瓣粉色', desc: '解鎖「爬地美菲兔」全圖鑑', color: '#f9a8d4', glow: '#ec4899', fx: 'sakura', check: function () { return secretAllSkinsUnlocked || isThemeDexComplete('miffy'); } },
+        { id: 'd_carebears', name: 'd. 彩色發光套索', desc: '解鎖「Care Bears」全圖鑑', color: 'rainbow', glow: '#f472b6', fx: 'rainbow', check: function () { return secretAllSkinsUnlocked || isThemeDexComplete('carebears'); } },
+        { id: 'e_digimon', name: 'e. 金黃數碼方塊', desc: '解鎖「數碼暴龍進化組」全圖鑑', color: '#facc15', glow: '#eab308', fx: 'digigold', check: function () { return secretAllSkinsUnlocked || isThemeDexComplete('digimon'); } },
+        { id: 'f_gabumon', name: 'f. 激光藍數碼方塊', desc: '解鎖「加布獸進化組」全圖鑑', color: '#38bdf8', glow: '#0ea5e9', fx: 'digiblue', check: function () { return secretAllSkinsUnlocked || isThemeDexComplete('gabumon'); } },
+        { id: 'g_s3_100', name: 'g. 藍色星星', desc: '累計 100 對 Stage 3 合成', color: '#60a5fa', glow: '#2563eb', fx: 'star_blue', check: function () { return secretAllSkinsUnlocked || (stats.tierPairs[2] || 0) >= 100; } },
+        { id: 'h_s4_80', name: 'h. 黃色星星', desc: '累計 80 對 Stage 4 合成', color: '#fde047', glow: '#ca8a04', fx: 'star_yellow', check: function () { return secretAllSkinsUnlocked || (stats.tierPairs[3] || 0) >= 80; } },
+        { id: 'i_s5_60', name: 'i. 紅色星星', desc: '累計 60 對 Stage 5 合成', color: '#f87171', glow: '#dc2626', fx: 'star_red', check: function () { return secretAllSkinsUnlocked || (stats.tierPairs[4] || 0) >= 60; } },
+        { id: 'j_s6_40', name: 'j. 激光紫色星星', desc: '累計 40 對 Stage 6 合成', color: '#c084fc', glow: '#9333ea', fx: 'star_purple', check: function () { return secretAllSkinsUnlocked || (stats.tierPairs[5] || 0) >= 40; } },
+        { id: 'k_stage5', name: 'k. 發光紅色套索', desc: '闖關模式達到第 5 關', color: '#fb7185', glow: '#e11d48', fx: 'glow_red', check: function () { return secretAllSkinsUnlocked || (stats.maxStage || 1) >= 5; } },
+        { id: 'l_stage10', name: 'l. 發光綠色套索', desc: '闖關模式達到第 10 關', color: '#34d399', glow: '#059669', fx: 'glow_green', check: function () { return secretAllSkinsUnlocked || (stats.maxStage || 1) >= 10; } },
+        { id: 'm_stage15', name: 'm. 高亮藍色波紋', desc: '闖關模式達到第 15 關', color: '#7dd3fc', glow: '#0284c7', fx: 'ripple_blue', check: function () { return secretAllSkinsUnlocked || (stats.maxStage || 1) >= 15; } },
+        { id: 'n_stage20', name: 'n. 藍色電擊軌跡', desc: '闖關模式達到第 20 關', color: '#38bdf8', glow: '#1d4ed8', fx: 'electric_blue', check: function () { return secretAllSkinsUnlocked || (stats.maxStage || 1) >= 20; } },
+        { id: 'o_time5m', name: 'o. 粉紅心心套索', desc: '時間模式累計時長達 5 分鐘', color: '#f472b6', glow: '#db2777', fx: 'heart_pink', check: function () { return secretAllSkinsUnlocked || (stats.totalTimeModeSec || 0) >= 300; } },
+        { id: 'p_time10m', name: 'p. 螢光音符套索', desc: '時間模式累計時長達 10 分鐘', color: '#a3e635', glow: '#65a30d', fx: 'music_note', check: function () { return secretAllSkinsUnlocked || (stats.totalTimeModeSec || 0) >= 600; } }
+      ];
+
+      // ============================================================
+      // 4. State Variables & Helpers
       // ============================================================
       let width = window.innerWidth;
       let height = window.innerHeight;
@@ -771,6 +900,7 @@
       let entities = [];
       let ambientDots = [];
       let particles = [];
+      let shatterShards = [];
       let shockwaves = [];
       let floatingTexts = [];
       let lassoPoints = [];
@@ -781,6 +911,9 @@
       let goldenSnitch = null;
       let powerUpSpawnedAt60 = false;
       let freezeRemaining = 0;
+      let comboCount = 0;
+      let feverRemaining = 0;
+      let currentQuest = null;
       let scoreSavedThisRound = false;
       let animTime = 0;
       let tutorialPhase = 0;
@@ -811,18 +944,24 @@
         const elapsed = playMode === 'time' ? survivalTime : Math.max(0, STAGE_DURATION_SEC - timeLeft);
         return Math.min(2, Math.floor(elapsed / 60) % 3);
       }
-      // 角色尺寸依場地尺寸等比縮放（以 iPhone 直向 390x780 為基準，讓電腦大螢幕與手機公平）
       function getEntityScaleFactor() {
         const minSide = Math.min(width || 390, height || 780);
         return Math.max(0.95, Math.min(2.15, minSide / 390));
       }
-      // 第 1 關最慢，線性遞增至第 15 關達到正常速度 (1.0)；時間模式則隨遊玩時間愈來愈快
       function getStageSpeedMultiplier(stageNum) {
         if (playMode === 'time') {
           return Math.min(2.2, 0.35 + (survivalTime / 60) * 0.16);
         }
         if (stageNum >= 15) return 1.0;
         return 0.35 + ((Math.max(1, stageNum) - 1) / 14) * 0.65;
+      }
+      function isThemeDexComplete(tid) {
+        const theme = THEMES[tid];
+        if (!theme) return false;
+        for (let i = 0; i < theme.tiers.length; i++) {
+          if (!dexUnlocked[tid + ':' + i]) return false;
+        }
+        return true;
       }
       function getDexCounts() {
         let total = 0, unlocked = 0;
@@ -834,24 +973,44 @@
         });
         return { total: total, unlocked: unlocked };
       }
-      let secretCustomUnlocked = false;
       function isCustomModeUnlocked() {
         if (secretCustomUnlocked) return true;
         const c = getDexCounts();
         return c.total > 0 && c.unlocked >= c.total;
       }
+      function getActiveSkin() {
+        const found = SKINS.find(function (s) { return s.id === selectedSkinId; });
+        return found && found.check() ? found : SKINS[0];
+      }
 
       // ============================================================
-      // 4. Storage (Leaderboard, Dex, Tutorial, Auto-Save Progress)
+      // 5. Storage (Leaderboard, Dex, Stats, Skin, Tutorial, Auto-Save)
       // ============================================================
       const LB_KEY = 'sms_leaderboard_v1';
       const TIME_LB_KEY = 'sms_time_leaderboard_v1';
       const DEX_KEY = 'sms_dex_v1';
       const TUT_KEY = 'sms_tut_seen_v1';
       const SAVE_STATE_KEY = 'sms_saved_game_v1';
+      const STATS_KEY = 'sms_stats_v1';
+      const SKIN_KEY = 'sms_skin_v1';
+
       let dexUnlocked = {};
       try { dexUnlocked = JSON.parse(localStorage.getItem(DEX_KEY) || '{}') || {}; } catch (e) { dexUnlocked = {}; }
 
+      let stats = { tierPairs: [0, 0, 0, 0, 0, 0], maxStage: 1, totalTimeModeSec: 0 };
+      try {
+        const parsedStats = JSON.parse(localStorage.getItem(STATS_KEY) || 'null');
+        if (parsedStats && Array.isArray(parsedStats.tierPairs)) {
+          stats = parsedStats;
+        }
+      } catch (e) {}
+
+      let selectedSkinId = 'default';
+      try { selectedSkinId = localStorage.getItem(SKIN_KEY) || 'default'; } catch (e) {}
+
+      function saveStats() {
+        try { localStorage.setItem(STATS_KEY, JSON.stringify(stats)); } catch (e) {}
+      }
       function unlockDexEntry(themeId, tier) {
         const key = themeId + ':' + tier;
         if (!dexUnlocked[key]) {
@@ -878,6 +1037,52 @@
         try { localStorage.setItem(TUT_KEY, '1'); } catch (e) {}
       }
 
+      // ---- Mini Quests ----
+      function generateMiniQuest() {
+        const pool = [
+          { type: 'merge_any', target: 3, progress: 0, label: '合成任意 3 對角色' },
+          { type: 'combo', target: 3, progress: 0, label: '達成 3 連擊' },
+          { type: 'merge_tier', tier: 2, target: 1, progress: 0, label: '合成 1 隻 Stage 3' },
+          { type: 'merge_tier', tier: 3, target: 1, progress: 0, label: '合成 1 隻 Stage 4' },
+          { type: 'golden', target: 1, progress: 0, label: '捕獲 1 隻黃金稀有種' }
+        ];
+        currentQuest = pool[Math.floor(Math.random() * pool.length)];
+        updateQuestHud();
+      }
+      function updateQuestHud() {
+        if (!currentQuest || !questHudText || !questHudProg) return;
+        questHudText.textContent = currentQuest.label;
+        questHudProg.textContent = Math.min(currentQuest.progress, currentQuest.target) + '/' + currentQuest.target;
+      }
+      function advanceQuest(eventType, value) {
+        if (!currentQuest) generateMiniQuest();
+        if (currentQuest.type === 'merge_any' && eventType === 'merge') {
+          currentQuest.progress += 1;
+        } else if (currentQuest.type === 'combo' && eventType === 'combo') {
+          currentQuest.progress = Math.max(currentQuest.progress, value || 0);
+        } else if (currentQuest.type === 'merge_tier' && eventType === 'merge_tier' && value >= currentQuest.tier) {
+          currentQuest.progress += 1;
+        } else if (currentQuest.type === 'golden' && eventType === 'golden') {
+          currentQuest.progress += 1;
+        }
+        if (currentQuest.progress >= currentQuest.target) {
+          if (playMode === 'time') {
+            timeLeft += 6;
+            showPowerToast('🎯 小任務完成！', '獎勵 +6 秒！已產生新任務');
+            floatingTexts.push({ x: width * 0.5, y: height * 0.25, text: '任務完成 +6s！', color: '#38bdf8', life: 1.5, maxLife: 1.5, size: 26 });
+          } else {
+            stageScore += 100; totalScore += 100;
+            showPowerToast('🎯 小任務完成！', '獎勵 +100 分！已產生新任務');
+            floatingTexts.push({ x: width * 0.5, y: height * 0.25, text: '任務完成 +100！', color: '#4ade80', life: 1.5, maxLife: 1.5, size: 26 });
+          }
+          audio.playTone(783.99, 0.14, 0.08, 'triangle');
+          audio.playTone(1046.5, 0.24, 0.08, 'sine');
+          generateMiniQuest();
+        } else {
+          updateQuestHud();
+        }
+      }
+
       function saveGameProgress() {
         if (gameState !== 'PLAYING' && gameState !== 'PAUSED') return;
         try {
@@ -894,10 +1099,13 @@
             targetEntityCount: targetEntityCount,
             powerUpSpawnedAt60: powerUpSpawnedAt60,
             freezeRemaining: freezeRemaining,
+            comboCount: comboCount,
+            feverRemaining: feverRemaining,
+            currentQuest: currentQuest,
             activePowerUp: activePowerUp,
             goldenSnitch: goldenSnitch,
             entities: entities.map(function (e) {
-              return { x: e.x, y: e.y, vx: e.vx, vy: e.vy, angle: e.angle, tier: e.tier, phase: e.phase };
+              return { x: e.x, y: e.y, vx: e.vx, vy: e.vy, angle: e.angle, tier: e.tier, phase: e.phase, isBomb: Boolean(e.isBomb), isGolden: Boolean(e.isGolden) };
             }),
             savedAt: Date.now()
           };
@@ -929,9 +1137,19 @@
           targetEntityCount = Math.max(20, Number(s.targetEntityCount) || 50);
           powerUpSpawnedAt60 = Boolean(s.powerUpSpawnedAt60);
           freezeRemaining = Math.max(0, Number(s.freezeRemaining) || 0);
+          comboCount = Math.max(0, Number(s.comboCount) || 0);
+          feverRemaining = Math.max(0, Number(s.feverRemaining) || 0);
+          currentQuest = s.currentQuest || null;
+          if (!currentQuest) generateMiniQuest();
           activePowerUp = s.activePowerUp || null;
           goldenSnitch = s.goldenSnitch || null;
+          let goldenSeen = false;
           entities = s.entities.map(function (e) {
+            let isG = Boolean(e.isGolden);
+            if (isG) {
+              if (goldenSeen) isG = false;
+              else goldenSeen = true;
+            }
             return {
               x: Number(e.x) || width * 0.5,
               y: Number(e.y) || height * 0.5,
@@ -940,7 +1158,9 @@
               angle: Number(e.angle) || 0,
               tier: Math.max(0, Number(e.tier) || 0),
               phase: Number(e.phase) || 0,
-              scaleAnim: 1.0
+              scaleAnim: 1.0,
+              isBomb: Boolean(e.isBomb),
+              isGolden: isG
             };
           });
 
@@ -950,6 +1170,15 @@
             freezeVignette.classList.remove('hidden');
             freezeHudBadge.classList.remove('hidden');
           }
+          if (comboCount > 0 && comboHudBadge) {
+            comboHudBadge.textContent = '🔥 x' + comboCount + ' 連擊';
+            comboHudBadge.classList.remove('hidden');
+          }
+          if (feverRemaining > 0) {
+            feverVignette.classList.remove('hidden');
+            feverHudBadge.classList.remove('hidden');
+          }
+          updateQuestHud();
           updateHud();
           gameState = 'PAUSED';
           if (pauseModeLabel) {
@@ -965,7 +1194,7 @@
       }
 
       // ============================================================
-      // 5. Canvas Resize & Exact Pointer Mapping (Safari Fix)
+      // 6. Canvas Resize & Exact Pointer Mapping (Safari Fix)
       // ============================================================
       function resizeCanvas() {
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -1009,7 +1238,7 @@
       try { if (screen.orientation && screen.orientation.lock) screen.orientation.lock('portrait').catch(function () {}); } catch (e) {}
 
       // ============================================================
-      // 6. Web Audio Multi-Style BGM & SFX (15 Distinct 15s+ Tracks)
+      // 7. Web Audio Multi-Style BGM & SFX (15 Distinct 15s+ Tracks)
       // ============================================================
       const BGM_TRACKS = [
         { name: '晨光森林八音盒', type: 'sine', bassType: 'sine', tempo: 380, dur: 0.48, vol: 0.036, bassNotes: [261.63,0,0,0, 196.00,0,0,0, 220.00,0,0,0, 174.61,0,0,0, 261.63,0,0,0, 196.00,0,0,0, 220.00,0,196.00,0, 174.61,0,196.00,0, 261.63,0,0,0, 196.00,0,0,0, 220.00,0,0,0, 196.00,0,0,0], notes: [523.25,659.25,783.99,659.25, 587.33,739.99,880.00,739.99, 659.25,523.25,440.00,523.25, 587.33,698.46,659.25,0, 783.99,987.77,1046.5,987.77, 880.00,783.99,659.25,587.33, 523.25,659.25,783.99,880.00, 783.99,659.25,587.33,0, 698.46,880.00,1046.5,880.00, 783.99,659.25,587.33,659.25, 523.25,587.33,659.25,783.99, 659.25,587.33,523.25,0] },
@@ -1069,6 +1298,47 @@
             osc.stop(this.ctx.currentTime + duration + 0.04);
           } catch (e) {}
         },
+        playGlassShatter: function () {
+          if (!this.enabled) return;
+          try {
+            this.ensureContext();
+            if (!this.ctx) return;
+            const now = this.ctx.currentTime;
+            const bufferSize = Math.floor(this.ctx.sampleRate * 0.35);
+            const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+            const data = buffer.getChannelData(0);
+            for (let i = 0; i < bufferSize; i++) {
+              data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufferSize, 2);
+            }
+            const noise = this.ctx.createBufferSource();
+            noise.buffer = buffer;
+            const filter = this.ctx.createBiquadFilter();
+            filter.type = 'highpass';
+            filter.frequency.setValueAtTime(1600, now);
+            const gain = this.ctx.createGain();
+            gain.gain.setValueAtTime(0.22, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+            noise.connect(filter);
+            filter.connect(gain);
+            gain.connect(this.ctx.destination);
+            noise.start(now);
+
+            [1820, 2440, 3120, 3860, 2760].forEach(function (freq, idx) {
+              const osc = this.ctx.createOscillator();
+              const g = this.ctx.createGain();
+              osc.type = 'triangle';
+              const startT = now + idx * 0.032;
+              osc.frequency.setValueAtTime(freq, startT);
+              osc.frequency.exponentialRampToValueAtTime(freq * 0.72, startT + 0.14);
+              g.gain.setValueAtTime(0.06, startT);
+              g.gain.exponentialRampToValueAtTime(0.0001, startT + 0.14);
+              osc.connect(g);
+              g.connect(this.ctx.destination);
+              osc.start(startT);
+              osc.stop(startT + 0.16);
+            }, this);
+          } catch (e) {}
+        },
         startBgm: function () {
           this.stopBgm();
           if (!this.enabled || gameState !== 'PLAYING') return;
@@ -1091,7 +1361,8 @@
               if (bassFreq > 0) self.playTone(bassFreq, (track.dur || 0.42) * 1.25, (track.vol || 0.032) * 0.65, track.bassType || 'sine');
             }
             self.step += 1;
-            self.timer = window.setTimeout(playNextStep, track.tempo);
+            const speedTempo = feverRemaining > 0 ? Math.max(180, Math.round(track.tempo * 0.78)) : track.tempo;
+            self.timer = window.setTimeout(playNextStep, speedTempo);
           }
           playNextStep();
         },
@@ -1111,9 +1382,9 @@
       };
 
       // ============================================================
-      // 7. Entities Management
+      // 8. Entities Management (Max 1 Golden Rare Species at a time)
       // ============================================================
-      function createEntity(tier) {
+      function createEntity(tier, opts) {
         const theme = getCurrentTheme();
         const t = Math.max(0, Math.min(theme.tiers.length - 1, tier));
         const pad = 38;
@@ -1122,32 +1393,62 @@
         const ang = Math.random() * Math.PI * 2;
         return {
           x: pad + Math.random() * Math.max(40, width - pad * 2),
-          y: 92 + Math.random() * Math.max(40, height - 92 - bottomPad),
+          y: 112 + Math.random() * Math.max(40, height - 112 - bottomPad),
           vx: Math.cos(ang) * speed,
           vy: Math.sin(ang) * speed,
           angle: ang,
           tier: t,
           phase: Math.random() * Math.PI * 2,
-          scaleAnim: 1.0
+          scaleAnim: 1.0,
+          isBomb: Boolean(opts && opts.isBomb),
+          isGolden: Boolean(opts && opts.isGolden)
         };
       }
 
       function initEntities() {
         entities = [];
         const maxSpawn = Math.min(2, getCurrentTheme().tiers.length - 1);
+        const goldenIdx = Math.floor(Math.random() * targetEntityCount);
         for (let i = 0; i < targetEntityCount; i++) {
           const r = Math.random();
           const tier = r < 0.55 ? 0 : (r < 0.86 ? 1 : maxSpawn);
-          entities.push(createEntity(tier));
+          entities.push(createEntity(tier, { isGolden: i === goldenIdx }));
+        }
+        if (playMode === 'time' || currentStage >= 5) {
+          const bombCount = playMode === 'time' ? 2 : Math.min(4, 1 + Math.floor((currentStage - 5) / 4));
+          for (let b = 0; b < bombCount; b++) {
+            entities.push(createEntity(0, { isBomb: true }));
+          }
         }
       }
 
       function ensureEntityCount() {
         const maxSpawn = Math.min(2, getCurrentTheme().tiers.length - 1);
-        while (entities.length < targetEntityCount) {
+        let normalCount = 0;
+        let bombCount = 0;
+        let hasGolden = false;
+        for (let i = 0; i < entities.length; i++) {
+          if (entities[i].isBomb) bombCount++;
+          else {
+            normalCount++;
+            if (entities[i].isGolden) {
+              if (hasGolden) entities[i].isGolden = false;
+              else hasGolden = true;
+            }
+          }
+        }
+        while (normalCount < targetEntityCount) {
           const r = Math.random();
           const tier = r < 0.6 ? 0 : (r < 0.9 ? 1 : maxSpawn);
-          entities.push(createEntity(tier));
+          const makeGolden = !hasGolden && Math.random() < 0.12;
+          if (makeGolden) hasGolden = true;
+          entities.push(createEntity(tier, { isGolden: makeGolden }));
+          normalCount++;
+        }
+        const desiredBombs = (playMode === 'time') ? 2 : (currentStage >= 5 ? Math.min(4, 1 + Math.floor((currentStage - 5) / 4)) : 0);
+        while (bombCount < desiredBombs) {
+          entities.push(createEntity(0, { isBomb: true }));
+          bombCount++;
         }
       }
 
@@ -1156,7 +1457,7 @@
         const speedMult = getStageSpeedMultiplier(currentStage);
         const step = dt * 60 * speedMult;
         const pad = 26 * getEntityScaleFactor();
-        const topPad = 82;
+        const topPad = 104;
         const bottomPad = Math.max(48, 42 * getEntityScaleFactor());
         for (let i = 0; i < entities.length; i++) {
           const e = entities[i];
@@ -1173,7 +1474,7 @@
 
           e.angle = Math.atan2(e.vy, e.vx);
 
-          if (currentThemeId === 'charizard' && gameState === 'PLAYING' && Math.random() < 0.04) {
+          if (!e.isBomb && currentThemeId === 'charizard' && gameState === 'PLAYING' && Math.random() < 0.04) {
             const pCol = e.tier === 4 ? '#4CC9F0' : (e.tier === 5 ? '#FF5DA2' : '#FFB703');
             particles.push({
               x: e.x - e.vx * 8,
@@ -1190,7 +1491,7 @@
       }
 
       // ============================================================
-      // 8. Rich 3-Phase Decorated Backgrounds
+      // 9. Rich 3-Phase Decorated Backgrounds
       // ============================================================
       function initAmbientDots() {
         ambientDots = [];
@@ -1487,7 +1788,7 @@
       }
 
       // ============================================================
-      // 9. Character Renderers (All 6 Themes)
+      // 10. Original Character Renderers (100% Preserved All 6 Themes)
       // ============================================================
       function drawLadybug(targetCtx, r, info, phase, isCloseup) {
         const wingOpen = isCloseup ? 0.08 : 0.06 + Math.abs(Math.sin(phase * 3.5)) * 0.08;
@@ -1535,7 +1836,6 @@
         targetCtx.save();
         targetCtx.lineJoin = 'round';
         targetCtx.lineCap = 'round';
-
         targetCtx.fillStyle = outer;
         targetCtx.beginPath();
         if (jagged) {
@@ -1557,7 +1857,6 @@
         }
         targetCtx.closePath();
         targetCtx.fill();
-
         targetCtx.fillStyle = mid;
         targetCtx.beginPath();
         targetCtx.moveTo(-size * 0.2, size * 0.08);
@@ -1565,7 +1864,6 @@
         targetCtx.bezierCurveTo(size * 0.22, -size * 0.6, size * 0.36, -size * 0.18, size * 0.2, size * 0.08);
         targetCtx.closePath();
         targetCtx.fill();
-
         targetCtx.fillStyle = inner;
         targetCtx.beginPath();
         targetCtx.moveTo(-size * 0.09, size * 0.04);
@@ -1581,7 +1879,6 @@
         targetCtx.rotate(side * (-0.28 + flap));
         targetCtx.lineJoin = 'round';
         targetCtx.lineCap = 'round';
-
         const memGrad = targetCtx.createLinearGradient(0, -r * 0.65, side * r * 0.9, r * 0.25);
         memGrad.addColorStop(0, memColor);
         memGrad.addColorStop(1, memDark);
@@ -1601,7 +1898,6 @@
         targetCtx.closePath();
         targetCtx.fill();
         targetCtx.stroke();
-
         targetCtx.strokeStyle = 'rgba(15, 23, 42, 0.42)';
         targetCtx.lineWidth = Math.max(0.9, r * 0.038);
         targetCtx.beginPath();
@@ -1612,7 +1908,6 @@
         targetCtx.moveTo(side * r * 0.26, -r * 0.36);
         targetCtx.lineTo(side * r * 0.24, r * 0.24);
         targetCtx.stroke();
-
         targetCtx.strokeStyle = armColor;
         targetCtx.lineWidth = Math.max(2.0, r * 0.11);
         targetCtx.beginPath();
@@ -1620,7 +1915,6 @@
         targetCtx.lineTo(side * r * 0.42, -r * 0.6);
         targetCtx.lineTo(side * r * 1.11, -r * 0.46);
         targetCtx.stroke();
-
         targetCtx.fillStyle = '#ffffff';
         targetCtx.strokeStyle = ink;
         targetCtx.lineWidth = Math.max(0.9, r * 0.038);
@@ -1640,12 +1934,10 @@
         targetCtx.rotate(side * (-0.3 + flap));
         targetCtx.lineJoin = 'round';
         targetCtx.lineCap = 'round';
-
         const wingGrad = targetCtx.createLinearGradient(side * r * 0.2, -r * 0.65, side * r * 1.0, r * 0.3);
         wingGrad.addColorStop(0, '#4CC9F0');
         wingGrad.addColorStop(0.55, '#2563EB');
         wingGrad.addColorStop(1, '#1E3A8A');
-
         targetCtx.fillStyle = wingGrad;
         targetCtx.strokeStyle = ink;
         targetCtx.lineWidth = Math.max(1.5, r * 0.075);
@@ -1664,7 +1956,6 @@
         targetCtx.closePath();
         targetCtx.fill();
         targetCtx.stroke();
-
         targetCtx.strokeStyle = '#262837';
         targetCtx.lineWidth = Math.max(2.2, r * 0.115);
         targetCtx.beginPath();
@@ -1680,12 +1971,10 @@
         targetCtx.save();
         targetCtx.translate(side * r * 0.18, -r * 0.12);
         targetCtx.rotate(side * (-0.34 + flap));
-
         const grad = targetCtx.createLinearGradient(0, -r * 0.9, side * r * 1.35, r * 0.3);
         grad.addColorStop(0, '#FEF08A');
         grad.addColorStop(0.45, '#F77F00');
         grad.addColorStop(1, '#D62828');
-
         targetCtx.fillStyle = grad;
         targetCtx.strokeStyle = '#7C1D1D';
         targetCtx.lineWidth = Math.max(1.5, r * 0.065);
@@ -1705,7 +1994,6 @@
         targetCtx.closePath();
         targetCtx.fill();
         targetCtx.stroke();
-
         targetCtx.fillStyle = '#FEF08A';
         targetCtx.beginPath();
         targetCtx.moveTo(side * r * 0.14, -r * 0.08);
@@ -1729,7 +2017,6 @@
           { body: '#D62828', shadow: '#7F1D1D', belly: '#FDE047', eye: '#FDE047', fO: '#D62828', fM: '#F77F00', fI: '#FEF08A' }
         ];
         const p = pals[Math.min(tier, pals.length - 1)];
-
         const breath = Math.sin(t * 4.6);
         const bobY = isCloseup ? Math.sin(t * 3.2) * 2.5 : -Math.abs(breath) * r * (tier >= 2 ? 0.22 : 0.13);
         const wingFlap = Math.sin(t * 6.8) * 0.26;
@@ -1743,13 +2030,11 @@
           targetCtx.ellipse(0, r * 0.94, r * 0.72 * shadowScale, r * 0.15 * shadowScale, 0, 0, Math.PI * 2);
           targetCtx.fill();
         }
-
         targetCtx.translate(0, bobY);
         if (!isCloseup) {
           targetCtx.rotate(Math.max(-0.14, Math.min(0.14, (vx || 0) * 0.045)));
           if (vx < -0.1) targetCtx.scale(-1, 1);
         }
-
         if (tier === 5) {
           for (let i = 0; i < 3; i++) {
             const ca = t * 1.6 + (i * Math.PI * 2) / 3;
@@ -1768,7 +2053,6 @@
             targetCtx.stroke();
           }
         }
-
         targetCtx.save();
         targetCtx.translate(r * 0.26, r * 0.44);
         targetCtx.rotate(tailSway);
@@ -1844,7 +2128,6 @@
             targetCtx.stroke();
           });
         }
-
         if (tier === 4) {
           [-1, 1].forEach(function (side) {
             targetCtx.fillStyle = '#262837';
@@ -1866,7 +2149,6 @@
             targetCtx.fill();
           });
         }
-
         [-1, 1].forEach(function (side) {
           targetCtx.fillStyle = p.body;
           targetCtx.strokeStyle = ink;
@@ -1879,7 +2161,6 @@
           targetCtx.closePath();
           targetCtx.fill();
           targetCtx.stroke();
-
           targetCtx.beginPath();
           targetCtx.moveTo(side * r * 0.18, r * 0.6);
           targetCtx.lineTo(side * r * 0.46, r * 0.6);
@@ -1889,7 +2170,6 @@
           targetCtx.fill();
           targetCtx.stroke();
         });
-
         targetCtx.fillStyle = p.body;
         targetCtx.strokeStyle = ink;
         targetCtx.lineWidth = Math.max(1.6, r * 0.085);
@@ -1947,7 +2227,6 @@
           targetCtx.fill();
           targetCtx.stroke();
         }
-
         [-1, 1].forEach(function (side) {
           targetCtx.fillStyle = ink;
           if (tier === 0) {
@@ -1980,7 +2259,6 @@
             targetCtx.fill();
           }
         });
-
         if (tier === 4) {
           [-1, 1].forEach(function (side) {
             targetCtx.save();
@@ -2000,11 +2278,7 @@
         const tailBob = isCloseup ? 0 : Math.sin(t * 6.5) * r * 0.03;
         const blinkCycle = t % 3.6;
         const blink = !isCloseup && blinkCycle > 3.42 && blinkCycle < 3.55;
-
-        const fA = crawl * r * 0.13;
-        const fB = -crawl * r * 0.13;
-        const bA = -crawl * r * 0.13;
-        const bB = crawl * r * 0.13;
+        const fA = crawl * r * 0.13, fB = -crawl * r * 0.13, bA = -crawl * r * 0.13, bB = crawl * r * 0.13;
 
         targetCtx.save();
         if (!isCloseup) {
@@ -2013,13 +2287,11 @@
           targetCtx.ellipse(r * 0.06, r * 0.8, r * 0.8, r * 0.15, 0, 0, Math.PI * 2);
           targetCtx.fill();
         }
-
         targetCtx.strokeStyle = outline;
         targetCtx.lineWidth = Math.max(1.8, r * 0.115);
         targetCtx.lineJoin = 'round';
         targetCtx.lineCap = 'round';
         targetCtx.fillStyle = info.fur;
-
         targetCtx.beginPath();
         targetCtx.moveTo(r * 0.36 + bB, r * 0.42);
         targetCtx.bezierCurveTo(r * 0.56 + bB, r * 0.44, r * 0.72 + bB, r * 0.56, r * 0.66 + bB, r * 0.7);
@@ -2027,7 +2299,6 @@
         targetCtx.closePath();
         targetCtx.fill();
         targetCtx.stroke();
-
         targetCtx.beginPath();
         targetCtx.moveTo(r * 0.58, r * 0.1 + tailBob);
         targetCtx.bezierCurveTo(r * 0.68, -r * 0.14 + tailBob, r * 0.92, -r * 0.04 + tailBob, r * 0.86, r * 0.18 + tailBob);
@@ -2035,7 +2306,6 @@
         targetCtx.closePath();
         targetCtx.fill();
         targetCtx.stroke();
-
         targetCtx.beginPath();
         targetCtx.moveTo(-r * 0.36, r * 0.2);
         targetCtx.bezierCurveTo(-r * 0.02, r * 0.02, r * 0.5, -r * 0.02, r * 0.7, r * 0.2);
@@ -2044,33 +2314,28 @@
         targetCtx.closePath();
         targetCtx.fill();
         targetCtx.stroke();
-
         targetCtx.beginPath();
         targetCtx.moveTo(-r * 0.38 + fA, r * 0.34);
         targetCtx.bezierCurveTo(-r * 0.64 + fA, r * 0.42, -r * 0.8 + fA, r * 0.56, -r * 0.68 + fA, r * 0.68);
         targetCtx.bezierCurveTo(-r * 0.54 + fA, r * 0.78, -r * 0.26 + fA, r * 0.7, -r * 0.16 + fA, r * 0.54);
         targetCtx.fill();
         targetCtx.stroke();
-
         targetCtx.beginPath();
         targetCtx.moveTo(-r * 0.1 + fB, r * 0.42);
         targetCtx.bezierCurveTo(-r * 0.3 + fB, r * 0.54, -r * 0.4 + fB, r * 0.7, -r * 0.22 + fB, r * 0.78);
         targetCtx.bezierCurveTo(-r * 0.02 + fB, r * 0.84, r * 0.18 + fB, r * 0.68, r * 0.2 + fB, r * 0.52);
         targetCtx.fill();
         targetCtx.stroke();
-
         targetCtx.beginPath();
         targetCtx.moveTo(r * 0.42 + bA, r * 0.38);
         targetCtx.bezierCurveTo(r * 0.66 + bA, r * 0.42, r * 0.8 + bA, r * 0.56, r * 0.72 + bA, r * 0.7);
         targetCtx.bezierCurveTo(r * 0.62 + bA, r * 0.8, r * 0.38 + bA, r * 0.74, r * 0.32 + bA, r * 0.58);
         targetCtx.fill();
         targetCtx.stroke();
-
         targetCtx.save();
         targetCtx.translate(-r * 0.18, -r * 0.12);
         targetCtx.rotate(earBob * 0.5);
         targetCtx.translate(r * 0.18, r * 0.12);
-
         targetCtx.fillStyle = info.fur;
         targetCtx.beginPath();
         targetCtx.moveTo(-r * 0.54, r * 0.26);
@@ -2085,7 +2350,6 @@
         targetCtx.closePath();
         targetCtx.fill();
         targetCtx.stroke();
-
         targetCtx.fillStyle = outline;
         if (blink) {
           targetCtx.lineWidth = Math.max(1.8, r * 0.075);
@@ -2099,7 +2363,6 @@
           targetCtx.ellipse(-r * 0.06, -r * 0.06, r * 0.055, r * 0.092, 0, 0, Math.PI * 2);
           targetCtx.fill();
         }
-
         const mx = -r * 0.28, my = r * 0.12, ms = r * 0.082;
         targetCtx.strokeStyle = outline;
         targetCtx.lineWidth = Math.max(1.8, r * 0.085);
@@ -2107,7 +2370,6 @@
         targetCtx.moveTo(mx - ms, my - ms * 0.8); targetCtx.lineTo(mx + ms, my + ms * 0.8);
         targetCtx.moveTo(mx + ms, my - ms * 0.8); targetCtx.lineTo(mx - ms, my + ms * 0.8);
         targetCtx.stroke();
-
         targetCtx.restore();
         targetCtx.restore();
       }
@@ -2138,12 +2400,10 @@
         targetCtx.translate(cx, cy);
         targetCtx.lineCap = 'round';
         targetCtx.lineJoin = 'round';
-
         targetCtx.fillStyle = 'rgba(255, 255, 255, ' + (0.35 * pulse) + ')';
         targetCtx.beginPath();
         targetCtx.arc(0, 0, s * 1.06, 0, Math.PI * 2);
         targetCtx.fill();
-
         if (badge === 'rainbow') {
           const cols = ['#fb7185', '#fde047', '#4ade80', '#60a5fa'];
           for (let i = 0; i < cols.length; i++) {
@@ -2228,21 +2488,11 @@
           drawBearHeartPath(targetCtx, -s * 0.34, -s * 0.26, s * 0.45);
           targetCtx.fill();
           targetCtx.stroke();
-          targetCtx.strokeStyle = 'rgba(255,255,255,0.85)';
-          targetCtx.lineWidth = Math.max(0.6, s * 0.05);
-          targetCtx.beginPath();
-          targetCtx.arc(-s * 0.34, -s * 0.28, s * 0.14, 0, Math.PI * 1.4);
-          targetCtx.stroke();
           targetCtx.fillStyle = '#c084fc';
           targetCtx.strokeStyle = '#581c87';
           targetCtx.lineWidth = Math.max(0.7, s * 0.06);
           drawBearHeartPath(targetCtx, s * 0.34, -s * 0.26, s * 0.45);
           targetCtx.fill();
-          targetCtx.stroke();
-          targetCtx.strokeStyle = 'rgba(255,255,255,0.85)';
-          targetCtx.lineWidth = Math.max(0.6, s * 0.05);
-          targetCtx.beginPath();
-          targetCtx.arc(s * 0.34, -s * 0.28, s * 0.14, Math.PI * 0.5, Math.PI * 1.9);
           targetCtx.stroke();
         } else if (badge === 'star') {
           const tg = targetCtx.createLinearGradient(-s * 0.72, s * 0.48, s * 0.24, -s * 0.18);
@@ -2270,7 +2520,6 @@
           targetCtx.closePath();
           targetCtx.fill();
           targetCtx.stroke();
-          drawBearStar4(targetCtx, -s * 0.42, s * 0.16, s * 0.14 * pulse, '#ffffff');
         } else if (badge === 'clover') {
           targetCtx.strokeStyle = '#15803d';
           targetCtx.lineWidth = Math.max(1.3, s * 0.14);
@@ -2287,30 +2536,18 @@
             drawBearHeartPath(targetCtx, 0, -s * 0.34, s * 0.42);
             targetCtx.fill();
             targetCtx.stroke();
-            targetCtx.strokeStyle = '#bbf7d0';
-            targetCtx.lineWidth = Math.max(0.5, s * 0.045);
-            targetCtx.beginPath();
-            targetCtx.moveTo(0, -s * 0.16);
-            targetCtx.lineTo(0, -s * 0.34);
-            targetCtx.stroke();
-            targetCtx.strokeStyle = '#14532d';
-            targetCtx.lineWidth = Math.max(0.7, s * 0.06);
             targetCtx.restore();
           }
-          drawBearStar4(targetCtx, s * 0.24, -s * 0.22, s * 0.15 * pulse, '#ffffff');
         }
-
         drawBearStar4(targetCtx, -s * 0.72, -s * 0.46 + Math.sin(t * 4.8) * s * 0.09, s * 0.14 * pulse, '#ffffff');
         drawBearStar4(targetCtx, s * 0.74, -s * 0.24 + Math.cos(t * 4.8) * s * 0.09, s * 0.11 * pulse, '#fef08a');
         targetCtx.restore();
       }
 
       const careBearSpriteCache = {};
-
       function getCareBearSprite(bear, frameIdx) {
         const key = bear.badge + ':' + frameIdx;
         if (careBearSpriteCache[key]) return careBearSpriteCache[key];
-
         const size = 96;
         const off = document.createElement('canvas');
         off.width = size;
@@ -2318,8 +2555,7 @@
         const octx = off.getContext('2d');
         octx.save();
         octx.translate(size * 0.5, size * 0.52);
-        const fakeT = frameIdx === 0 ? 0.23 : 0.69;
-        drawCareBearVectorCore(octx, 36, bear, fakeT, false);
+        drawCareBearVectorCore(octx, 36, bear, frameIdx === 0 ? 0.23 : 0.69, false);
         octx.restore();
         careBearSpriteCache[key] = off;
         return off;
@@ -2335,21 +2571,17 @@
         const squashX = isCloseup ? 1 : 1 - (absStep - 0.45) * 0.07;
 
         targetCtx.save();
-
         if (!isCloseup) {
           const shadowScale = Math.max(0.74, 1 - absStep * 0.22);
           targetCtx.fillStyle = 'rgba(30, 41, 59, ' + (0.22 * shadowScale) + ')';
           targetCtx.beginPath();
           targetCtx.ellipse(0, r * 0.96, r * 0.72 * shadowScale, r * 0.14 * shadowScale, 0, 0, Math.PI * 2);
           targetCtx.fill();
-
           if (vx < -0.1) targetCtx.scale(-1, 1);
         }
-
         targetCtx.translate(0, bodyBob);
         targetCtx.rotate(waddle);
         targetCtx.scale(squashX, stretchY);
-
         if (!isCloseup) {
           const frameIdx = Math.floor(t * 5.2) % 2;
           const spr = getCareBearSprite(bear, frameIdx);
@@ -2358,7 +2590,6 @@
           targetCtx.restore();
           return;
         }
-
         drawCareBearVectorCore(targetCtx, r, bear, t, true);
         targetCtx.restore();
       }
@@ -2371,49 +2602,35 @@
         const earBounce = isCloseup ? 0 : Math.sin(walkPhase * 2 - 0.6) * 0.075;
         const blinkCycle = t % 3.9;
         const isBlink = !isCloseup && blinkCycle > 3.72 && blinkCycle < 3.84;
-
         const line = bear.line || '#334155';
         const lw = Math.max(1.3, r * 0.092);
-
         const furFill = targetCtx.createRadialGradient(-r * 0.22, -r * 0.46, r * 0.06, 0, r * 0.14, r * 1.25);
         furFill.addColorStop(0, '#ffffff');
         furFill.addColorStop(0.18, bear.light || '#ffffff');
         furFill.addColorStop(0.68, bear.fur);
         furFill.addColorStop(1, bear.shade || bear.fur);
-
         targetCtx.strokeStyle = line;
         targetCtx.lineWidth = lw;
         targetCtx.lineJoin = 'round';
         targetCtx.lineCap = 'round';
-
         [-1, 1].forEach(function (side) {
           const isLeft = side === -1;
           const lift = Math.max(0, isLeft ? stepSin : -stepSin) * r * 0.18;
           const swingX = (isLeft ? stepCos : -stepCos) * r * 0.1;
-
           targetCtx.save();
           targetCtx.translate(side * r * 0.28 + swingX, r * 0.68 - lift);
           targetCtx.rotate(side * 0.08 + (isLeft ? stepCos * 0.16 : -stepCos * 0.16));
-
           targetCtx.fillStyle = furFill;
           targetCtx.beginPath();
           targetCtx.ellipse(0, r * 0.05, r * 0.23, r * 0.19, 0, 0, Math.PI * 2);
           targetCtx.fill();
           targetCtx.stroke();
-
           targetCtx.fillStyle = '#fff5f7';
           targetCtx.beginPath();
           targetCtx.ellipse(0, r * 0.08, r * 0.13, r * 0.095, 0, 0, Math.PI * 2);
           targetCtx.fill();
-          targetCtx.fillStyle = bear.innerEar || '#ffd1e1';
-          targetCtx.beginPath();
-          targetCtx.arc(-r * 0.055, r * 0.025, r * 0.028, 0, Math.PI * 2);
-          targetCtx.arc(0, r * 0.005, r * 0.03, 0, Math.PI * 2);
-          targetCtx.arc(r * 0.055, r * 0.025, r * 0.028, 0, Math.PI * 2);
-          targetCtx.fill();
           targetCtx.restore();
         });
-
         [-1, 1].forEach(function (side) {
           const armSwing = (side === -1 ? -stepSin : stepSin) * 0.44;
           targetCtx.save();
@@ -2426,14 +2643,8 @@
           targetCtx.closePath();
           targetCtx.fill();
           targetCtx.stroke();
-
-          targetCtx.fillStyle = 'rgba(255,255,255,0.8)';
-          targetCtx.beginPath();
-          targetCtx.ellipse(side * r * 0.24, r * 0.09, r * 0.075, r * 0.06, 0, 0, Math.PI * 2);
-          targetCtx.fill();
           targetCtx.restore();
         });
-
         targetCtx.fillStyle = furFill;
         targetCtx.beginPath();
         targetCtx.moveTo(0, -r * 0.02);
@@ -2443,23 +2654,16 @@
         targetCtx.closePath();
         targetCtx.fill();
         targetCtx.stroke();
-
         targetCtx.fillStyle = '#fffdf9';
-        targetCtx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
-        targetCtx.lineWidth = Math.max(0.7, r * 0.03);
         targetCtx.beginPath();
         targetCtx.ellipse(0, r * 0.38, r * 0.4, r * 0.29, 0, 0, Math.PI * 2);
         targetCtx.fill();
-        targetCtx.stroke();
-
         drawRefinedCareBearBadge(targetCtx, bear.badge, 0, r * 0.38, r * 0.29, t);
-
         targetCtx.save();
         targetCtx.translate(0, -r * 0.36 + headBob);
         targetCtx.scale(1.16, 1.12);
         targetCtx.strokeStyle = line;
         targetCtx.lineWidth = lw / 1.14;
-
         [-1, 1].forEach(function (side) {
           targetCtx.save();
           targetCtx.translate(side * r * 0.42, -r * 0.26);
@@ -2473,13 +2677,8 @@
           targetCtx.beginPath();
           targetCtx.arc(0, r * 0.015, r * 0.115, 0, Math.PI * 2);
           targetCtx.fill();
-          targetCtx.fillStyle = 'rgba(255,255,255,0.55)';
-          targetCtx.beginPath();
-          targetCtx.ellipse(-side * r * 0.04, -r * 0.04, r * 0.045, r * 0.03, 0, 0, Math.PI * 2);
-          targetCtx.fill();
           targetCtx.restore();
         });
-
         targetCtx.fillStyle = furFill;
         targetCtx.beginPath();
         targetCtx.moveTo(0, -r * 0.44);
@@ -2489,46 +2688,16 @@
         targetCtx.closePath();
         targetCtx.fill();
         targetCtx.stroke();
-
-        targetCtx.strokeStyle = 'rgba(255,255,255,0.72)';
-        targetCtx.lineWidth = Math.max(1.0, r * 0.042);
-        targetCtx.beginPath();
-        targetCtx.arc(-r * 0.06, -r * 0.06, r * 0.34, Math.PI * 1.15, Math.PI * 1.56);
-        targetCtx.stroke();
-
-        if (bear.expr === 'grumpy') {
-          targetCtx.fillStyle = '#38bdf8';
-          targetCtx.beginPath();
-          targetCtx.moveTo(r * 0.42, -r * 0.2);
-          targetCtx.quadraticCurveTo(r * 0.49, -r * 0.08, r * 0.42, -r * 0.05);
-          targetCtx.quadraticCurveTo(r * 0.35, -r * 0.08, r * 0.42, -r * 0.2);
-          targetCtx.fill();
-        }
-
         targetCtx.fillStyle = '#fffdf9';
         targetCtx.beginPath();
         targetCtx.ellipse(0, r * 0.16, r * 0.24, r * 0.165, 0, 0, Math.PI * 2);
         targetCtx.fill();
-
         targetCtx.fillStyle = bear.nose || '#ec4899';
         drawBearHeartPath(targetCtx, 0, r * 0.105, r * 0.145);
         targetCtx.fill();
-        targetCtx.fillStyle = 'rgba(255,255,255,0.85)';
-        targetCtx.beginPath();
-        targetCtx.arc(-r * 0.036, r * 0.072, r * 0.024, 0, Math.PI * 2);
-        targetCtx.fill();
-
-        targetCtx.fillStyle = 'rgba(244, 114, 182, 0.42)';
-        targetCtx.beginPath();
-        targetCtx.ellipse(-r * 0.35, r * 0.12, r * 0.12, r * 0.065, 0, 0, Math.PI * 2);
-        targetCtx.ellipse(r * 0.35, r * 0.12, r * 0.12, r * 0.065, 0, 0, Math.PI * 2);
-        targetCtx.fill();
-
         [-1, 1].forEach(function (side) {
-          const ex = side * r * 0.215;
-          const ey = -r * 0.03;
+          const ex = side * r * 0.215, ey = -r * 0.03;
           const isWink = bear.expr === 'wink' && side === 1;
-
           if (isBlink || isWink) {
             targetCtx.strokeStyle = line;
             targetCtx.lineWidth = Math.max(1.4, r * 0.062);
@@ -2537,113 +2706,36 @@
             targetCtx.quadraticCurveTo(ex, ey - r * 0.06, ex + r * 0.08, ey);
             targetCtx.stroke();
           } else {
-            const eg = targetCtx.createLinearGradient(ex, ey - r * 0.1, ex, ey + r * 0.1);
-            eg.addColorStop(0, bear.eyeTop || '#1e293b');
-            eg.addColorStop(1, bear.eyeBot || '#334155');
-            targetCtx.fillStyle = eg;
+            targetCtx.fillStyle = bear.eyeTop || '#1e293b';
             targetCtx.beginPath();
-            const eyeRx = bear.expr === 'dreamy' ? r * 0.095 : r * 0.086;
-            const eyeRy = bear.expr === 'dreamy' ? r * 0.115 : r * 0.105;
-            targetCtx.ellipse(ex, ey, eyeRx, eyeRy, 0, 0, Math.PI * 2);
+            targetCtx.ellipse(ex, ey, r * 0.086, r * 0.105, 0, 0, Math.PI * 2);
             targetCtx.fill();
-
             drawBearStar4(targetCtx, ex - r * 0.025, ey - r * 0.036, r * 0.048, '#ffffff');
-            targetCtx.fillStyle = 'rgba(255,255,255,0.9)';
-            targetCtx.beginPath();
-            targetCtx.arc(ex + r * 0.032, ey + r * 0.042, r * 0.022, 0, Math.PI * 2);
-            targetCtx.fill();
-            if (bear.expr === 'dreamy') {
-              drawBearStar4(targetCtx, ex + r * 0.03, ey - r * 0.05, r * 0.024, '#fef08a');
-            }
           }
-
-          targetCtx.strokeStyle = line;
-          targetCtx.lineWidth = Math.max(1.0, r * 0.044);
-          targetCtx.beginPath();
-          if (bear.expr === 'grumpy') {
-            targetCtx.moveTo(ex - side * r * 0.08, ey - r * 0.11);
-            targetCtx.lineTo(ex + side * r * 0.09, ey - r * 0.18);
-          } else if (bear.expr === 'grin') {
-            targetCtx.moveTo(ex - r * 0.07, ey - r * 0.15 - (side === 1 ? r * 0.02 : 0));
-            targetCtx.quadraticCurveTo(ex, ey - r * 0.21, ex + r * 0.07, ey - r * 0.16);
-          } else {
-            targetCtx.moveTo(ex - r * 0.065, ey - r * 0.15);
-            targetCtx.quadraticCurveTo(ex, ey - r * 0.2, ex + r * 0.065, ey - r * 0.15);
-          }
-          targetCtx.stroke();
         });
-
         targetCtx.strokeStyle = line;
         targetCtx.lineWidth = Math.max(1.2, r * 0.048);
         targetCtx.beginPath();
         if (bear.expr === 'grumpy') {
           targetCtx.arc(0, r * 0.27, r * 0.09, Math.PI + 0.38, Math.PI * 2 - 0.38);
           targetCtx.stroke();
-        } else if (bear.expr === 'cheer' || bear.expr === 'grin') {
-          targetCtx.arc(0, r * 0.195, r * 0.1, 0.15, Math.PI - 0.15);
-          targetCtx.fillStyle = '#fb7185';
-          targetCtx.fill();
-          targetCtx.stroke();
         } else {
           targetCtx.moveTo(-r * 0.072, r * 0.21);
           targetCtx.quadraticCurveTo(0, r * 0.275, r * 0.072, r * 0.21);
           targetCtx.stroke();
         }
-
         targetCtx.restore();
       }
 
       // ---- Official Digital Monster COLOR Pixel Art (Offscreen Cached) ----
       const DIGIMON_PIXEL_RES = 16;
       const DIGIMON_SPRITES = [
-        {
-          w: 16, h: 16,
-          pal: { o: '#831843', p: '#f472b6', l: '#fbcfe8', d: '#db2777', r: '#ef4444', w: '#ffffff', m: '#9f1239' },
-          frames: [
-            ['................','..oo........oo..','.olpo......oplo.','.oplo.oooo.olpo.','.opplollllolppo.','..oplppppppplpo.','.olppppppppppdo.','.opprwpppwrppdo.','.opproppproppdo.','.opppmooompppdo.','..odppmmmppddo..','..odpppppppddo..','...oddddddddo...','....oooooooo....','................','................'],
-            ['.oo..........oo.','.olpo......oplo.','..oplooooooplpo.','..opplllllpppo..','.olppppppppppdo.','.opprwpppwrppdo.','.opproppproppdo.','.opppwmwmwpppdo.','.odppmmmmmmppdo.','..odpmmmmmmpdo..','...oddddddddo...','....oooooooo....','................','................','................','................']
-          ]
-        },
-        {
-          w: 16, h: 16,
-          pal: { o: '#9a5812', O: '#b56a18', a: '#f59e0b', b: '#fbbf24', y: '#fde047', d: '#d97706', g: '#15803d', G: '#22c55e', p: '#052e16', w: '#ffffff', c: '#a8a29e', m: '#9a3412' },
-          frames: [
-            ['.....ooooooo....','....oybbbbbyo...','...ooybbwGbyo...','.oOoybbgpGbyo...','obbdbbbgGbybo...','obbbbbbbbbybo...','.ommmbbbbydo....','..obdbmmdbo.....','....oabbbo...oo.','...ooybbayo.obdo','..cwoabbbyo.obdo','..oo.oabbyo.odo.','.....oabbydooo..','....oaybddbdo...','...cwwo..cwwo...','...oooo..oooo...'],
-            ['.....ooooooo....','....oybbbbbyo...','...ooybbwGbyo...','.oOoybbgpGbyo...','obbdbbbgGbybo...','obbbbbbbbbybo...','.ommmbbbbydo.oo.','.oddmbbbdbo.obdo','..ooobbbbo..obdo','...ooybbayo.odo.','..cwoabbbydooo..','..oo.oabbydo....','.....oabbyo.....','...oaybddbdo....','..cwwo...cwwo...','..oooo...oooo...']
-          ]
-        },
-        {
-          w: 20, h: 22,
-          pal: { o: '#231f1e', d: '#4d3324', h: '#6b462e', H: '#8a5d3e', a: '#f5821f', s: '#d65c0e', p: '#f7c099', b: '#1f5596', w: '#ffffff', r: '#8f1d24', k: '#d6686e', t: '#f2f4f5', g: '#c7cbce' },
-          frames: [
-            ['....oo........oo....','...oHdo......ohbo...','..ohHdo..oo..odddo..','.oohddo.oHdo.ohddo..','oHohhhdohhHddhHddo..','oHohddhhHdhwkrddo...','oHohdhhHdhdrkddo....','.ohhhhhhddhddddo....','oHhhddddddddddddo...','odddddddddddddddo.o.','.odddoddooooaao..ob.','..ooo.taaatabaao.oa.','.....oabaaabbaaaoao.','..oo.oabbabaabbabbo.','.oaooababaabapbaabo.','.tpaaobabaaababaabo.','.gto..oabbbabababbo.','..oo..oabao.oababo..','.....oabao..oabao...','....otgaao..oagto...','...oooooooo..oooooo.','...oooooooooooooooo.'],
-            ['....oo.........oo...','...oHdo.......ohbo..','..ohHdo..oo...odddo.','.oohddo.oHdo..ohddo.','oHohhhdohhHddhHddo..','oHohddhhHdhwkrddo...','oHohdhhHdhdrkddo....','.ohhhhhhddhddddo..o.','oHhhddddddddddddo.b.','odddddddddddddddooa.','.odddoddooooaao..ao.','..ooo.taaatabaao.bo.','.....oabaaabbaaaoao.','..oo.oabbabaabbabbo.','.oaooababaabapbaabo.','.tpaaobabaaababaabo.','.gto..oabbbabababbo.','......oabao.oababo..','.....oabao...oabao..','....otgaao...oagto..','...oooooooo..oooooo.','...oooooooooooooooo.']
-          ]
-        },
-        {
-          w: 24, h: 24,
-          pal: { o: '#1f2421', w: '#f8fafc', l: '#d4d8dc', s: '#9ba2a8', g: '#636a70', c: '#38bdf8', v: '#8b5cf6', p: '#6d28d9', r: '#dc2626', a: '#f5821f', d: '#c2410c', b: '#1f5596', t: '#cbd5e1' },
-          frames: [
-            ['.........vv.......vv....','........ovvo...o.ovvp...','.oo..o..pvvp..oloovvvp..','owlo.ogoovvo..osgovvvvp.','owlo.ogggssgo.olsoovvvp.','oslo..osssssgoosgovvvpp.','oslo.ossssllsssoovvvvp..','ossoosslsoocwsoorvvppp..','ossolllssogccgsorrsvvp..','ogllslsssllllgorsvppp...','ooosssssssssggorssppo...','..ooowwwoooosgrrslssso..','..oaawawaabaoorslssgso..','..oaaaaaadbaoooslggsso..','...oooaaaabooooslgsso...','....oaabaaaaoosllsssoo..','..ooaaabaaaaoosllsgoao..','.oaaooabbaaaooossgoabo..','.tlaooaaabaaaoossoaabo..','.go..oabaaaaoosooaabao..','.....oabaaaaosooobaaao..','....otlaaaao..otlaooo...','...ooooooooo.ooooooooo..','..oooooooooo.oooooooooo.'],
-            ['..........vv............','.........ovvo...o.......','.oo..o...pvvp..olo......','owlo.ogo.ovvo..osg..vv..','owlo.ogggssgo.olso.ovvp.','oslo..osssssgoosgoovvvp.','oslo.ossssllsssoovvvvpp.','ossoosslsoocwsoorvvvppp.','ossolllssogccgsorrsvvvp.','ogllslsssllllgorsvppvp..','ooosssssssssggorsspppp..','..ooowwwoooosgrrslssso..','..oaawawaabaoorslssgso..','..oaaaaaadbaoooslggsso..','...oooaaaabooooslgssoo..','....oaabaaaaoosllsssoao.','..ooaaabaaaaoosllsgoabo.','.oaaooabbaaaooossgoaabo.','.tlaooaaabaaaoossoabao..','.go..oabaaaaoosooaabao..','.....oabaaaaoso..obaao..','....otlaaaao..otlaooo...','...ooooooooo.ooooooooo..','..oooooooooo.oooooooooo.']
-          ]
-        },
-        {
-          w: 24, h: 24,
-          pal: { k: '#1e1b18', g: '#f5a623', y: '#ffe066', d: '#d97706', o: '#f59e0b', s: '#cbd5e1', w: '#f8fafc', r: '#dc2626', b: '#2563eb', e: '#38bdf8' },
-          frames: [
-            ['......kk........k.......','......ksk.kk...ksk......','......ksskwsk.kssk......','.......kwwssskssk.......','.......kssseesskrr......','......ksskssodskrrr.....','....k.kgygkskkkygk.k....','...kykggygksskgrygk.k...','..kgykggyykrrkygygkb.k..','..kybkgyygksskgbbgkbk...','..kbk.kgokkrkkbogk.kbk..','..kdk.kgokssskoggk.kdk..','.kgyk.kgokrrrkoggk.kgyk.','kgyyk..ko.ksk.ok...kgyyk','kggdk..kgokrrkogk..kgggk','kdddk..kgoksskogk..kgggk','ksswk.kggk.kk.kggk.ksswk','ksswk.krrk....krrk.ksswk','k.k.k.kggk.....kggk.k.k.','.....krrk......krrk.k.k.','....kggok.......kggok...','...kggwwk.......kwwggk..','...kkkkkk.......kkkkkk..','........................'],
-            ['........................','......kk........k.......','......ksk.kk...ksk......','......ksskwsk.kssk......','.......kwwssskssk.......','.......kssseesskrr......','......ksskssodskrrr.....','....k.kgygkskkkygk.k....','...kykggygksskgrygk.k...','..kgykggyykrrkygygkb.k..','..kybkgyygksskgbbgkbk...','..kbk.kgokkrkkbogk.kbk..','..kdk.kgokssskoggk.kdk..','.kgyk.kgokrrrkoggk.kgyk.','kgyyk..ko.ksk.ok...kgyyk','kggdk..kgokrrkogk..kgggk','kdddk..kgoksskogk..kgggk','ksswk.kggk.kk.kggk.ksswk','ksswk.krrk....krrk.ksswk','k.k.k..kggk..kggk..k.k.k','.......krrk..krrk..k.k..','......kggok..koggk......','.....kggwwk..kwwggk.....','.....kkkkkk..kkkkkk.....']
-          ]
-        },
-        {
-          w: 24, h: 25,
-          pal: { K: '#222021', W: '#FFFFFF', G: '#BCC4CC', D: '#788088', Y: '#F8D838', L: '#FFF088', O: '#F08820', B: '#4870C8', S: '#80A8F0', U: '#2E4A8C', C: '#48D0F0', T: '#285868', R: '#C81828', M: '#8C101C' },
-          frames: [
-            ['.....KK...K.....KK......','.....KWK.KYK...KYK......','......KWKYKKK.KYK.......','......KWWWWWWKYK........','.......GWWWWWYKK........','.......KGWWWWWGK........','.......KWWWTKWWGKK......','......KGKKKCKWWKRRK.....','.....KSKGGGGKWKKRYLK....','....KBSSKGGDWKKYRLYYK...','....KSBBKWWGKKYYKRYYK...','....KBBUGGKKWKYYYKRRK.K.','...KKUUKWSSSSWGKKKKKK.K.','..KSBBKKSWYSSSKRMKOOKKK.','..KSSBKRKKKKKKRMKWDOOK..','.KSKBKRKYKKKKYKRKOOOOOK.','.KSBBKMKKWWWWKKRKOOKOWWK','KRSKBKRKGKWWKGKRRKOOOOK.','KRBKKRRKGKWKKWKMRRKGKOK.','.KK.MRRKKKKKKWGKRRKWGK..','....MRRKWGKMRKWGKRRKWWK.','...KRRRKWGKRRKWGKRRKKGWK','....KKKKWGK...WGKKKK.KWK','....KYYYKGKKKKWYWYK...KK','...KKKKKKKKKKKKKKKKK....'],
-            ['........................','.....KK...K.....KK......','.....KWK.KYK...KYK......','......KWKYKKK.KYK.......','......KWWWWWWKYK........','.......GWWWWWYKK........','.......KGWWWWWGK........','.......KWWWTKWWGKK......','......KGKKKCKWWKRRK.....','.....KSKGGGGKWKKRYLK....','....KBSSKGGDWKKYRLYYK...','....KSBBKWWGKKYYKRYYK...','....KBBUGGKKWKYYYKRRK.K.','...KKUUKWSSSSWGKKKKKK.K.','..KSBBKKSWYSSSKRMKOOKKK.','..KSSBKRKKKKKKRMKWDOOK..','.KSKBKRKYKKKKYKRKOOOOOK.','.KSBBKMKKWWWWKKRKOOKOWWK','KRSKBKRKGKWWKGKRRKOOOOK.','KRBKKRRKGKWKKWKMRRKGKOK.','.KK.MRRKKKKKKWGKRRKWGK..','...KRRRKWGKMRKWGKRRKWWK.','...KKKK.WGKRRKWGKKKKKGWK','.....KYYYKG..KKWYWYK.KWK','....KKKKKKKKKKKKKKKK..KK']
-          ]
-        }
+        { w: 16, h: 16, pal: { o: '#831843', p: '#f472b6', l: '#fbcfe8', d: '#db2777', r: '#ef4444', w: '#ffffff', m: '#9f1239' }, frames: [['................','..oo........oo..','.olpo......oplo.','.oplo.oooo.olpo.','.opplollllolppo.','..oplppppppplpo.','.olppppppppppdo.','.opprwpppwrppdo.','.opproppproppdo.','.opppmooompppdo.','..odppmmmppddo..','..odpppppppddo..','...oddddddddo...','....oooooooo....','................','................'],['.oo..........oo.','.olpo......oplo.','..oplooooooplpo.','..opplllllpppo..','.olppppppppppdo.','.opprwpppwrppdo.','.opproppproppdo.','.opppwmwmwpppdo.','.odppmmmmmmppdo.','..odpmmmmmmpdo..','...oddddddddo...','....oooooooo....','................','................','................','................']] },
+        { w: 16, h: 16, pal: { o: '#9a5812', O: '#b56a18', a: '#f59e0b', b: '#fbbf24', y: '#fde047', d: '#d97706', g: '#15803d', G: '#22c55e', p: '#052e16', w: '#ffffff', c: '#a8a29e', m: '#9a3412' }, frames: [['.....ooooooo....','....oybbbbbyo...','...ooybbwGbyo...','.oOoybbgpGbyo...','obbdbbbgGbybo...','obbbbbbbbbybo...','.ommmbbbbydo....','..obdbmmdbo.....','....oabbbo...oo.','...ooybbayo.obdo','..cwoabbbyo.obdo','..oo.oabbyo.odo.','.....oabbydooo..','....oaybddbdo...','...cwwo..cwwo...','...oooo..oooo...'],['.....ooooooo....','....oybbbbbyo...','...ooybbwGbyo...','.oOoybbgpGbyo...','obbdbbbgGbybo...','obbbbbbbbbybo...','.ommmbbbbydo.oo.','.oddmbbbdbo.obdo','..ooobbbbo..obdo','...ooybbayo.odo.','..cwoabbbydooo..','..oo.oabbydo....','.....oabbyo.....','...oaybddbdo....','..cwwo...cwwo...','..oooo...oooo...']] },
+        { w: 20, h: 22, pal: { o: '#231f1e', d: '#4d3324', h: '#6b462e', H: '#8a5d3e', a: '#f5821f', s: '#d65c0e', p: '#f7c099', b: '#1f5596', w: '#ffffff', r: '#8f1d24', k: '#d6686e', t: '#f2f4f5', g: '#c7cbce' }, frames: [['....oo........oo....','...oHdo......ohbo...','..ohHdo..oo..odddo..','.oohddo.oHdo.ohddo..','oHohhhdohhHddhHddo..','oHohddhhHdhwkrddo...','oHohdhhHdhdrkddo....','.ohhhhhhddhddddo....','oHhhddddddddddddo...','odddddddddddddddo.o.','.odddoddooooaao..ob.','..ooo.taaatabaao.oa.','.....oabaaabbaaaoao.','..oo.oabbabaabbabbo.','.oaooababaabapbaabo.','.tpaaobabaaababaabo.','.gto..oabbbabababbo.','..oo..oabao.oababo..','.....oabao..oabao...','....otgaao..oagto...','...oooooooo..oooooo.','...oooooooooooooooo.'],['....oo.........oo...','...oHdo.......ohbo..','..ohHdo..oo...odddo.','.oohddo.oHdo..ohddo.','oHohhhdohhHddhHddo..','oHohddhhHdhwkrddo...','oHohdhhHdhdrkddo....','.ohhhhhhddhddddo..o.','oHhhddddddddddddo.b.','odddddddddddddddooa.','.odddoddooooaao..ao.','..ooo.taaatabaao.bo.','.....oabaaabbaaaoao.','..oo.oabbabaabbabbo.','.oaooababaabapbaabo.','.tpaaobabaaababaabo.','.gto..oabbbabababbo.','......oabao.oababo..','.....oabao...oabao..','....otgaao...oagto..','...oooooooo..oooooo.','...oooooooooooooooo.']] },
+        { w: 24, h: 24, pal: { o: '#1f2421', w: '#f8fafc', l: '#d4d8dc', s: '#9ba2a8', g: '#636a70', c: '#38bdf8', v: '#8b5cf6', p: '#6d28d9', r: '#dc2626', a: '#f5821f', d: '#c2410c', b: '#1f5596', t: '#cbd5e1' }, frames: [['.........vv.......vv....','........ovvo...o.ovvp...','.oo..o..pvvp..oloovvvp..','owlo.ogoovvo..osgovvvvp.','owlo.ogggssgo.olsoovvvp.','oslo..osssssgoosgovvvpp.','oslo.ossssllsssoovvvvp..','ossoosslsoocwsoorvvppp..','ossolllssogccgsorrsvvp..','ogllslsssllllgorsvppp...','ooosssssssssggorssppo...','..ooowwwoooosgrrslssso..','..oaawawaabaoorslssgso..','..oaaaaaadbaoooslggsso..','...oooaaaabooooslgsso...','....oaabaaaaoosllsssoo..','..ooaaabaaaaoosllsgoao..','.oaaooabbaaaooossgoabo..','.tlaooaaabaaaoossoaabo..','.go..oabaaaaoosooaabao..','.....oabaaaaosooobaaao..','....otlaaaao..otlaooo...','...ooooooooo.ooooooooo..','..oooooooooo.oooooooooo.'],['..........vv............','.........ovvo...o.......','.oo..o...pvvp..olo......','owlo.ogo.ovvo..osg..vv..','owlo.ogggssgo.olso.ovvp.','oslo..osssssgoosgoovvvp.','oslo.ossssllsssoovvvvpp.','ossoosslsoocwsoorvvvppp.','ossolllssogccgsorrsvvvp.','ogllslsssllllgorsvppvp..','ooosssssssssggorsspppp..','..ooowwwoooosgrrslssso..','..oaawawaabaoorslssgso..','..oaaaaaadbaoooslggsso..','...oooaaaabooooslgssoo..','....oaabaaaaoosllsssoao.','..ooaaabaaaaoosllsgoabo.','.oaaooabbaaaooossgoaabo.','.tlaooaaabaaaoossoabao..','.go..oabaaaaoosooaabao..','.....oabaaaaoso..obaao..','....otlaaaao..otlaooo...','...ooooooooo.ooooooooo..','..oooooooooo.oooooooooo.']] },
+        { w: 24, h: 24, pal: { k: '#1e1b18', g: '#f5a623', y: '#ffe066', d: '#d97706', o: '#f59e0b', s: '#cbd5e1', w: '#f8fafc', r: '#dc2626', b: '#2563eb', e: '#38bdf8' }, frames: [['......kk........k.......','......ksk.kk...ksk......','......ksskwsk.kssk......','.......kwwssskssk.......','.......kssseesskrr......','......ksskssodskrrr.....','....k.kgygkskkkygk.k....','...kykggygksskgrygk.k...','..kgykggyykrrkygygkb.k..','..kybkgyygksskgbbgkbk...','..kbk.kgokkrkkbogk.kbk..','..kdk.kgokssskoggk.kdk..','.kgyk.kgokrrrkoggk.kgyk.','kgyyk..ko.ksk.ok...kgyyk','kggdk..kgokrrkogk..kgggk','kdddk..kgoksskogk..kgggk','ksswk.kggk.kk.kggk.ksswk','ksswk.krrk....krrk.ksswk','k.k.k.kggk.....kggk.k.k.','.....krrk......krrk.k.k.','....kggok.......kggok...','...kggwwk.......kwwggk..','...kkkkkk.......kkkkkk..','........................'],['........................','......kk........k.......','......ksk.kk...ksk......','......ksskwsk.kssk......','.......kwwssskssk.......','.......kssseesskrr......','......ksskssodskrrr.....','....k.kgygkskkkygk.k....','...kykggygksskgrygk.k...','..kgykggyykrrkygygkb.k..','..kybkgyygksskgbbgkbk...','..kbk.kgokkrkkbogk.kbk..','..kdk.kgokssskoggk.kdk..','.kgyk.kgokrrrkoggk.kgyk.','kgyyk..ko.ksk.ok...kgyyk','kggdk..kgokrrkogk..kgggk','kdddk..kgoksskogk..kgggk','ksswk.kggk.kk.kggk.ksswk','ksswk.krrk....krrk.ksswk','k.k.k..kggk..kggk..k.k.k','.......krrk..krrk..k.k..','......kggok..koggk......','.....kggwwk..kwwggk.....','.....kkkkkk..kkkkkk.....']] },
+        { w: 24, h: 25, pal: { K: '#222021', W: '#FFFFFF', G: '#BCC4CC', D: '#788088', Y: '#F8D838', L: '#FFF088', O: '#F08820', B: '#4870C8', S: '#80A8F0', U: '#2E4A8C', C: '#48D0F0', T: '#285868', R: '#C81828', M: '#8C101C' }, frames: [['.....KK...K.....KK......','.....KWK.KYK...KYK......','......KWKYKKK.KYK.......','......KWWWWWWKYK........','.......GWWWWWYKK........','.......KGWWWWWGK........','.......KWWWTKWWGKK......','......KGKKKCKWWKRRK.....','.....KSKGGGGKWKKRYLK....','....KBSSKGGDWKKYRLYYK...','....KSBBKWWGKKYYKRYYK...','....KBBUGGKKWKYYYKRRK.K.','...KKUUKWSSSSWGKKKKKK.K.','..KSBBKKSWYSSSKRMKOOKKK.','..KSSBKRKKKKKKRMKWDOOK..','.KSKBKRKYKKKKYKRKOOOOOK.','.KSBBKMKKWWWWKKRKOOKOWWK','KRSKBKRKGKWWKGKRRKOOOOK.','KRBKKRRKGKWKKWKMRRKGKOK.','.KK.MRRKKKKKKWGKRRKWGK..','....MRRKWGKMRKWGKRRKWWK.','...KRRRKWGKRRKWGKRRKKGWK','....KKKKWGK...WGKKKK.KWK','....KYYYKGKKKKWYWYK...KK','...KKKKKKKKKKKKKKKKK....'],['........................','.....KK...K.....KK......','.....KWK.KYK...KYK......','......KWKYKKK.KYK.......','......KWWWWWWKYK........','.......GWWWWWYKK........','.......KGWWWWWGK........','.......KWWWTKWWGKK......','......KGKKKCKWWKRRK.....','.....KSKGGGGKWKKRYLK....','....KBSSKGGDWKKYRLYYK...','....KSBBKWWGKKYYKRYYK...','....KBBUGGKKWKYYYKRRK.K.','...KKUUKWSSSSWGKKKKKK.K.','..KSBBKKSWYSSSKRMKOOKKK.','..KSSBKRKKKKKKRMKWDOOK..','.KSKBKRKYKKKKYKRKOOOOOK.','.KSBBKMKKWWWWKKRKOOKOWWK','KRSKBKRKGKWWKGKRRKOOOOK.','KRBKKRRKGKWKKWKMRRKGKOK.','.KK.MRRKKKKKKWGKRRKWGK..','...KRRRKWGKMRKWGKRRKWWK.','...KKKK.WGKRRKWGKKKKKGWK','.....KYYYKG..KKWYWYK.KWK','....KKKKKKKKKKKKKKKK..KK']] }
       ];
 
       const digimonSpriteCache = DIGIMON_SPRITES.map(function (sp) {
@@ -2692,54 +2784,12 @@
 
       // ---- Gabumon Evolution Line (Offscreen Cached) ----
       const GABUMON_SPRITES = [
-        {
-          w: 32, h: 36,
-          pal: { W:'#ffffff', L:'#d0d5dd', G:'#9aa0a6', D:'#6c727a', K:'#464b52', Y:'#f5a631', O:'#eb8826', R:'#d4691e', S:'#ffe0bd', P:'#f2c299', T:'#d69b72', E:'#361317', M:'#7a1c26', C:'#b82a3b', H:'#ffffff', U:'#733f32', V:'#a86a56' },
-          frames: [
-            ['................................','..........G.....................','..........LG....................','..........KWG...................','...........WLG..................','...........WGGD.................','...........WGLD.................','...........KWGGD................','............WGGD................','............WGGDD...............','............LLGGD...............','............LWGGDK..............','............GWGGDD..............','............GWGGDD..............','............GLGGDD..............','............GLGGDK.RR...........','.........ROOGLGKKOOOOOR.........','.......ROOYOKGKOYOOOOOOR........','......ROYYYYYOOYYYYYOOOOR.......','.....ROYYOYOYYOYYOYYYYOOOR......','.....ROORPPPPOOPPPOYYYOORRR.....','....ROOPSSSSSSPPSSSSSOYYOOR.....','....ROPPSSSSSSSSSSSSSPYYOOR.....','....ROPSSEEEESSSSEEEESYYOOR.....','....ROPSEHCEESSSEHCEESYYOOR.....','....ROPSEHCEMSSSEECEMSYYOOR.....','....ROPSPHCCMSSSPMMCPSYYOOR.....','...RROPSSTMMTSSSSTMMTSOYYOORR...','.RROYYPSSSSSSSSSSSSSSROYYYOORR..','..ROYYPSSSSSSSSSSSSSSPOYYYOOR...','...RPPPSSSSVSSUSSVSSSSPYYYYOR...','....RPPSSSSUUSUUUSSSSSPYOOOR....','.....RPSSSSSSSSSSSSSSPPPOORRR...','......RPPPSSSSSSSSSSPPPOOR......','.......ROOPPPPPPPPPPOOOOR.......','................................'],
-            ['..........G.....................','..........LG....................','..........KWG...................','...........WLG..................','...........WGGD.................','...........WGLD.................','...........KWGGD................','............WGGD................','............WGGDD...............','............LLGGD...............','............LWGGDK..............','............GWGGDD..............','............GWGGDD..............','............GLGGDD..............','............GLGGDK.RR...........','.........ROOGLGKKOOOOOR.........','.......ROOYOKGKOYOOOOOOR........','......ROYYYYYOOYYYYYOOOOR.......','.....ROYYOYOYYOYYOYYYYOOOR......','.....ROORPPPPOOPPPOYYYOORRR.....','....ROOPSSSSSSPPSSSSSOYYOOR.....','....ROPPSSSSSSSSSSSSSPYYOOR.....','....ROPSSEEEESSSSEEEESYYOOR.....','....ROPSEHCEESSSEHCEESYYOOR.....','....ROPSEHCEMSSSEECEMSYYOOR.....','....ROPSPHCCMSSSPMMCPSYYOOR.....','...RROPSSTMMTSSSSTMMTSOYYOORR...','.RROYYPSSSSSSSSSSSSSSROYYYOORR..','..ROYYPSSSSSSSSSSSSSSPOYYYOOR...','...RPPPSSSSVSSUSSVSSSSPYYYYOR...','....RPPSSSSUUSUUUSSSSSPYOOOR....','.....RPSSSSSSSSSSSSSSPPPOORRR...','......RPPPSSSSSSSSSSPPPOOR......','.......ROOPPPPPPPPPPOOOOR.......','................................','................................']
-          ]
-        },
-        {
-          w: 36, h: 40,
-          pal: { K:'#11121a', W:'#eef4fb', G:'#c8d6e8', S:'#8c9db8', B:'#3e63ad', D:'#253c78', Y:'#f7d05a', O:'#d69b3a', M:'#9c6626', R:'#e34045', r:'#9e1e28', C:'#963c2c', c:'#5c1d18', T:'#6fb4bd', t:'#528b9c', P:'#d65480' },
-          frames: [
-            ['.....Y..............................','.....Y..............................','.....YY.............................','......OY.......BBB..................','......OYY....SSBB...................','......YYO..SSSSS....................','......OYYO.........WWW...BBBBBB.....','.......OOYY.BWWB..WWWWWWWGBBB.......','.....SG.OYOBWWWWGGWWWWWWWWGBB.......','....GWWB.OOBBWWWWWSB..GWWBD.........','....WGGGBBBBBWWWWWGB................','....WWGBBBBWKKKWWWSBB...............','...KKWWWWWKKRrKWWWSBB...............','...rRWWWWWKWKRKWWGGBB...............','...KKWWWWWWKrRKWWWGWBB..............','..GWWWWWWWWWKrRWWWWGBBB.............','..WKKKKWWWWWBBWWWWWBBWWG............','..WWKKWWWWBWWWWWWWWWWBWWB...........','..WWWWWWWGBBWWBWWWWWBBWWBB..........','...SSSGGWWBBBBGBWWWWWBBWWBB.........','....YYYGGYOOOOYYOWWWWWWWBWWB........','....OYYYYYYYYYYOMWWWWWWWWWWBB..YYYYY','.....GBMOYYYYYYOMWWWWWWBBBBWWBYYYYO.','.....WWMOYYYYYYOMWWBBBBWWWWWBBYYYO..','....GWWMOOYYYYYOMWWWWWWWWWWBWWYYOO..','....BBWMOOBBBOOOMWWWWWWWWWWBWWYOOM..','...GWWWMtTPTPTtOMWBBBBWWWWBBWWOOM...','..GWWWWOtTPTPTtOMWWWWWWBBBBWWB.OM...','.GWWBWWYtTPTPTtWWWWWBBBBWWWWBB.M....','.WWWWOYtTTTTTTTWWWWWWWWWWWWWWB......','.WWGWOYtTTPTPTtWWWWWWBBBBWWWWW......','.GSCWOYtPTPTPTtWWWWWWWWWWBWWWB......','.cCcCYYtTtTtPTtWWWWWWWWWSOYWWW......','.c.c.YYOOBBBBOMWWWWWWGWSOYYWWc......','.....OYYOOOOYYMccCccCccMOYYCcc......','......OYYYYYYOM.c.cc.c.MOYYc........','.......OYYYYO..........OYYY.........','....GWWYYYYYO.....MOOYYYYYO.........','...GWWWWYYYYM.....OYYYYYYYO.........','..................GW.WW.GW..........'],
-            ['.....Y..............................','.....YY.............................','......OY.......BBB..................','......OYY....SSBB...................','......YYO..SSSSS....................','......OYYO.........WWW...BBBBBB.....','.......OOYY.BWWB..WWWWWWWGBBB.......','.....SG.OYOBWWWWGGWWWWWWWWGBB.......','....GWWB.OOBBWWWWWSB..GWWBD.........','....WGGGBBBBBWWWWWGB................','....WWGBBBBWKKKWWWSBB...............','...KKWWWWWKKRrKWWWSBB...............','...rRWWWWWKWKRKWWGGBB...............','...KKWWWWWWKrRKWWWGWBB..............','..GWWWWWWWWWKrRWWWWGBBB.............','..WKKKKWWWWWBBWWWWWBBWWG............','..WWKKWWWWBWWWWWWWWWWBWWB...........','..WWWWWWWGBBWWBWWWWWBBWWBB..........','...SSSGGWWBBBBGBWWWWWBBWWBB.........','....YYYGGYOOOOYYOWWWWWWWBWWB........','....OYYYYYYYYYYOMWWWWWWWWWWBB..YYYYY','.....GBMOYYYYYYOMWWWWWWBBBBWWBYYYYO.','.....WWMOYYYYYYOMWWBBBBWWWWWBBYYYO..','....GWWMOOYYYYYOMWWWWWWWWWWBWWYYOO..','....BBWMOOBBBOOOMWWWWWWWWWWBWWYOOM..','...GWWWMtTPTPTtOMWBBBBWWWWBBWWOOM...','..GWWWWOtTPTPTtOMWWWWWWBBBBWWB.OM...','.GWWBWWYtTPTPTtWWWWWBBBBWWWWBB.M....','.WWWWOYtTTTTTTTWWWWWWWWWWWWWWB......','.WWGWOYtTTPTPTtWWWWWWBBBBWWWWW......','.GSCWOYtPTPTPTtWWWWWWWWWWBWWWB......','.cCcCYYtTtTtPTtWWWWWWWWWSOYWWW......','.c.c.YYOOBBBBOMWWWWWWGWSOYYWWc......','.....OYYOOOOYYMccCccCccMOYYCcc......','......OYYYYYYOM.c.cc.c.MOYYc........','........OYYYYO..........OYYY........','.......GWWYYYYYO...MOOYYYYYO........','......GWWWWYYYYM...OYYYYYYYO........','......GW.WW.GW......GW.WW.GW........','....................................']
-          ]
-        },
-        {
-          w: 44, h: 37,
-          pal: { K:'#141722', W:'#f4f8ff', L:'#ced9ec', G:'#8d9db8', D:'#526282', B:'#3f68b8', M:'#5b84d4', N:'#263c75', Y:'#e0a846', O:'#a86e28', R:'#6e3e22' },
-          frames: [
-            ['............................................','..........B.................................','.........MB...........B.....................','.........LB.........MBB.....................','........BLB.......MBMBB........B............','........LLBLLGB..WWWWB.......BBN............','........LLGLBLBLWWGGW..BB...BBB.........MB..','........LBLBLLBLWGWW..BBB..MBB.........BBBB.','.......LLLLLLLWWWWWW.MBBB.WWW...BBB...MBB...','......WBLLLBBLLWWWWG.BBBBWWWW..BBBB....BB...','......WBLBBLBBBWWWWWWW.Y.WWW.WWWB.....BB....','.....WBBBBKKKKBWWWWW..BBWWW.WWW.......BBB...','.....WBLLBKWYKBWWWWWBBOLWBWWBBBBB.....BBB...','.....BBLLBKKYWBWWWWWWBBBBWBWWBBB........BB..','....BMLLLLOYYBBWWWWWWBBBBBBWW............BW.','...BLLLLWWWWWWWWWWWWBBBBBBBBWWWBWWW......BW.','..KKDLLLWWWWWWWWWWWWBBBBLBBBWBWBWWBB.....BW.','..KKKDLWWWWWKKWWWWWWWLWBWWBBWBWWWWBBB..BBB..','.WWWWWWWWWWKKWWWWWWWWWWBWWBWWBBWWWBWWBBBB...','.WWWWWWWWKKWWWWWWWWWWWWWWWBWWBWWWWWWWBB.....','..WWWWWKKWWWLWWWWWWBBWWWWWWBWWWWBWWWWWB.....','...WWKKWWLLLLLLWWBBWWWWWWLLLWWWWBWWWWWW.....','....WWWWLLGGLLLLWWLLWWWWWKWWWWWWBBBWWWW.....','...........GGLLWLLLWWWWWWKWWWWWWBBBWWWB.....','............GLLWWLLWWWBBWKLLLLLBBWWWBB......','.............LLWWLLLBBBLWKLGGGGLLWWWWL......','.............LLLLGG.WWWWLK...GGLLLWWWL......','.............LLLG...WWWWLL...GGG..LBBBL.....','.............BBL....BWWLLB...GGG....LLLL....','............LLLL....BBWLL....GGG.....LLLL...','...........WLLG.....BWWWL....GGG.....WWWL...','..........WWWLG.....WWWWL..GGGGG....WWWWL...','........LWWWWWG....LWWWWL.GGRGG....LWWWWL...','.......YWWLWWL....WWWWWWL........LWWWWWWL...','.......ORRRWWG...LWLWWWWL........YKOKRWL....','.................OKORKOLG...................','............................................'],
-            ['............................................','..........B.................................','.........MB...........B.....................','.........LB.........MBB.....................','........BLB.......MBMBB........B............','........LLBLLGB..WWWWB.......BBN............','........LLGLBLBLWWGGW..BB...BBB.........MB..','........LBLBLLBLWGWW..BBB..MBB.........BBBB.','.......LLLLLLLWWWWWW.MBBB.WWW...BBB...MBB...','......WBLLLBBLLWWWWG.BBBBWWWW..BBBB....BB...','......WBLBBLBBBWWWWWWW.Y.WWW.WWWB.....BB....','.....WBBBBKKKKBWWWWW..BBWWW.WWW.......BBB...','.....WBLLBKWYKBWWWWWBBOLWBWWBBBBB.....BBB...','.....BBLLBKKYWBWWWWWWBBBBWBWWBBB........BB..','....BMLLLLOYYBBWWWWWWBBBBBBWW............BW.','...BLLLLWWWWWWWWWWWWBBBBBBBBWWWBWWW......BW.','..KKDLLLWWWWWWWWWWWWBBBBLBBBWBWBWWBB.....BW.','..KKKDLWWWWWKKWWWWWWWLWBWWBBWBWWWWBBB..BBB..','.WWWWWWWWWWKKWWWWWWWWWWBWWBWWBBWWWBWWBBBB...','.WWWWWWWWKKWWWWWWWWWWWWWWWBWWBWWWWWWWBB.....','..WWWWWKKWWWLWWWWWWBBWWWWWWBWWWWBWWWWWB.....','...WWKKWWLLLLLLWWBBWWWWWWLLLWWWWBWWWWWW.....','....WWWWLLGGLLLLWWLLWWWWWKWWWWWWBBBWWWW.....','...........GGLLWLLLWWWWWWKWWWWWWBBBWWWB.....','............GLLWWLLWWWBBWKLLLLLBBWWWBB......','.............LLWWLLLBBBLWKLGGGGLLWWWWL......','.............LLLLGG.WWWWLK...GGLLLWWWL......','..............LLLG..WWWWLL..GGG..LBBBL......','..............BBL...BWWLLB..GGG...LLLL......','.............LLLL...BBWLL..GGG....LLLL......','............WLLG...BWWWL...GGG....WWWL......','...........WWWLG..WWWWL...GGGGG..WWWWL......','.........LWWWWWG..LWWWWL..GGRGG.LWWWWL......','........YWWLWWL..WWWWWWL.......LWWWWWWL.....','........ORRRWWG..LWLWWWWL......YKOKRWL......','.................OKORKOLG...................','............................................']
-          ]
-        },
-        {
-          w: 38, h: 44,
-          pal: { K:'#0d0f16', W:'#ffffff', L:'#ebf2fc', S:'#c7d7ed', G:'#8fa7cf', A:'#8daae0', B:'#4a6db8', D:'#2c488c', P:'#d9a46c', R:'#a16638', M:'#6e3f21', N:'#422312', J:'#567eb5', U:'#3b5e91', V:'#27416b', I:'#192a47', Y:'#fae078', O:'#d68f24', T:'#f0e4cc', C:'#c9ae82' },
-          frames: [
-            ['.............KBAK........KBDK.........','............KABBBK......KBBBK.........','...........KASLKK...K..KWWBBBK........','...........KABBBK..KAKKWWABYK.........','...........KABSLKKALSKKWLBOYK.........','...........KABSLKKSLSSKWBBKOYK........','...........KSBLLLLLLLLKWBLSKK.........','..........KWLAGLSWWWWWWWLSAK..........','.........KWWLALALWWWLWWWLGGK..........','.........KWLABALBBDSWWWWLSGK....KBBK..','........KWWABASDBDKDWWWWWWSSK..KWWBK..','........KWLABSBKWWKBWWWWWWLK..KWWWBK..','.......KWWBASLBKOWKBWWWWWWK..KWWLSK...','.......KKBBASLBKOOBBWWWWWSLK.KLLLSBBK.','......KWKKKLLSGAGWWWWWWWSKKKLLLSBBBK..','......KWKKGWWWWWWBWWWWWWLSMMKLLSSGK...','......KWLSWWWWWWLSWWWWWWMPPMRKLLSK....','.......KWWWWWWKKKWWWWWWMPPPNRKLSGK....','.......KWWWWWKKKKWWWWWWMRRRNRKLLSK....','........KBBBBKKWWLLWWMNMMMMNRKLLSK....','.........KWWWWKLBDBWMNNNMMNNKKKK......','............KSABBDLMNMKNNNNNKBBK......','.KWWKWK...KSABDSBDWMNKKSSWK.KBBBK.....','KWABWLSK..KABDSWWWMNMKSLWWK.KBBWWBBK..','KWWWWWSK.KKABLAWWMPNKKSLWWWK.KBWWWWMBK','KWWBBWLSKMRKABWMNMKLSABWWWRK.KBWWLWMNK','KSSWWGLSKMRKLWMPNKKSLABWWWRK.KBWWLSMNK','.KGLSGLSKNRKLMNMKSLWWWWWWMRK.KBWWLSMNK','..KWWKKKKNNRKNNMNNMMMMMNK..KBWWSRMRBK.','.....KKKK.KNNMPNNMPNMNNK...KKSSRMRBBK.','...........KVUJJJJUUUVK.....KKRRKKKK..','..........KVUJJJJUUUVVK....KGGGGK.....','..........KVUJUUVUUUVVK..KGGSSWKWWK...','.........KVVUUUKVUJJVVK..KGGSLWWWWK...','........KWTCUUVKKVUUUVK..KGSLWWWSK....','........KCCCVVK..KVVTCCVK.KGGSSSLK....','.........KCCVVK...KVCCCVK..KGGGGK.....','..........KVVIK....KVVUUK...KKKK......','.........KSVVIK.....KVVUUK............','........KSSWWWK.....KVVUWWLK..........','......KWWLSWWLK.....KSLWWWWLK.........','.....KWWBWWLSLK....KSLWKWKWWLK........','....KRRPRRWLKK.....KSWWKWKWWLK........','....KKKKKKKKK......KRRKRRKRRKK........'],
-            ['......................................','.............KBAK........KBDK.........','............KABBBK......KBBBK.........','...........KASLKK...K..KWWBBBK........','...........KABBBK..KAKKWWABYK.........','...........KABSLKKALSKKWLBOYK.........','...........KABSLKKSLSSKWBBKOYK........','...........KSBLLLLLLLLKWBLSKK.........','..........KWLAGLSWWWWWWWLSAK..........','.........KWWLALALWWWLWWWLGGK..........','.........KWLABALBBDSWWWWLSGK....KBBK..','........KWWABASDBDKDWWWWWWSSK..KWWBK..','........KWLABSBKWWKBWWWWWWLK..KWWWBK..','.......KWWBASLBKOWKBWWWWWWK..KWWLSK...','.......KKBBASLBKOOBBWWWWWSLK.KLLLSBBK.','......KWKKKLLSGAGWWWWWWWSKKKLLLSBBBK..','......KWKKGWWWWWWBWWWWWWLSMMKLLSSGK...','......KWLSWWWWWWLSWWWWWWMPPMRKLLSK....','.......KWWWWWWKKKWWWWWWMPPPNRKLSGK....','.......KWWWWWKKKKWWWWWWMRRRNRKLLSK....','........KBBBBKKWWLLWWMNMMMMNRKLLSK....','.........KWWWWKLBDBWMNNNMMNNKKKK......','............KSABBDLMNMKNNNNNKBBK......','.KWWKWK...KSABDSBDWMNKKSSWK.KBBBK.....','KWABWLSK..KABDSWWWMNMKSLWWK.KBBWWBBK..','KWWWWWSK.KKABLAWWMPNKKSLWWWK.KBWWWWMBK','KWWBBWLSKMRKABWMNMKLSABWWWRK.KBWWLWMNK','KSSWWGLSKMRKLWMPNKKSLABWWWRK.KBWWLSMNK','.KGLSGLSKNRKLMNMKSLWWWWWWMRK.KBWWLSMNK','..KWWKKKKNNRKNNMNNMMMMMNK..KBWWSRMRBK.','.....KKKK.KNNMPNNMPNMNNK...KKSSRMRBBK.','...........KVUJJJJUUUVK.....KKRRKKKK..','..........KVUJJJJUUUVVK....KGGGGK.....','..........KVUJUUVUUUVVK..KGGSSWKWWK...','.........KVVUUUKVUJJVVK..KGGSLWWWWK...','........KWTCUUVKKVUUUVK..KGSLWWWSK....','........KCCCVVK..KVVTCCVK.KGGSSSLK....','..........KCCVVK.KVCCCVK...KGGGGK.....','...........KVVIK..KVVUUK....KKKK......','..........KSVVIK...KVVUUK.............','.........KSSWWWK...KVVUWWLK...........','.......KWWLSWWLK...KSLWWWWLK..........','......KWWBWWLSLK..KSLWKWKWWLK.........','.....KRRPRRWLKK...KSWWKWKWWLK.........']
-          ]
-        },
-        {
-          w: 44, h: 39,
-          pal: { K:'#0c0f18', D:'#222c4a', B:'#384e82', M:'#5672b0', L:'#7f9cd6', S:'#b5c9eb', W:'#edf4ff', C:'#1cb8d9', E:'#5ceeff', F:'#b8ffff', G:'#a67a28', Y:'#d9aa38', H:'#ffe066', P:'#fff3a8', R:'#992e26', O:'#d94b34', T:'#ff7a52' },
-          frames: [
-            ['............................................','.............E..............................','.............EF.......................CEEECC','............LEFE..................LSWEEEECC.','............MLFWC................BLSWEFEEC..','..........M.BMLWEC..............BLWFFEEEC...','.........ML.BMMLWEC.F..........DLWFFEEEC....','........MLBDMLLSWECFE.........KSWEFFEEC.....','........BMLSMMLSKCEFC........SWEEFFEEC......','.......BMLSSLMMBSKWE........SWEEFEECC.......','......SLLSMMBDMLK.FE.......SWEC.CEEC........','.....WSLMSWMMBMLBKEFC.....SWEC..............','.....WSMMLSSLMLLMBKFE....WSC.............HY.','.....LMBMLWSKKKMLMBD.K..K...............HHY.','....BMLSLMKKYHKKLSMBKKYYYYHHYG.........HHY..','...BMLSSLMKYYKMLSBDDKKWKWKKHYG........HHY...','..OTRSWSLMLLSBDBMLBDKKKKKKKKYG..BM...YHYG...','.MROSLSWSMMBBMLSMBDKYYHHHHYGG.BBMLB.GGYG....','.MLSLWSLMBSKSWLSMBDGYHHPPYGGKBMMLBMBLMB.....','.BMLSKBKKKSSLSMBDKGGYHHPPYGKBWSLBMBWWLMB....','..KWSLSWSLMBBMLDKGYYHHPPHYGKBWSLBMBMLMMB....','...KSLLSLMBDMLLKGGYHHPPPHYGKBWSLBMDOTLMB....','....KLLLLB.BMLKGYYHHPPPPHYGKBWSLBMDOTLMB....','...........BMLGYYHHPPHHHYGGKBWSLBMDORLMB....','...........BMGGYHHHHHYYGGGKBBMLBBMDORLMB....','...........BMDKGGYYYYGGGKK.BMLLBMDBMLLMBK...','..........BMLMDKKKKKKKKK..BBMLLBMD.BMLLMBK..','.........BMLLMB...........BMLSLBMD..BMLLMBK.','........BMLSLMB..........BMLSWLBMD...BMLLMB.','.......BMLSWLMB.........BMLWWLLBMD...BMLSLMB','......BMLWWLLMB........BMLSLMLLBMD...BMLWWLB','.....BMLSLMLLMB.......BMLWWLLLLBMD..BMLSLMLB','....BMLWWLLLLB.......BMLSLMLLLLBMK.BMLWWLLMB','....BWSWWSLLB.......BMLWWLLLLLBK..BWSWWSLLB.','...KHYGYGWSLB......BWSWWWSLLLB....KHYGYGWSLB','...KKKKKKKKK......BWSWWWWWLLB.....KKKKKKKKK.','..................KHYKHYGYGLB...............','..................KKKKKKKKKK................','............................................'],
-            ['............................................','.............E..............................','.............EF.......................CEEECC','............LEFE..................LSWEEEECC.','............MLFWC................BLSWEFEEC..','..........M.BMLWEC..............BLWFFEEEC...','.........ML.BMMLWEC.F..........DLWFFEEEC....','........MLBDMLLSWECFE.........KSWEFFEEC.....','........BMLSMMLSKCEFC........SWEEFFEEC......','.......BMLSSLMMBSKWE........SWEEFEECC.......','......SLLSMMBDMLK.FE.......SWEC.CEEC........','.....WSLMSWMMBMLBKEFC.....SWEC..............','.....WSMMLSSLMLLMBKFE....WSC.............HY.','.....LMBMLWSKKKMLMBD.K..K...............HHY.','....BMLSLMKKYHKKLSMBKKYYYYHHYG.........HHY..','...BMLSSLMKYYKMLSBDDKKWKWKKHYG........HHY...','..OTRSWSLMLLSBDBMLBDKKKKKKKKYG..BM...YHYG...','.MROSLSWSMMBBMLSMBDKYYHHHHYGG.BBMLB.GGYG....','.MLSLWSLMBSKSWLSMBDGYHHPPYGGKBMMLBMBLMB.....','.BMLSKBKKKSSLSMBDKGGYHHPPYGKBWSLBMBWWLMB....','..KWSLSWSLMBBMLDKGYYHHPPHYGKBWSLBMBMLMMB....','...KSLLSLMBDMLLKGGYHHPPPHYGKBWSLBMDOTLMB....','....KLLLLB.BMLKGYYHHPPPPHYGKBWSLBMDOTLMB....','...........BMLGYYHHPPHHHYGGKBWSLBMDORLMB....','...........BMGGYHHHHHYYGGGKBBMLBBMDORLMB....','...........BMDKGGYYYYGGGKK.BMLLBMDBMLLMBK...','...........BMLMDKKKKKKKKK..BMLLBMD.BMLLMBK..','..........BMLLMB..........BMLSLBMD..BMLLMBK.','.........BMLSLMB.........BMLSWLBMD...BMLLMB.','........BMLSWLMB........BMLWWLLBMD...BMLSLMB','.......BMLWWLLMB.......BMLSLMLLBMD..BMLWWLB.','......BMLSLMLLMB......BMLWWLLLLBMD.BMLSLMLB.','.....BMLWWLLLLB......BMLSLMLLLLBMKBMLWWLLMB.','.....BWSWWSLLB......BMLWWLLLLLBK..BWSWWSLLB.','....KHYGYGWSLB.....BWSWWWSLLLB...KHYGYGWSLB.','....KKKKKKKKK.....BWSWWWWWLLB....KKKKKKKKK..','..................KHYKHYGYGLB...............','..................KKKKKKKKKK................','............................................']
-          ]
-        },
-        {
-          w: 24, h: 24,
-          pal: { k:'#0f172a', d:'#1e293b', g:'#475569', s:'#94a3b8', w:'#f8fafc', b:'#2563eb', c:'#38bdf8', o:'#f97316', y:'#facc15', r:'#7f1d1d', m:'#dc2626' },
-          frames: [
-            ['.....kk...k.....kk......','.....ksk.kyk...kyk......','......kskykkk.kyk.......','......kddddddkyk........','.......gdddddykk........','.......kgdddddgk........','.......kdddcwddgkk......','......kgkkkckddkrrm.....','.....kskggggkddkrmyk....','....kbsskggdwkkyrmyyk...','....ksbbkddgkkyykryyk...','....kbbuggkkwkyyykrrm...','...kkuukdssssdgkkkkkk...','..ksbbkkswyssskrmkookkk.','..kssbkrkkkkkkrmkwdook..','.kskbkrkykkkkykrkoooook.','.ksbbkmkkddddkkrkookowwk','krskbkrkgkddkgkrrkoooook','krbkkrrkgkdkkwkmrrkgkok.','.kk.mrrkkkkkkdgkrrkwgk..','....mrrkdgkmrkdgkrrkwwk.','...krrrkdgkrrkdgkrrkkgwk','....kkkkdgk...dgkkkk.kwk','....kyyykgkkkkywywk...kk'],
-            ['........................','.....kk...k.....kk......','.....ksk.kyk...kyk......','......kskykkk.kyk.......','......kddddddkyk........','.......gdddddykk........','.......kgdddddgk........','.......kdddcwddgkk......','......kgkkkckddkrrm.....','.....kskggggkddkrmyk....','....kbsskggdwkkyrmyyk...','....ksbbkddgkkyykryyk...','....kbbuggkkwkyyykrrm...','...kkuukdssssdgkkkkkk...','..ksbbkkswyssskrmkookkk.','..kssbkrkkkkkkrmkwdook..','.kskbkrkykkkkykrkoooook.','.ksbbkmkkddddkkrkookowwk','krskbkrkgkddkgkrrkoooook','krbkkrrkgkdkkwkmrrkgkok.','.kk.mrrkkkkkkdgkrrkwgk..','...krrrkdgkmrkdgkrrkwwk.','...kkkk.dgkrrkdgkkkkkgwk','.....kyyykg..kkywywk.kwk']
-          ]
-        }
+        { w: 32, h: 36, pal: { W:'#ffffff', L:'#d0d5dd', G:'#9aa0a6', D:'#6c727a', K:'#464b52', Y:'#f5a631', O:'#eb8826', R:'#d4691e', S:'#ffe0bd', P:'#f2c299', T:'#d69b72', E:'#361317', M:'#7a1c26', C:'#b82a3b', H:'#ffffff', U:'#733f32', V:'#a86a56' }, frames: [['................................','..........G.....................','..........LG....................','..........KWG...................','...........WLG..................','...........WGGD.................','...........WGLD.................','...........KWGGD................','............WGGD................','............WGGDD...............','............LLGGD...............','............LWGGDK..............','............GWGGDD..............','............GWGGDD..............','............GLGGDD..............','............GLGGDK.RR...........','.........ROOGLGKKOOOOOR.........','.......ROOYOKGKOYOOOOOOR........','......ROYYYYYOOYYYYYOOOOR.......','.....ROYYOYOYYOYYOYYYYOOOR......','.....ROORPPPPOOPPPOYYYOORRR.....','....ROOPSSSSSSPPSSSSSOYYOOR.....','....ROPPSSSSSSSSSSSSSPYYOOR.....','....ROPSSEEEESSSSEEEESYYOOR.....','....ROPSEHCEESSSEHCEESYYOOR.....','....ROPSEHCEMSSSEECEMSYYOOR.....','....ROPSPHCCMSSSPMMCPSYYOOR.....','...RROPSSTMMTSSSSTMMTSOYYOORR...','.RROYYPSSSSSSSSSSSSSSROYYYOORR..','..ROYYPSSSSSSSSSSSSSSPOYYYOOR...','...RPPPSSSSVSSUSSVSSSSPYYYYOR...','....RPPSSSSUUSUUUSSSSSPYOOOR....','.....RPSSSSSSSSSSSSSSPPPOORRR...','......RPPPSSSSSSSSSSPPPOOR......','.......ROOPPPPPPPPPPOOOOR.......','................................'],['..........G.....................','..........LG....................','..........KWG...................','...........WLG..................','...........WGGD.................','...........WGLD.................','...........KWGGD................','............WGGD................','............WGGDD...............','............LLGGD...............','............LWGGDK..............','............GWGGDD..............','............GWGGDD..............','............GLGGDD..............','............GLGGDK.RR...........','.........ROOGLGKKOOOOOR.........','.......ROOYOKGKOYOOOOOOR........','......ROYYYYYOOYYYYYOOOOR.......','.....ROYYOYOYYOYYOYYYYOOOR......','.....ROORPPPPOOPPPOYYYOORRR.....','....ROOPSSSSSSPPSSSSSOYYOOR.....','....ROPPSSSSSSSSSSSSSPYYOOR.....','....ROPSSEEEESSSSEEEESYYOOR.....','....ROPSEHCEESSSEHCEESYYOOR.....','....ROPSEHCEMSSSEECEMSYYOOR.....','....ROPSPHCCMSSSPMMCPSYYOOR.....','...RROPSSTMMTSSSSTMMTSOYYOORR...','.RROYYPSSSSSSSSSSSSSSROYYYOORR..','..ROYYPSSSSSSSSSSSSSSPOYYYOOR...','...RPPPSSSSVSSUSSVSSSSPYYYYOR...','....RPPSSSSUUSUUUSSSSSPYOOOR....','.....RPSSSSSSSSSSSSSSPPPOORRR...','......RPPPSSSSSSSSSSPPPOOR......','.......ROOPPPPPPPPPPOOOOR.......','................................','................................']] },
+        { w: 36, h: 40, pal: { K:'#11121a', W:'#eef4fb', G:'#c8d6e8', S:'#8c9db8', B:'#3e63ad', D:'#253c78', Y:'#f7d05a', O:'#d69b3a', M:'#9c6626', R:'#e34045', r:'#9e1e28', C:'#963c2c', c:'#5c1d18', T:'#6fb4bd', t:'#528b9c', P:'#d65480' }, frames: [['.....Y..............................','.....Y..............................','.....YY.............................','......OY.......BBB..................','......OYY....SSBB...................','......YYO..SSSSS....................','......OYYO.........WWW...BBBBBB.....','.......OOYY.BWWB..WWWWWWWGBBB.......','.....SG.OYOBWWWWGGWWWWWWWWGBB.......','....GWWB.OOBBWWWWWSB..GWWBD.........','....WGGGBBBBBWWWWWGB................','....WWGBBBBWKKKWWWSBB...............','...KKWWWWWKKRrKWWWSBB...............','...rRWWWWWKWKRKWWGGBB...............','...KKWWWWWWKrRKWWWGWBB..............','..GWWWWWWWWWKrRWWWWGBBB.............','..WKKKKWWWWWBBWWWWWBBWWG............','..WWKKWWWWBWWWWWWWWWWBWWB...........','..WWWWWWWGBBWWBWWWWWBBWWBB..........','...SSSGGWWBBBBGBWWWWWBBWWBB.........','....YYYGGYOOOOYYOWWWWWWWBWWB........','....OYYYYYYYYYYOMWWWWWWWWWWBB..YYYYY','.....GBMOYYYYYYOMWWWWWWBBBBWWBYYYYO.','.....WWMOYYYYYYOMWWBBBBWWWWWBBYYYO..','....GWWMOOYYYYYOMWWWWWWWWWWBWWYYOO..','....BBWMOOBBBOOOMWWWWWWWWWWBWWYOOM..','...GWWWMtTPTPTtOMWBBBBWWWWBBWWOOM...','..GWWWWOtTPTPTtOMWWWWWWBBBBWWB.OM...','.GWWBWWYtTPTPTtWWWWWBBBBWWWWBB.M....','.WWWWOYtTTTTTTTWWWWWWWWWWWWWWB......','.WWGWOYtTTPTPTtWWWWWWBBBBWWWWW......','.GSCWOYtPTPTPTtWWWWWWWWWWBWWWB......','.cCcCYYtTtTtPTtWWWWWWWWWSOYWWW......','.c.c.YYOOBBBBOMWWWWWWGWSOYYWWc......','.....OYYOOOOYYMccCccCccMOYYCcc......','......OYYYYYYOM.c.cc.c.MOYYc........','.......OYYYYO..........OYYY.........','....GWWYYYYYO.....MOOYYYYYO.........','...GWWWWYYYYM.....OYYYYYYYO.........','..................GW.WW.GW..........'],['.....Y..............................','.....YY.............................','......OY.......BBB..................','......OYY....SSBB...................','......YYO..SSSSS....................','......OYYO.........WWW...BBBBBB.....','.......OOYY.BWWB..WWWWWWWGBBB.......','.....SG.OYOBWWWWGGWWWWWWWWGBB.......','....GWWB.OOBBWWWWWSB..GWWBD.........','....WGGGBBBBBWWWWWGB................','....WWGBBBBWKKKWWWSBB...............','...KKWWWWWKKRrKWWWSBB...............','...rRWWWWWKWKRKWWGGBB...............','...KKWWWWWWKrRKWWWGWBB..............','..GWWWWWWWWWKrRWWWWGBBB.............','..WKKKKWWWWWBBWWWWWBBWWG............','..WWKKWWWWBWWWWWWWWWWBWWB...........','..WWWWWWWGBBWWBWWWWWBBWWBB..........','...SSSGGWWBBBBGBWWWWWBBWWBB.........','....YYYGGYOOOOYYOWWWWWWWBWWB........','....OYYYYYYYYYYOMWWWWWWWWWWBB..YYYYY','.....GBMOYYYYYYOMWWWWWWBBBBWWBYYYYO.','.....WWMOYYYYYYOMWWBBBBWWWWWBBYYYO..','....GWWMOOYYYYYOMWWWWWWWWWWBWWYYOO..','....BBWMOOBBBOOOMWWWWWWWWWWBWWYOOM..','...GWWWMtTPTPTtOMWBBBBWWWWBBWWOOM...','..GWWWWOtTPTPTtOMWWWWWWBBBBWWB.OM...','.GWWBWWYtTPTPTtWWWWWBBBBWWWWBB.M....','.WWWWOYtTTTTTTTWWWWWWWWWWWWWWB......','.WWGWOYtTTPTPTtWWWWWWBBBBWWWWW......','.GSCWOYtPTPTPTtWWWWWWWWWWBWWWB......','.cCcCYYtTtTtPTtWWWWWWWWWSOYWWW......','.c.c.YYOOBBBBOMWWWWWWGWSOYYWWc......','.....OYYOOOOYYMccCccCccMOYYCcc......','......OYYYYYYOM.c.cc.c.MOYYc........','........OYYYYO..........OYYY........','.......GWWYYYYYO...MOOYYYYYO........','......GWWWWYYYYM...OYYYYYYYO........','......GW.WW.GW......GW.WW.GW........','....................................']] },
+        { w: 44, h: 37, pal: { K:'#141722', W:'#f4f8ff', L:'#ced9ec', G:'#8d9db8', D:'#526282', B:'#3f68b8', M:'#5b84d4', N:'#263c75', Y:'#e0a846', O:'#a86e28', R:'#6e3e22' }, frames: [['............................................','..........B.................................','.........MB...........B.....................','.........LB.........MBB.....................','........BLB.......MBMBB........B............','........LLBLLGB..WWWWB.......BBN............','........LLGLBLBLWWGGW..BB...BBB.........MB..','........LBLBLLBLWGWW..BBB..MBB.........BBBB.','.......LLLLLLLWWWWWW.MBBB.WWW...BBB...MBB...','......WBLLLBBLLWWWWG.BBBBWWWW..BBBB....BB...','......WBLBBLBBBWWWWWWW.Y.WWW.WWWB.....BB....','.....WBBBBKKKKBWWWWW..BBWWW.WWW.......BBB...','.....WBLLBKWYKBWWWWWBBOLWBWWBBBBB.....BBB...','.....BBLLBKKYWBWWWWWWBBBBWBWWBBB........BB..','....BMLLLLOYYBBWWWWWWBBBBBBWW............BW.','...BLLLLWWWWWWWWWWWWBBBBBBBBWWWBWWW......BW.','..KKDLLLWWWWWWWWWWWWBBBBLBBBWBWBWWBB.....BW.','..KKKDLWWWWWKKWWWWWWWLWBWWBBWBWWWWBBB..BBB..','.WWWWWWWWWWKKWWWWWWWWWWBWWBWWBBWWWBWWBBBB...','.WWWWWWWWKKWWWWWWWWWWWWWWWBWWBWWWWWWWBB.....','..WWWWWKKWWWLWWWWWWBBWWWWWWBWWWWBWWWWWB.....','...WWKKWWLLLLLLWWBBWWWWWWLLLWWWWBWWWWWW.....','....WWWWLLGGLLLLWWLLWWWWWKWWWWWWBBBWWWW.....','...........GGLLWLLLWWWWWWKWWWWWWBBBWWWB.....','............GLLWWLLWWWBBWKLLLLLBBWWWBB......','.............LLWWLLLBBBLWKLGGGGLLWWWWL......','.............LLLLGG.WWWWLK...GGLLLWWWL......','.............LLLG...WWWWLL...GGG..LBBBL.....','.............BBL....BWWLLB...GGG....LLLL....','............LLLL....BBWLL....GGG.....LLLL...','...........WLLG.....BWWWL....GGG.....WWWL...','..........WWWLG.....WWWWL..GGGGG....WWWWL...','........LWWWWWG....LWWWWL.GGRGG....LWWWWL...','.......YWWLWWL....WWWWWWL........LWWWWWWL...','.......ORRRWWG...LWLWWWWL........YKOKRWL....','.................OKORKOLG...................','............................................'],['............................................','..........B.................................','.........MB...........B.....................','.........LB.........MBB.....................','........BLB.......MBMBB........B............','........LLBLLGB..WWWWB.......BBN............','........LLGLBLBLWWGGW..BB...BBB.........MB..','........LBLBLLBLWGWW..BBB..MBB.........BBBB.','.......LLLLLLLWWWWWW.MBBB.WWW...BBB...MBB...','......WBLLLBBLLWWWWG.BBBBWWWW..BBBB....BB...','......WBLBBLBBBWWWWWWW.Y.WWW.WWWB.....BB....','.....WBBBBKKKKBWWWWW..BBWWW.WWW.......BBB...','.....WBLLBKWYKBWWWWWBBOLWBWWBBBBB.....BBB...','.....BBLLBKKYWBWWWWWWBBBBWBWWBBB........BB..','....BMLLLLOYYBBWWWWWWBBBBBBWW............BW.','...BLLLLWWWWWWWWWWWWBBBBBBBBWWWBWWW......BW.','..KKDLLLWWWWWWWWWWWWBBBBLBBBWBWBWWBB.....BW.','..KKKDLWWWWWKKWWWWWWWLWBWWBBWBWWWWBBB..BBB..','.WWWWWWWWWWKKWWWWWWWWWWBWWBWWBBWWWBWWBBBB...','.WWWWWWWWKKWWWWWWWWWWWWWWWBWWBWWWWWWWBB.....','..WWWWWKKWWWLWWWWWWBBWWWWWWBWWWWBWWWWWB.....','...WWKKWWLLLLLLWWBBWWWWWWLLLWWWWBWWWWWW.....','....WWWWLLGGLLLLWWLLWWWWWKWWWWWWBBBWWWW.....','...........GGLLWLLLWWWWWWKWWWWWWBBBWWWB.....','............GLLWWLLWWWBBWKLLLLLBBWWWBB......','.............LLWWLLLBBBLWKLGGGGLLWWWWL......','.............LLLLGG.WWWWLK...GGLLLWWWL......','..............LLLG..WWWWLL..GGG..LBBBL......','..............BBL...BWWLLB..GGG...LLLL......','.............LLLL...BBWLL..GGG....LLLL......','............WLLG...BWWWL...GGG....WWWL......','...........WWWLG..WWWWL...GGGGG..WWWWL......','.........LWWWWWG..LWWWWL..GGRGG.LWWWWL......','........YWWLWWL..WWWWWWL.......LWWWWWWL.....','........ORRRWWG..LWLWWWWL......YKOKRWL......','.................OKORKOLG...................','............................................']] },
+        { w: 38, h: 44, pal: { K:'#0d0f16', W:'#ffffff', L:'#ebf2fc', S:'#c7d7ed', G:'#8fa7cf', A:'#8daae0', B:'#4a6db8', D:'#2c488c', P:'#d9a46c', R:'#a16638', M:'#6e3f21', N:'#422312', J:'#567eb5', U:'#3b5e91', V:'#27416b', I:'#192a47', Y:'#fae078', O:'#d68f24', T:'#f0e4cc', C:'#c9ae82' }, frames: [['.............KBAK........KBDK.........','............KABBBK......KBBBK.........','...........KASLKK...K..KWWBBBK........','...........KABBBK..KAKKWWABYK.........','...........KABSLKKALSKKWLBOYK.........','...........KABSLKKSLSSKWBBKOYK........','...........KSBLLLLLLLLKWBLSKK.........','..........KWLAGLSWWWWWWWLSAK..........','.........KWWLALALWWWLWWWLGGK..........','.........KWLABALBBDSWWWWLSGK....KBBK..','........KWWABASDBDKDWWWWWWSSK..KWWBK..','........KWLABSBKWWKBWWWWWWLK..KWWWBK..','.......KWWBASLBKOWKBWWWWWWK..KWWLSK...','.......KKBBASLBKOOBBWWWWWSLK.KLLLSBBK.','......KWKKKLLSGAGWWWWWWWSKKKLLLSBBBK..','......KWKKGWWWWWWBWWWWWWLSMMKLLSSGK...','......KWLSWWWWWWLSWWWWWWMPPMRKLLSK....','.......KWWWWWWKKKWWWWWWMPPPNRKLSGK....','.......KWWWWWKKKKWWWWWWMRRRNRKLLSK....','........KBBBBKKWWLLWWMNMMMMNRKLLSK....','.........KWWWWKLBDBWMNNNMMNNKKKK......','............KSABBDLMNMKNNNNNKBBK......','.KWWKWK...KSABDSBDWMNKKSSWK.KBBBK.....','KWABWLSK..KABDSWWWMNMKSLWWK.KBBWWBBK..','KWWWWWSK.KKABLAWWMPNKKSLWWWK.KBWWWWMBK','KWWBBWLSKMRKABWMNMKLSABWWWRK.KBWWLWMNK','KSSWWGLSKMRKLWMPNKKSLABWWWRK.KBWWLSMNK','.KGLSGLSKNRKLMNMKSLWWWWWWMRK.KBWWLSMNK','..KWWKKKKNNRKNNMNNMMMMMNK..KBWWSRMRBK.','.....KKKK.KNNMPNNMPNMNNK...KKSSRMRBBK.','...........KVUJJJJUUUVK.....KKRRKKKK..','..........KVUJJJJUUUVVK....KGGGGK.....','..........KVUJUUVUUUVVK..KGGSSWKWWK...','.........KVVUUUKVUJJVVK..KGGSLWWWWK...','........KWTCUUVKKVUUUVK..KGSLWWWSK....','........KCCCVVK..KVVTCCVK.KGGSSSLK....','.........KCCVVK...KVCCCVK..KGGGGK.....','..........KVVIK....KVVUUK...KKKK......','.........KSVVIK.....KVVUUK............','........KSSWWWK.....KVVUWWLK..........','......KWWLSWWLK.....KSLWWWWLK.........','.....KWWBWWLSLK....KSLWKWKWWLK........','....KRRPRRWLKK.....KSWWKWKWWLK........','....KKKKKKKKK......KRRKRRKRRKK........'],['......................................','.............KBAK........KBDK.........','............KABBBK......KBBBK.........','...........KASLKK...K..KWWBBBK........','...........KABBBK..KAKKWWABYK.........','...........KABSLKKALSKKWLBOYK.........','...........KABSLKKSLSSKWBBKOYK........','...........KSBLLLLLLLLKWBLSKK.........','..........KWLAGLSWWWWWWWLSAK..........','.........KWWLALALWWWLWWWLGGK..........','.........KWLABALBBDSWWWWLSGK....KBBK..','........KWWABASDBDKDWWWWWWSSK..KWWBK..','........KWLABSBKWWKBWWWWWWLK..KWWWBK..','.......KWWBASLBKOWKBWWWWWWK..KWWLSK...','.......KKBBASLBKOOBBWWWWWSLK.KLLLSBBK.','......KWKKKLLSGAGWWWWWWWSKKKLLLSBBBK..','......KWKKGWWWWWWBWWWWWWLSMMKLLSSGK...','......KWLSWWWWWWLSWWWWWWMPPMRKLLSK....','.......KWWWWWWKKKWWWWWWMPPPNRKLSGK....','.......KWWWWWKKKKWWWWWWMRRRNRKLLSK....','........KBBBBKKWWLLWWMNMMMMNRKLLSK....','.........KWWWWKLBDBWMNNNMMNNKKKK......','............KSABBDLMNMKNNNNNKBBK......','.KWWKWK...KSABDSBDWMNKKSSWK.KBBBK.....','KWABWLSK..KABDSWWWMNMKSLWWK.KBBWWBBK..','KWWWWWSK.KKABLAWWMPNKKSLWWWK.KBWWWWMBK','KWWBBWLSKMRKABWMNMKLSABWWWRK.KBWWLWMNK','KSSWWGLSKMRKLWMPNKKSLABWWWRK.KBWWLSMNK','.KGLSGLSKNRKLMNMKSLWWWWWWMRK.KBWWLSMNK','..KWWKKKKNNRKNNMNNMMMMMNK..KBWWSRMRBK.','.....KKKK.KNNMPNNMPNMNNK...KKSSRMRBBK.','...........KVUJJJJUUUVK.....KKRRKKKK..','..........KVUJJJJUUUVVK....KGGGGK.....','..........KVUJUUVUUUVVK..KGGSSWKWWK...','.........KVVUUUKVUJJVVK..KGGSLWWWWK...','........KWTCUUVKKVUUUVK..KGSLWWWSK....','........KCCCVVK..KVVTCCVK.KGGSSSLK....','..........KCCVVK.KVCCCVK...KGGGGK.....','...........KVVIK..KVVUUK....KKKK......','..........KSVVIK...KVVUUK.............','.........KSSWWWK...KVVUWWLK...........','.......KWWLSWWLK...KSLWWWWLK..........','......KWWBWWLSLK..KSLWKWKWWLK.........','.....KRRPRRWLKK...KSWWKWKWWLK.........']] },
+        { w: 44, h: 39, pal: { K:'#0c0f18', D:'#222c4a', B:'#384e82', M:'#5672b0', L:'#7f9cd6', S:'#b5c9eb', W:'#edf4ff', C:'#1cb8d9', E:'#5ceeff', F:'#b8ffff', G:'#a67a28', Y:'#d9aa38', H:'#ffe066', P:'#fff3a8', R:'#992e26', O:'#d94b34', T:'#ff7a52' }, frames: [['............................................','.............E..............................','.............EF.......................CEEECC','............LEFE..................LSWEEEECC.','............MLFWC................BLSWEFEEC..','..........M.BMLWEC..............BLWFFEEEC...','.........ML.BMMLWEC.F..........DLWFFEEEC....','........MLBDMLLSWECFE.........KSWEFFEEC.....','........BMLSMMLSKCEFC........SWEEFFEEC......','.......BMLSSLMMBSKWE........SWEEFEECC.......','......SLLSMMBDMLK.FE.......SWEC.CEEC........','.....WSLMSWMMBMLBKEFC.....SWEC..............','.....WSMMLSSLMLLMBKFE....WSC.............HY.','.....LMBMLWSKKKMLMBD.K..K...............HHY.','....BMLSLMKKYHKKLSMBKKYYYYHHYG.........HHY..','...BMLSSLMKYYKMLSBDDKKWKWKKHYG........HHY...','..OTRSWSLMLLSBDBMLBDKKKKKKKKYG..BM...YHYG...','.MROSLSWSMMBBMLSMBDKYYHHHHYGG.BBMLB.GGYG....','.MLSLWSLMBSKSWLSMBDGYHHPPYGGKBMMLBMBLMB.....','.BMLSKBKKKSSLSMBDKGGYHHPPYGKBWSLBMBWWLMB....','..KWSLSWSLMBBMLDKGYYHHPPHYGKBWSLBMBMLMMB....','...KSLLSLMBDMLLKGGYHHPPPHYGKBWSLBMDOTLMB....','....KLLLLB.BMLKGYYHHPPPPHYGKBWSLBMDOTLMB....','...........BMLGYYHHPPHHHYGGKBWSLBMDORLMB....','...........BMGGYHHHHHYYGGGKBBMLBBMDORLMB....','...........BMDKGGYYYYGGGKK.BMLLBMDBMLLMBK...','..........BMLMDKKKKKKKKK..BBMLLBMD.BMLLMBK..','.........BMLLMB...........BMLSLBMD..BMLLMBK.','........BMLSLMB..........BMLSWLBMD...BMLLMB.','.......BMLSWLMB.........BMLWWLLBMD...BMLSLMB','......BMLWWLLMB........BMLSLMLLBMD...BMLWWLB','.....BMLSLMLLMB.......BMLWWLLLLBMD..BMLSLMLB','....BMLWWLLLLB.......BMLSLMLLLLBMK.BMLWWLLMB','....BWSWWSLLB.......BMLWWLLLLLBK..BWSWWSLLB.','...KHYGYGWSLB......BWSWWWSLLLB....KHYGYGWSLB','...KKKKKKKKK......BWSWWWWWLLB.....KKKKKKKKK.','..................KHYKHYGYGLB...............','..................KKKKKKKKKK................','............................................'],['............................................','.............E..............................','.............EF.......................CEEECC','............LEFE..................LSWEEEECC.','............MLFWC................BLSWEFEEC..','..........M.BMLWEC..............BLWFFEEEC...','.........ML.BMMLWEC.F..........DLWFFEEEC....','........MLBDMLLSWECFE.........KSWEFFEEC.....','........BMLSMMLSKCEFC........SWEEFFEEC......','.......BMLSSLMMBSKWE........SWEEFEECC.......','......SLLSMMBDMLK.FE.......SWEC.CEEC........','.....WSLMSWMMBMLBKEFC.....SWEC..............','.....WSMMLSSLMLLMBKFE....WSC.............HY.','.....LMBMLWSKKKMLMBD.K..K...............HHY.','....BMLSLMKKYHKKLSMBKKYYYYHHYG.........HHY..','...BMLSSLMKYYKMLSBDDKKWKWKKHYG........HHY...','..OTRSWSLMLLSBDBMLBDKKKKKKKKYG..BM...YHYG...','.MROSLSWSMMBBMLSMBDKYYHHHHYGG.BBMLB.GGYG....','.MLSLWSLMBSKSWLSMBDGYHHPPYGGKBMMLBMBLMB.....','.BMLSKBKKKSSLSMBDKGGYHHPPYGKBWSLBMBWWLMB....','..KWSLSWSLMBBMLDKGYYHHPPHYGKBWSLBMBMLMMB....','...KSLLSLMBDMLLKGGYHHPPPHYGKBWSLBMDOTLMB....','....KLLLLB.BMLKGYYHHPPPPHYGKBWSLBMDOTLMB....','...........BMLGYYHHPPHHHYGGKBWSLBMDORLMB....','...........BMGGYHHHHHYYGGGKBBMLBBMDORLMB....','...........BMDKGGYYYYGGGKK.BMLLBMDBMLLMBK...','...........BMLMDKKKKKKKKK..BMLLBMD.BMLLMBK..','..........BMLLMB..........BMLSLBMD..BMLLMBK.','.........BMLSLMB.........BMLSWLBMD...BMLLMB.','........BMLSWLMB........BMLWWLLBMD...BMLSLMB','.......BMLWWLLMB.......BMLSLMLLBMD..BMLWWLB.','......BMLSLMLLMB......BMLWWLLLLBMD.BMLSLMLB.','.....BMLWWLLLLB......BMLSLMLLLLBMKBMLWWLLMB.','.....BWSWWSLLB......BMLWWLLLLLBK..BWSWWSLLB.','....KHYGYGWSLB.....BWSWWWSLLLB...KHYGYGWSLB.','....KKKKKKKKK.....BWSWWWWWLLB....KKKKKKKKK..','..................KHYKHYGYGLB...............','..................KKKKKKKKKK................','............................................']] },
+        { w: 24, h: 24, pal: { k:'#0f172a', d:'#1e293b', g:'#475569', s:'#94a3b8', w:'#f8fafc', b:'#2563eb', c:'#38bdf8', o:'#f97316', y:'#facc15', r:'#7f1d1d', m:'#dc2626' }, frames: [['.....kk...k.....kk......','.....ksk.kyk...kyk......','......kskykkk.kyk.......','......kddddddkyk........','.......gdddddykk........','.......kgdddddgk........','.......kdddcwddgkk......','......kgkkkckddkrrm.....','.....kskggggkddkrmyk....','....kbsskggdwkkyrmyyk...','....ksbbkddgkkyykryyk...','....kbbuggkkwkyyykrrm...','...kkuukdssssdgkkkkkk...','..ksbbkkswyssskrmkookkk.','..kssbkrkkkkkkrmkwdook..','.kskbkrkykkkkykrkoooook.','.ksbbkmkkddddkkrkookowwk','krskbkrkgkddkgkrrkoooook','krbkkrrkgkdkkwkmrrkgkok.','.kk.mrrkkkkkkdgkrrkwgk..','....mrrkdgkmrkdgkrrkwwk.','...krrrkdgkrrkdgkrrkkgwk','....kkkkdgk...dgkkkk.kwk','....kyyykgkkkkywywk...kk'],['........................','.....kk...k.....kk......','.....ksk.kyk...kyk......','......kskykkk.kyk.......','......kddddddkyk........','.......gdddddykk........','.......kgdddddgk........','.......kdddcwddgkk......','......kgkkkckddkrrm.....','.....kskggggkddkrmyk....','....kbsskggdwkkyrmyyk...','....ksbbkddgkkyykryyk...','....kbbuggkkwkyyykrrm...','...kkuukdssssdgkkkkkk...','..ksbbkkswyssskrmkookkk.','..kssbkrkkkkkkrmkwdook..','.kskbkrkykkkkykrkoooook.','.ksbbkmkkddddkkrkookowwk','krskbkrkgkddkgkrrkoooook','krbkkrrkgkdkkwkmrrkgkok.','.kk.mrrkkkkkkdgkrrkwgk..','...krrrkdgkmrkdgkrrkwwk.','...kkkk.dgkrrkdgkkkkkgwk','.....kyyykg..kkywywk.kwk']] }
       ];
 
       const gabumonSpriteCache = GABUMON_SPRITES.map(function (sp) {
@@ -2787,13 +2837,34 @@
         targetCtx.restore();
       }
 
-      function drawEntityByTheme(themeId, targetCtx, x, y, angle, tier, phase, scale, isCloseup, vx) {
+      function drawEntityByTheme(themeId, targetCtx, x, y, angle, tier, phase, scale, isCloseup, vx, opts) {
         const theme = THEMES[themeId] || THEMES.ladybug;
         const info = theme.tiers[Math.min(tier, theme.tiers.length - 1)];
         const r = isCloseup ? 36 : info.r;
         targetCtx.save();
         targetCtx.translate(x, y);
         targetCtx.scale(scale || 1, scale || 1);
+
+        if (opts && opts.isBomb) {
+          const pulse = 1 + Math.sin(phase * 6) * 0.07;
+          targetCtx.scale(pulse, pulse);
+          targetCtx.fillStyle = 'rgba(239,68,68,0.28)';
+          targetCtx.beginPath(); targetCtx.arc(0, 0, 22, 0, Math.PI * 2); targetCtx.fill();
+          targetCtx.font = '32px sans-serif';
+          targetCtx.textAlign = 'center';
+          targetCtx.textBaseline = 'middle';
+          targetCtx.fillText('💣', 0, 2);
+          targetCtx.restore();
+          return;
+        }
+
+        // Golden rare species: glowing golden silhouette edge (no outer ring circle)
+        if (opts && opts.isGolden) {
+          const gPulse = 0.5 + 0.5 * Math.sin(phase * 7.5);
+          targetCtx.shadowColor = '#facc15';
+          targetCtx.shadowBlur = 12 + gPulse * 14;
+          targetCtx.filter = 'drop-shadow(0 0 ' + Math.round(4 + gPulse * 6) + 'px #fde047) brightness(1.12)';
+        }
 
         if (themeId === 'ladybug') {
           if (!isCloseup) targetCtx.rotate(angle + Math.PI * 0.5);
@@ -2816,8 +2887,32 @@
       }
 
       // ============================================================
-      // 10. Power-Ups, Golden Snitch & FX
+      // 11. Power-Ups, Golden Snitch, Shatter FX & Particles
       // ============================================================
+      function triggerFeverShatterFX() {
+        const colors = ['#1e293b', '#334155', '#475569', '#64748b', '#0f172a'];
+        const count = 42;
+        for (let i = 0; i < count; i++) {
+          const edge = i % 4;
+          let x, y, vx, vy;
+          if (edge === 0) { x = Math.random() * width; y = 0; vx = (Math.random() - 0.5) * 3.2; vy = 2.2 + Math.random() * 5; }
+          else if (edge === 1) { x = width; y = Math.random() * height; vx = -(2.2 + Math.random() * 5); vy = (Math.random() - 0.5) * 3.2; }
+          else if (edge === 2) { x = Math.random() * width; y = height; vx = (Math.random() - 0.5) * 3.2; vy = -(2.2 + Math.random() * 5); }
+          else { x = 0; y = Math.random() * height; vx = 2.2 + Math.random() * 5; vy = (Math.random() - 0.5) * 3.2; }
+          shatterShards.push({
+            x: x, y: y, vx: vx, vy: vy,
+            size: 11 + Math.random() * 15,
+            rot: Math.random() * Math.PI * 2,
+            vrot: (Math.random() - 0.5) * 10,
+            color: colors[Math.floor(Math.random() * colors.length)],
+            life: 0.85 + Math.random() * 0.35,
+            maxLife: 1.2
+          });
+        }
+        floatingTexts.push({ x: width * 0.5, y: height * 0.32, text: 'FEVER 碎裂中斷！', color: '#94a3b8', life: 1.3, maxLife: 1.3, size: 30 });
+        audio.playGlassShatter();
+      }
+
       function drawPowerUp() {
         if (!activePowerUp) return;
         const pu = activePowerUp;
@@ -2825,21 +2920,17 @@
         ctx.save();
         ctx.translate(pu.x, pu.y);
         ctx.scale(s, s);
-
         const icons = { stopwatch: '⏱', upgrade: '⬆️', gauntlet: '🧤', snitch: '✨', ditto: '🟣' };
         ctx.fillStyle = 'rgba(253, 224, 71, 0.28)';
         ctx.beginPath(); ctx.arc(0, 0, pu.r + 10, 0, Math.PI * 2); ctx.fill();
-
         ctx.fillStyle = '#0f172a';
         ctx.strokeStyle = '#fde047';
         ctx.lineWidth = 3.5;
         ctx.beginPath(); ctx.arc(0, 0, pu.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-
         ctx.font = '24px sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(icons[pu.type] || '✨', 0, 1);
-
         const pct = Math.max(0, pu.ttl / pu.maxTtl);
         ctx.strokeStyle = '#38bdf8';
         ctx.lineWidth = 4;
@@ -2871,7 +2962,7 @@
         ctx.restore();
       }
 
-      function spawnBurst(x, y, color, count, withShockwave) {
+      function spawnBurst(x, y, color, count, withShockwave, glyph) {
         const total = count || 24;
         for (let i = 0; i < total; i++) {
           const ang = (Math.PI * 2 * i) / total + Math.random() * 0.4;
@@ -2881,6 +2972,7 @@
             vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
             size: 2.5 + Math.random() * 4.2,
             color: color || '#fde047',
+            glyph: glyph || null,
             life: 0.55 + Math.random() * 0.45,
             maxLife: 1.0
           });
@@ -2888,6 +2980,40 @@
         if (withShockwave) {
           shockwaves.push({ x: x, y: y, r: 10, maxR: 110, color: color || '#fde047', life: 0.55, maxLife: 0.55 });
         }
+      }
+
+      function spawnSkinTrailParticle(x, y) {
+        const skin = getActiveSkin();
+        const fx = skin.fx;
+        if (!fx || fx === 'none' || Math.random() > 0.45) return;
+        let glyph = null, color = skin.color;
+        if (fx === 'leaf') glyph = '🍃';
+        else if (fx === 'sakura') glyph = '🌸';
+        else if (fx === 'digigold') { glyph = '■'; color = '#facc15'; }
+        else if (fx === 'digiblue') { glyph = '■'; color = '#38bdf8'; }
+        else if (fx === 'star_blue') { glyph = '★'; color = '#60a5fa'; }
+        else if (fx === 'star_yellow') { glyph = '★'; color = '#fde047'; }
+        else if (fx === 'star_red') { glyph = '★'; color = '#f87171'; }
+        else if (fx === 'star_purple') { glyph = '★'; color = '#c084fc'; }
+        else if (fx === 'heart_pink') glyph = '💗';
+        else if (fx === 'music_note') { glyph = '♪'; color = '#a3e635'; }
+        else if (fx === 'ripple_blue') {
+          shockwaves.push({ x: x, y: y, r: 4, maxR: 26, color: '#7dd3fc', life: 0.35, maxLife: 0.35 });
+          return;
+        } else if (fx === 'electric_blue') {
+          glyph = '⚡'; color = '#38bdf8';
+        }
+        particles.push({
+          x: x + (Math.random() - 0.5) * 10,
+          y: y + (Math.random() - 0.5) * 10,
+          vx: (Math.random() - 0.5) * 1.2,
+          vy: (Math.random() - 0.5) * 1.2,
+          size: 3.5,
+          color: color === 'rainbow' ? ('hsl(' + ((animTime * 180) % 360) + ',90%,65%)') : color,
+          glyph: glyph,
+          life: 0.45,
+          maxLife: 0.45
+        });
       }
 
       function showPowerToast(title, desc) {
@@ -2928,34 +3054,36 @@
           showPowerToast('⏱ 陀錶發動！', '時間 +15 秒，所有角色凍結移動 10 秒！');
         } else if (pu.type === 'upgrade') {
           for (let i = 0; i < entities.length; i++) {
-            if (entities[i].tier < maxTier) { entities[i].tier += 1; entities[i].scaleAnim = 0.55; }
+            if (!entities[i].isBomb && entities[i].tier < maxTier) { entities[i].tier += 1; entities[i].scaleAnim = 0.55; }
           }
           showPowerToast('⬆️ 升級箭嘴發動！', '所有未滿級角色即時提升一級！');
         } else if (pu.type === 'gauntlet') {
-          entities.sort(function (a, b) { return a.tier - b.tier; });
-          const removeCount = Math.min(30, entities.length);
+          const normals = entities.filter(function (e) { return !e.isBomb; });
+          const bombs = entities.filter(function (e) { return e.isBomb; });
+          normals.sort(function (a, b) { return a.tier - b.tier; });
+          const removeCount = Math.min(30, normals.length);
           for (let i = 0; i < removeCount; i++) {
-            const removed = entities.shift();
+            const removed = normals.shift();
             if (removed) spawnBurst(removed.x, removed.y, '#fbbf24', 10, false);
           }
-          targetEntityCount = Math.max(20, entities.length);
+          entities = normals.concat(bombs);
+          targetEntityCount = Math.max(20, normals.length);
           showPowerToast('🧤 寶石手套發動！', '已消除級數最低的 ' + removeCount + ' 隻角色！');
         } else if (pu.type === 'snitch') {
           const ang = Math.random() * Math.PI * 2;
           goldenSnitch = { x: width * 0.5, y: height * 0.45, vx: Math.cos(ang) * 3.0, vy: Math.sin(ang) * 3.0, r: 18, wingPhase: 0, ttl: 18 };
-          showPowerToast('✨ 金探子出現！', playMode === 'time' ? '單獨圈出飛舞的金探子可補充 +20 秒！' : '單獨圈出飛舞的金探子可獲 +600 分！');
+          showPowerToast('✨ 金探子出現！', playMode === 'time' ? '單獨圈出飛舞的金探子可補充 +12 秒！' : '單獨圈出飛舞的金探子可獲 +600 分！');
         } else if (pu.type === 'ditto') {
-          const indices = entities.map(function (_, i) { return i; });
-          for (let i = indices.length - 1; i > 0; i--) {
+          const normals = entities.filter(function (e) { return !e.isBomb; });
+          for (let i = normals.length - 1; i > 0; i--) {
             const j = Math.floor(Math.random() * (i + 1));
-            const tmp = indices[i]; indices[i] = indices[j]; indices[j] = tmp;
+            const tmp = normals[i]; normals[i] = normals[j]; normals[j] = tmp;
           }
-          const changeCount = Math.min(20, entities.length);
+          const changeCount = Math.min(20, normals.length);
           const tier4 = Math.min(3, maxTier);
           for (let i = 0; i < changeCount; i++) {
-            const ent = entities[indices[i]];
-            ent.tier = tier4; ent.scaleAnim = 0.45;
-            spawnBurst(ent.x, ent.y, '#e879f9', 8, false);
+            normals[i].tier = tier4; normals[i].scaleAnim = 0.45;
+            spawnBurst(normals[i].x, normals[i].y, '#e879f9', 8, false);
           }
           showPowerToast('🟣 百變怪發動！', '隨機 20 隻角色已變身為等級四！');
         }
@@ -2970,11 +3098,19 @@
             freezeHudBadge.classList.add('hidden');
           }
         }
+        if (feverRemaining > 0) {
+          feverRemaining = Math.max(0, feverRemaining - dt);
+          feverHudBadge.textContent = '🌈 FEVER ' + feverRemaining.toFixed(1) + 's';
+          if (feverRemaining <= 0) {
+            feverVignette.classList.add('hidden');
+            feverHudBadge.classList.add('hidden');
+          }
+        }
         if (playMode !== 'time' && !powerUpSpawnedAt60 && timeLeft <= 60 && gameState === 'PLAYING') {
           powerUpSpawnedAt60 = true;
           const type = POWERUP_TYPES[Math.floor(Math.random() * POWERUP_TYPES.length)];
           const px = 64 + Math.random() * Math.max(40, width - 128);
-          const py = 120 + Math.random() * Math.max(40, height - 200);
+          const py = 130 + Math.random() * Math.max(40, height - 210);
           activePowerUp = { type: type, x: px, y: py, r: 26, ttl: 10, maxTtl: 10, pulse: 0 };
           spawnBurst(px, py, '#fde047', 26, true);
         }
@@ -2985,7 +3121,7 @@
           unlockDexEntry(currentThemeId, 0);
           const type = TIME_MODE_POWERUP_TYPES[Math.floor(Math.random() * TIME_MODE_POWERUP_TYPES.length)];
           const px = 64 + Math.random() * Math.max(40, width - 128);
-          const py = 120 + Math.random() * Math.max(40, height - 200);
+          const py = 130 + Math.random() * Math.max(40, height - 210);
           activePowerUp = { type: type, x: px, y: py, r: 26, ttl: 10, maxTtl: 10, pulse: 0 };
           spawnBurst(px, py, '#38bdf8', 32, true);
           showPowerToast('🔄 換成 ' + getCurrentTheme().name + '！', '場上已隨機出現限定道具，快點擊發動！');
@@ -3013,7 +3149,7 @@
           const bottomPad = 52;
           if (goldenSnitch.x < pad) { goldenSnitch.x = pad; goldenSnitch.vx = Math.abs(goldenSnitch.vx); }
           if (goldenSnitch.x > width - pad) { goldenSnitch.x = width - pad; goldenSnitch.vx = -Math.abs(goldenSnitch.vx); }
-          if (goldenSnitch.y < 90) { goldenSnitch.y = 90; goldenSnitch.vy = Math.abs(goldenSnitch.vy); }
+          if (goldenSnitch.y < 104) { goldenSnitch.y = 104; goldenSnitch.vy = Math.abs(goldenSnitch.vy); }
           if (goldenSnitch.y > height - bottomPad) { goldenSnitch.y = height - bottomPad; goldenSnitch.vy = -Math.abs(goldenSnitch.vy); }
           if (goldenSnitch.ttl <= 0) {
             spawnBurst(goldenSnitch.x, goldenSnitch.y, '#fde047', 20, false);
@@ -3031,28 +3167,73 @@
           ctx.save(); ctx.globalAlpha = 1 - p; ctx.strokeStyle = sw.color; ctx.lineWidth = 4 * (1 - p) + 1;
           ctx.beginPath(); ctx.arc(sw.x, sw.y, sw.r + p * sw.maxR, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
         }
+        for (let i = shatterShards.length - 1; i >= 0; i--) {
+          const sh = shatterShards[i];
+          sh.life -= dt;
+          if (sh.life <= 0) { shatterShards.splice(i, 1); continue; }
+          sh.x += sh.vx * dt * 60;
+          sh.y += sh.vy * dt * 60;
+          sh.vy += dt * 4.5;
+          sh.rot += sh.vrot * dt;
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, sh.life / sh.maxLife) * 0.9;
+          ctx.translate(sh.x, sh.y);
+          ctx.rotate(sh.rot);
+          ctx.fillStyle = sh.color;
+          ctx.strokeStyle = 'rgba(15, 23, 42, 0.85)';
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.moveTo(0, -sh.size * 0.7);
+          ctx.lineTo(sh.size * 0.55, sh.size * 0.2);
+          ctx.lineTo(-sh.size * 0.45, sh.size * 0.6);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+        }
         for (let i = particles.length - 1; i >= 0; i--) {
           const pt = particles[i];
           pt.life -= dt;
           if (pt.life <= 0) { particles.splice(i, 1); continue; }
           pt.x += pt.vx * dt * 60; pt.y += pt.vy * dt * 60;
-          ctx.save(); ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife); ctx.fillStyle = pt.color;
-          ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+          ctx.save(); ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+          if (pt.glyph) {
+            ctx.font = 'bold 14px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillStyle = pt.color || '#fde047';
+            ctx.fillText(pt.glyph, pt.x, pt.y);
+          } else {
+            ctx.fillStyle = pt.color;
+            ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.restore();
         }
         for (let i = floatingTexts.length - 1; i >= 0; i--) {
           const ft = floatingTexts[i];
           ft.life -= dt;
           if (ft.life <= 0) { floatingTexts.splice(i, 1); continue; }
-          ft.y -= dt * 36;
-          ctx.save(); ctx.globalAlpha = Math.max(0, ft.life / ft.maxLife);
-          ctx.font = '900 18px Inter, Noto Sans TC, sans-serif'; ctx.textAlign = 'center';
-          ctx.fillStyle = '#0f172a'; ctx.fillText(ft.text, ft.x + 1.5, ft.y + 1.5);
-          ctx.fillStyle = ft.color || '#fef08a'; ctx.fillText(ft.text, ft.x, ft.y); ctx.restore();
+          ft.y -= dt * (ft.vy || 38);
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, ft.life / ft.maxLife);
+          const sz = ft.size || 28;
+          ctx.font = '900 ' + sz + 'px Inter, Noto Sans TC, sans-serif';
+          ctx.textAlign = 'center';
+          if (ft.glowColor) {
+            ctx.shadowColor = ft.glowColor;
+            ctx.shadowBlur = 14 + Math.sin(animTime * 14) * 6;
+          }
+          ctx.strokeStyle = '#0f172a';
+          ctx.lineWidth = 5;
+          ctx.strokeText(ft.text, ft.x, ft.y);
+          ctx.fillStyle = ft.color || '#fef08a';
+          ctx.fillText(ft.text, ft.x, ft.y);
+          ctx.restore();
         }
       }
 
       // ============================================================
-      // 11. Golden Lasso & Ray-Casting Detection
+      // 12. Lasso, Combo/Fever Refresh & Shatter Break
       // ============================================================
       function pointInPolygon(px, py, poly) {
         let inside = false;
@@ -3065,14 +3246,43 @@
         return inside;
       }
 
+      function breakCombo() {
+        comboCount = 0;
+        if (comboHudBadge) comboHudBadge.classList.add('hidden');
+        if (feverRemaining > 0) {
+          feverRemaining = 0;
+          feverVignette.classList.add('hidden');
+          feverHudBadge.classList.add('hidden');
+          triggerFeverShatterFX();
+        }
+      }
+
       function evaluateLasso(points) {
         if (points.length < 8) return;
         const captured = [];
+        let bombHit = null;
         for (let i = 0; i < entities.length; i++) {
-          if (pointInPolygon(entities[i].x, entities[i].y, points)) captured.push(entities[i]);
+          if (pointInPolygon(entities[i].x, entities[i].y, points)) {
+            if (entities[i].isBomb) bombHit = entities[i];
+            else captured.push(entities[i]);
+          }
         }
-        const snitchInside = Boolean(goldenSnitch && pointInPolygon(goldenSnitch.x, goldenSnitch.y, points));
 
+        // Bomb penalty: -5s & break combo (also shatters Fever if active)
+        if (bombHit) {
+          timeLeft = Math.max(0, timeLeft - 5);
+          breakCombo();
+          spawnBurst(bombHit.x, bombHit.y, '#ef4444', 36, true, '💥');
+          floatingTexts.push({ x: bombHit.x, y: bombHit.y, text: '炸彈！-5s', color: '#f87171', life: 1.4, maxLife: 1.4, size: 28 });
+          audio.playTone(150, 0.3, 0.1, 'sawtooth');
+          entities = entities.filter(function (e) { return e !== bombHit; });
+          ensureEntityCount();
+          failLasso = { pts: points.slice(), life: 0.32, maxLife: 0.32 };
+          updateHud();
+          return;
+        }
+
+        const snitchInside = Boolean(goldenSnitch && pointInPolygon(goldenSnitch.x, goldenSnitch.y, points));
         if (snitchInside && captured.length === 0) {
           const sx = goldenSnitch.x, sy = goldenSnitch.y;
           goldenSnitch = null;
@@ -3081,13 +3291,13 @@
             timeLeft += bonus;
             updateHud();
             spawnBurst(sx, sy, '#fde047', 60, true);
-            floatingTexts.push({ x: sx, y: sy, text: '+' + bonus + 's 金探子！', color: '#38bdf8', life: 1.5, maxLife: 1.5 });
+            floatingTexts.push({ x: sx, y: sy, text: '+' + bonus + 's 金探子！', color: '#38bdf8', life: 1.5, maxLife: 1.5, size: 30, glowColor: '#38bdf8' });
             showPowerToast('🏆 捕獲金探子！', '單獨圈出金探子，補充 +' + bonus + ' 秒！');
           } else {
             stageScore += 600; totalScore += 600;
             updateHud();
             spawnBurst(sx, sy, '#fde047', 60, true);
-            floatingTexts.push({ x: sx, y: sy, text: '+600 金探子！', color: '#fef08a', life: 1.5, maxLife: 1.5 });
+            floatingTexts.push({ x: sx, y: sy, text: '+600 金探子！', color: '#fef08a', life: 1.5, maxLife: 1.5, size: 32, glowColor: '#facc15' });
             showPowerToast('🏆 捕獲金探子！', '單獨圈出金探子，獲得 +600 分！');
           }
           audio.playTone(880, 0.16, 0.09, 'sine'); audio.playTone(1318.5, 0.3, 0.09, 'triangle');
@@ -3100,27 +3310,77 @@
           const theme = getCurrentTheme();
           const maxTier = theme.tiers.length - 1;
           const t = a.tier;
+          const hasGolden = Boolean(a.isGolden || b.isGolden);
           entities = entities.filter(function (e) { return e !== a && e !== b; });
+
+          // Combo & Fever (Triggers at 5 combos, refreshes to 8.0s on every subsequent combo)
+          comboCount += 1;
+          if (comboHudBadge) {
+            comboHudBadge.textContent = '🔥 x' + comboCount + ' 連擊';
+            comboHudBadge.classList.remove('hidden');
+            comboHudBadge.style.animation = 'none';
+            void comboHudBadge.offsetWidth;
+            comboHudBadge.style.animation = '';
+          }
+          if (comboCount >= 2) {
+            floatingTexts.push({
+              x: mx,
+              y: my - 36,
+              text: '🔥 x' + comboCount + ' 連擊！',
+              color: comboCount >= 5 ? '#f472b6' : '#fb923c',
+              glowColor: comboCount >= 5 ? '#ec4899' : '#f59e0b',
+              life: 1.2,
+              maxLife: 1.2,
+              size: Math.min(36, 26 + comboCount),
+              vy: 52
+            });
+          }
+          if (comboCount >= 5) {
+            const wasFever = feverRemaining > 0;
+            feverRemaining = 8.0;
+            feverVignette.classList.remove('hidden');
+            feverHudBadge.classList.remove('hidden');
+            feverHudBadge.textContent = '🌈 FEVER 8.0s';
+            if (!wasFever) {
+              showPowerToast('🌈 Fever Time 發動！', '8 秒內得分與補時 ×1.5 倍・繼續連擊會重設 8s！');
+            }
+          }
+          const feverMult = feverRemaining > 0 ? 1.5 : 1.0;
+          const goldenMult = hasGolden ? 3.0 : 1.0;
+
+          // Track achievement stats
+          stats.tierPairs[t] = (stats.tierPairs[t] || 0) + 1;
+          saveStats();
+
+          const skin = getActiveSkin();
+          if (skin.fx === 'pokeball') {
+            spawnBurst(mx, my, '#ef4444', 18, true, '🔴');
+          }
+
+          advanceQuest('merge');
+          advanceQuest('combo', comboCount);
+          if (hasGolden) advanceQuest('golden');
 
           if (playMode === 'time') {
             if (t === maxTier) {
-              const bonus = 12;
+              const bonus = Math.round(12 * feverMult);
               timeLeft += bonus;
               spawnBurst(mx, my, '#fde047', 55, true);
-              floatingTexts.push({ x: mx, y: my, text: '+' + bonus + 's 傳說爆發！', color: '#38bdf8', life: 1.6, maxLife: 1.6 });
+              floatingTexts.push({ x: mx, y: my, text: '+' + bonus + 's 傳說爆發！', color: '#38bdf8', life: 1.6, maxLife: 1.6, size: 30, glowColor: '#38bdf8' });
               showCloseupHalo(t, theme.tiers[t].name + ' 傳說消失！', '+' + bonus + 's', '#38bdf8');
               audio.playTone(1046.5, 0.35, 0.1, 'triangle');
             } else {
               const nextTier = t + 1;
               const info = theme.tiers[nextTier];
-              const bonus = TIME_MODE_BONUS_SEC[nextTier] || 2;
+              const bonus = Math.max(1, Math.round((TIME_MODE_BONUS_SEC[nextTier] || 2) * feverMult));
               timeLeft += bonus;
               unlockDexEntry(currentThemeId, nextTier);
+              advanceQuest('merge_tier', nextTier);
               const merged = createEntity(nextTier);
               merged.x = mx; merged.y = my; merged.scaleAnim = 0.35;
               entities.push(merged);
               spawnBurst(mx, my, info.glow || '#38bdf8', 34, true);
-              floatingTexts.push({ x: mx, y: my, text: '+' + bonus + 's', color: '#7dd3fc', life: 1.1, maxLife: 1.1 });
+              floatingTexts.push({ x: mx, y: my, text: '+' + bonus + 's' + (hasGolden ? ' ✨' : ''), color: '#7dd3fc', life: 1.15, maxLife: 1.15, size: 28, glowColor: '#38bdf8' });
               if (nextTier >= 1) showCloseupHalo(nextTier, info.name, '+' + bonus + 's', info.glow || '#38bdf8');
               audio.playTone(523.25 + nextTier * 70, 0.24, 0.08, 'sine');
             }
@@ -3130,22 +3390,24 @@
           }
 
           if (t === maxTier) {
-            stageScore += 400; totalScore += 400;
+            const pts = Math.round(400 * feverMult * goldenMult);
+            stageScore += pts; totalScore += pts;
             spawnBurst(mx, my, '#fde047', 55, true);
-            floatingTexts.push({ x: mx, y: my, text: '+400 傳說爆發！', color: '#fde047', life: 1.6, maxLife: 1.6 });
-            showCloseupHalo(t, theme.tiers[t].name + ' 傳說消失！', '+400', '#fde047');
+            floatingTexts.push({ x: mx, y: my, text: '+' + pts + (hasGolden ? ' 黃金3倍!' : ' 傳說爆發！'), color: '#fde047', life: 1.6, maxLife: 1.6, size: 34, glowColor: '#f59e0b' });
+            showCloseupHalo(t, theme.tiers[t].name + ' 傳說消失！', '+' + pts, '#fde047');
             audio.playTone(1046.5, 0.35, 0.1, 'triangle');
           } else {
             const nextTier = t + 1;
             const info = theme.tiers[nextTier];
-            const pts = UNIFIED_SCORES[nextTier] || info.score;
+            const pts = Math.round((UNIFIED_SCORES[nextTier] || info.score) * feverMult * goldenMult);
             stageScore += pts; totalScore += pts;
             unlockDexEntry(currentThemeId, nextTier);
+            advanceQuest('merge_tier', nextTier);
             const merged = createEntity(nextTier);
             merged.x = mx; merged.y = my; merged.scaleAnim = 0.35;
             entities.push(merged);
-            spawnBurst(mx, my, info.glow || '#fde047', 34, true);
-            floatingTexts.push({ x: mx, y: my, text: '+' + pts, color: '#fef08a', life: 1.1, maxLife: 1.1 });
+            spawnBurst(mx, my, hasGolden ? '#fde047' : (info.glow || '#fde047'), 34, true);
+            floatingTexts.push({ x: mx, y: my, text: '+' + pts + (hasGolden ? ' (3x!)' : ''), color: hasGolden ? '#fde047' : '#fef08a', life: 1.15, maxLife: 1.15, size: 30, glowColor: hasGolden ? '#facc15' : '#f59e0b' });
             if (nextTier >= 1) showCloseupHalo(nextTier, info.name, '+' + pts, info.glow || '#fde047');
             audio.playTone(523.25 + nextTier * 70, 0.24, 0.08, 'sine');
           }
@@ -3153,6 +3415,7 @@
           updateHud();
           if (stageScore >= getTargetScore(currentStage)) triggerStageClear();
         } else {
+          breakCombo();
           failLasso = { pts: points.slice(), life: 0.32, maxLife: 0.32 };
           audio.playTone(220, 0.15, 0.05, 'sawtooth');
         }
@@ -3174,7 +3437,10 @@
         if (e.cancelable) e.preventDefault();
         const pt = getCanvasPoint(e);
         const last = lassoPoints[lassoPoints.length - 1];
-        if (!last || Math.hypot(pt.x - last.x, pt.y - last.y) >= 7) lassoPoints.push(pt);
+        if (!last || Math.hypot(pt.x - last.x, pt.y - last.y) >= 7) {
+          lassoPoints.push(pt);
+          spawnSkinTrailParticle(pt.x, pt.y);
+        }
       }, { passive: false });
 
       canvas.addEventListener('pointerup', function (e) {
@@ -3189,7 +3455,7 @@
       });
 
       // ============================================================
-      // 12. HUD, Stage Flow, Pause & Leaderboard
+      // 13. HUD, Stage Flow, Pause & Leaderboard
       // ============================================================
       function updateHud() {
         const theme = getCurrentTheme();
@@ -3302,6 +3568,10 @@
       function startStage(stageNum, keepTotalScore) {
         audio.ensureContext();
         currentStage = stageNum;
+        if (playMode !== 'time' && currentStage > (stats.maxStage || 1)) {
+          stats.maxStage = currentStage;
+          saveStats();
+        }
         currentThemeId = pickThemeForStage(stageNum);
         currentTrackIndex = pickRandomTrack(currentTrackIndex);
         lastBgmPhase = getBgPhase();
@@ -3312,6 +3582,12 @@
         nextTimeEventSec = 120;
         targetEntityCount = 50;
         scoreSavedThisRound = false;
+        comboCount = 0;
+        feverRemaining = 0;
+        shatterShards = [];
+        if (comboHudBadge) comboHudBadge.classList.add('hidden');
+        if (feverHudBadge) feverHudBadge.classList.add('hidden');
+        feverVignette.classList.add('hidden');
 
         lassoPoints = []; failLasso = null; particles = []; shockwaves = []; floatingTexts = [];
         activePowerUp = null; goldenSnitch = null; powerUpSpawnedAt60 = false; freezeRemaining = 0;
@@ -3322,12 +3598,14 @@
         closeupOverlay.classList.add('hidden');
         titleModal.classList.add('hidden');
         dexModal.classList.add('hidden');
+        skinModal.classList.add('hidden');
         tutorialModal.classList.add('hidden');
         pauseModal.classList.add('hidden');
         stageClearModal.classList.add('hidden');
         endModal.classList.add('hidden');
 
         hud.classList.remove('hidden');
+        generateMiniQuest();
         initEntities();
         updateHud();
         unlockDexEntry(currentThemeId, 0);
@@ -3359,6 +3637,10 @@
         gameState = 'CLEAR';
         audio.stopBgm();
         clearGameProgress();
+        if (currentStage + 1 > (stats.maxStage || 1)) {
+          stats.maxStage = currentStage + 1;
+          saveStats();
+        }
         clearTitle.textContent = '第 ' + currentStage + ' 關過關！';
         clearSubtitle.textContent = '即將進入第 ' + (currentStage + 1) + ' 關主題';
         clearStageScore.textContent = String(stageScore);
@@ -3373,9 +3655,17 @@
       function triggerEndGame(showSaveForm) {
         gameState = 'END';
         audio.stopBgm();
-        if (showSaveForm) clearGameProgress();
+        if (showSaveForm) {
+          clearGameProgress();
+          if (playMode === 'time') {
+            stats.totalTimeModeSec = (stats.totalTimeModeSec || 0) + Math.floor(survivalTime);
+            saveStats();
+          }
+        }
         freezeVignette.classList.add('hidden');
         freezeHudBadge.classList.add('hidden');
+        feverVignette.classList.add('hidden');
+        feverHudBadge.classList.add('hidden');
         hud.classList.add('hidden');
         saveScoreBox.classList.toggle('hidden', !showSaveForm);
         saveMsg.classList.add('hidden');
@@ -3396,7 +3686,7 @@
       }
 
       // ============================================================
-      // 13. Instant Click + Touch Button Listeners
+      // 14. Instant Click + Touch Button Listeners & Skin UI
       // ============================================================
       function bindTap(el, handler) {
         if (!el) return;
@@ -3411,6 +3701,51 @@
           handler(e);
         });
       }
+
+      function renderSkinModal() {
+        if (!skinGrid) return;
+        skinGrid.innerHTML = '';
+        let unlockedCount = 0;
+        SKINS.forEach(function (skin) {
+          const isUnlocked = skin.check();
+          if (isUnlocked) unlockedCount++;
+          const isActive = skin.id === selectedSkinId;
+          const row = document.createElement('button');
+          row.type = 'button';
+          row.className = 'w-full text-left flex items-center justify-between gap-2 px-3 py-2.5 rounded-2xl border transition active:scale-95 ' +
+            (isActive ? 'bg-amber-400/20 border-amber-300' : (isUnlocked ? 'bg-white/10 border-white/20 hover:bg-white/15' : 'bg-slate-950/60 border-white/10 opacity-65'));
+          const swatchStyle = skin.color === 'rainbow'
+            ? 'background: linear-gradient(90deg, #f87171, #facc15, #4ade80, #38bdf8, #c084fc);'
+            : ('background:' + skin.color + '; box-shadow: 0 0 8px ' + skin.glow + ';');
+          row.innerHTML =
+            '<div class="flex items-center gap-2.5 min-w-0">' +
+            '<span class="w-5 h-5 rounded-full shrink-0 border border-white/50" style="' + swatchStyle + '"></span>' +
+            '<div class="min-w-0"><div class="text-xs font-black text-white truncate">' + skin.name + '</div>' +
+            '<div class="text-[10px] text-slate-300 truncate">' + skin.desc + '</div></div></div>' +
+            '<span class="text-[10px] font-extrabold shrink-0 ' + (isActive ? 'text-amber-300' : (isUnlocked ? 'text-emerald-300' : 'text-slate-500')) + '">' +
+            (isActive ? '使用中' : (isUnlocked ? '套用' : '🔒 未解鎖')) + '</span>';
+          bindTap(row, function () {
+            if (!isUnlocked) return;
+            selectedSkinId = skin.id;
+            try { localStorage.setItem(SKIN_KEY, selectedSkinId); } catch (e) {}
+            renderSkinModal();
+          });
+          skinGrid.appendChild(row);
+        });
+        if (skinProgressText) {
+          skinProgressText.textContent = '已解鎖 ' + unlockedCount + ' / ' + SKINS.length + ' 款皮膚';
+        }
+      }
+
+      bindTap(openSkinBtn, function () {
+        titleModal.classList.add('hidden');
+        skinModal.classList.remove('hidden');
+        renderSkinModal();
+      });
+      bindTap(closeSkinBtn, function () {
+        skinModal.classList.add('hidden');
+        titleModal.classList.remove('hidden');
+      });
 
       bindTap(startBtn, function () {
         audio.ensureContext();
@@ -3457,7 +3792,6 @@
         setPlayMode('custom');
       });
 
-      // 隱藏測試密技：在「尚未解鎖」提示框內長按「明白」鍵 5 秒即可解鎖自選角色模式
       if (customLockOkBtn) {
         let lockHoldTimer = null;
         let lockLongPressed = false;
@@ -3467,9 +3801,11 @@
           lockHoldTimer = window.setTimeout(function () {
             lockLongPressed = true;
             secretCustomUnlocked = true;
+            secretAllSkinsUnlocked = true;
             customLockModal.classList.add('hidden');
             setPlayMode('custom');
-            showPowerToast('🔓 測試模式已開啟', '已解鎖自選角色模式！');
+            renderSkinModal();
+            showPowerToast('🔓 測試模式已開啟', '已解鎖自選角色模式與全部套索皮膚！');
           }, 5000);
         };
         const cancelHold = function () {
@@ -3508,7 +3844,6 @@
         triggerEndGame(false);
       });
 
-      // ---- Character Dex UI ----
       let dexCurrentTheme = 'ladybug';
       let dexCanvasEntries = [];
 
@@ -3605,23 +3940,16 @@
 
         if (isTimeSave) {
           const sec = Math.floor(survivalTime);
-          const entry = {
-            name: name,
-            duration: sec,
-            score: sec,
-            date: new Date().toLocaleDateString('zh-Hant')
-          };
+          const entry = { name: name, duration: sec, score: sec, date: new Date().toLocaleDateString('zh-Hant') };
           const list = loadTimeLeaderboard();
           list.push(entry);
           list.sort(function (a, b) { return (b.duration || b.score || 0) - (a.duration || a.score || 0); });
           saveTimeLeaderboard(list);
           if (currentLbTab === 'time') renderLeaderboardRows(list, true);
-
           scoreSavedThisRound = true;
           saveMsg.classList.remove('hidden');
           playerNameInput.blur();
           resetViewportScale();
-
           if (typeof window.submitTimeScore === 'function') {
             try {
               await window.submitTimeScore(name, sec);
@@ -3642,24 +3970,18 @@
           themeName: getCurrentTheme().name,
           date: new Date().toLocaleDateString('zh-Hant')
         };
-
         const list = loadLeaderboard();
         list.push(entry);
         list.sort(function (a, b) { return b.score - a.score; });
         saveLeaderboard(list);
         if (currentLbTab === 'stage') renderLeaderboardRows(list, false);
-
         scoreSavedThisRound = true;
         saveMsg.classList.remove('hidden');
         playerNameInput.blur();
         resetViewportScale();
-
         if (typeof window.submitScore === 'function') {
           try {
-            await window.submitScore(name, totalScore, {
-              stage: currentStage,
-              themeName: getCurrentTheme().name
-            });
+            await window.submitScore(name, totalScore, { stage: currentStage, themeName: getCurrentTheme().name });
             await renderLeaderboard();
           } catch (err) {
             console.warn('雲端排行榜上傳失敗：', err);
@@ -3677,7 +3999,7 @@
       window.setInterval(function () { if (gameState === 'PLAYING') saveGameProgress(); }, 3000);
 
       // ============================================================
-      // 14. Tutorial Canvas Mini-Animation & Title Theme Previews
+      // 15. Tutorial Canvas Mini-Animation & Title Theme Previews
       // ============================================================
       function drawMiniThemePreviews(t) {
         if (gameState !== 'TITLE' || playMode !== 'custom') return;
@@ -3699,11 +4021,9 @@
         tutCtx.clearRect(0, 0, w, h);
         tutCtx.fillStyle = '#0f172a';
         tutCtx.fillRect(0, 0, w, h);
-
         drawEntityByTheme('ladybug', tutCtx, w * 0.36, h * 0.52, -1.2, 0, tutorialPhase, 0.9, false, 0);
         drawEntityByTheme('ladybug', tutCtx, w * 0.58, h * 0.52, -1.8, 0, tutorialPhase + 1, 0.9, false, 0);
         drawEntityByTheme('ladybug', tutCtx, w * 0.84, h * 0.28, -2.5, 3, tutorialPhase + 2, 0.8, false, 0);
-
         const progress = Math.min(1, (tutorialPhase % 2.4) / 1.6);
         tutCtx.strokeStyle = '#fde047';
         tutCtx.lineWidth = 4;
@@ -3714,7 +4034,7 @@
       }
 
       // ============================================================
-      // 15. Main Animation Loop
+      // 16. Main Animation Loop
       // ============================================================
       function gameLoop(ts) {
         const dt = Math.min(0.05, Math.max(0.001, (ts - lastTime) / 1000 || 0.016));
@@ -3748,24 +4068,36 @@
         const entityScale = getEntityScaleFactor();
         for (let i = 0; i < entities.length; i++) {
           const e = entities[i];
-          drawEntityByTheme(currentThemeId, ctx, e.x, e.y, e.angle, e.tier, e.phase, e.scaleAnim * entityScale, false, e.vx);
+          drawEntityByTheme(currentThemeId, ctx, e.x, e.y, e.angle, e.tier, e.phase, e.scaleAnim * entityScale, false, e.vx, { isBomb: e.isBomb, isGolden: e.isGolden });
         }
 
         drawGoldenSnitch();
         drawPowerUp();
 
         if (lassoPoints.length > 1) {
+          const skin = getActiveSkin();
+          const isRainbow = feverRemaining > 0 || skin.color === 'rainbow';
+          const strokeCol = isRainbow ? ('hsl(' + ((animTime * 220) % 360) + ', 95%, 62%)') : skin.color;
           ctx.save();
-          ctx.strokeStyle = '#fde047';
-          ctx.lineWidth = 4.5;
+          ctx.strokeStyle = strokeCol;
+          ctx.lineWidth = feverRemaining > 0 ? 6 : 4.5;
           ctx.lineCap = 'round';
           ctx.lineJoin = 'round';
-          ctx.shadowColor = '#f59e0b';
-          ctx.shadowBlur = 10;
+          ctx.shadowColor = isRainbow ? strokeCol : skin.glow;
+          ctx.shadowBlur = 12;
           ctx.beginPath();
           ctx.moveTo(lassoPoints[0].x, lassoPoints[0].y);
           for (let i = 1; i < lassoPoints.length; i++) ctx.lineTo(lassoPoints[i].x, lassoPoints[i].y);
           ctx.stroke();
+
+          if (skin.fx === 'pokeball') {
+            const head = lassoPoints[lassoPoints.length - 1];
+            ctx.shadowBlur = 0;
+            ctx.font = '18px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('🔴', head.x, head.y);
+          }
           ctx.restore();
         }
 
@@ -3791,7 +4123,7 @@
       }
 
       // ============================================================
-      // 16. Clean Initialization
+      // 17. Clean Initialization
       // ============================================================
       function initApp() {
         resizeCanvas();
