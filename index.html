@@ -222,6 +222,16 @@
       animation: frostPulse 1.4s ease-in-out infinite;
     }
 
+    #lowHpVignette {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 16;
+      box-shadow: inset 0 0 72px 24px rgba(239, 68, 68, 0.72), inset 0 0 130px 36px rgba(185, 28, 28, 0.45);
+      border: 4px solid rgba(248, 113, 113, 0.85);
+      animation: frostPulse 0.65s ease-in-out infinite;
+    }
+
     #feverVignette {
       position: fixed;
       inset: 0;
@@ -278,29 +288,26 @@
   </style>
 </head>
 <body>
-  <!-- Fullscreen Game Canvas -->
-  <canvas id="gameCanvas"></canvas>
-
-  <!-- Portrait Lock Overlay for Landscape Orientation -->
   <div id="portraitLockOverlay">
-    <div class="text-5xl mb-3">📱</div>
-    <h2 class="text-xl font-black text-amber-300">請將手機轉回直向遊玩</h2>
-    <p class="text-xs text-slate-300 mt-2">本遊戲僅支援直向介面，轉回直向後會自動恢復畫面比例</p>
+    <div class="text-4xl mb-3">📱</div>
+    <div class="text-lg font-black">請將手機直放遊玩</div>
+    <div class="text-xs text-slate-300 mt-1">直向螢幕能獲得最佳套索合成與對戰視野</div>
   </div>
 
-  <!-- Stopwatch Freeze & Fever Edge Vignettes -->
+  <canvas id="gameCanvas"></canvas>
   <div id="freezeVignette" class="hidden"></div>
   <div id="feverVignette" class="hidden"></div>
+  <div id="lowHpVignette" class="hidden"></div>
 
-  <!-- Top Floating Glass Pill HUD -->
-  <div id="hud" class="hidden fixed top-0 left-0 right-0 z-20 px-2 py-2 sm:px-3 sm:py-2.5 flex flex-col gap-1.5 pointer-events-none">
-    <div class="flex items-center justify-between gap-1.5 sm:gap-2">
-      <!-- Left: Stage & Theme Badge -->
-      <div class="flex items-center gap-1.5 pointer-events-auto min-w-0 shrink-0">
-        <div class="hud-pill rounded-full px-2.5 sm:px-3 py-1.5 text-white flex items-center gap-1.5">
-          <span id="hudStage" class="text-[11px] sm:text-sm font-extrabold text-amber-300 whitespace-nowrap">第 1 關</span>
-          <span class="text-white/30 hidden sm:inline">·</span>
-          <span id="hudTheme" class="text-[11px] sm:text-xs font-bold text-emerald-200 truncate max-w-[82px] sm:max-w-none hidden sm:inline">六色瓢蟲</span>
+  <!-- Top HUD -->
+  <div id="hud" class="hidden fixed top-0 left-0 right-0 z-20 pointer-events-none flex flex-col gap-1.5">
+    <div class="flex items-center justify-between gap-1.5">
+      <!-- Left: Stage / Theme / Freeze -->
+      <div class="flex items-center gap-1 sm:gap-1.5 pointer-events-auto shrink-0">
+        <div class="hud-pill rounded-full px-2.5 sm:px-3 py-1.5 text-[11px] sm:text-xs font-extrabold text-amber-300 flex items-center gap-1 whitespace-nowrap">
+          <span id="hudStage">第 1 關</span>
+          <span class="text-white/30">·</span>
+          <span id="hudTheme" class="text-white">六色瓢蟲</span>
         </div>
         <div id="hudModeBadge" class="hud-pill rounded-full px-2 py-1 text-[10px] font-extrabold text-amber-200 border-amber-300/40 hidden md:flex items-center whitespace-nowrap">
           🎲 輪換闖關
@@ -313,8 +320,11 @@
         </div>
       </div>
 
+      <!-- Story Mode Compact Top Combo / Fever Slot -->
+      <div id="hudTopComboSlot" class="hidden flex items-center gap-1 pointer-events-none shrink min-w-0 justify-center"></div>
+
       <!-- Center: Score Progress Bar -->
-      <div class="hud-pill rounded-2xl px-2.5 sm:px-3.5 py-1.5 text-white flex flex-col justify-center gap-1 pointer-events-auto flex-1 max-w-[260px] sm:max-w-[320px] min-w-[115px]">
+      <div id="hudScoreBox" class="hud-pill rounded-2xl px-2.5 sm:px-3.5 py-1.5 text-white flex flex-col justify-center gap-1 pointer-events-auto flex-1 max-w-[260px] sm:max-w-[320px] min-w-[115px]">
         <div class="flex items-center justify-between text-[10px] sm:text-xs font-bold leading-none gap-1">
           <div class="flex items-baseline gap-1 tabular-nums">
             <span id="hudStageScore" class="text-xs sm:text-sm font-black text-amber-300">0</span>
@@ -337,7 +347,7 @@
 
       <!-- Right: Timer, Music & Pause -->
       <div class="flex items-center gap-1 sm:gap-1.5 pointer-events-auto shrink-0">
-        <div class="hud-pill rounded-full px-2.5 sm:px-3 py-1.5 text-white flex items-center gap-1">
+        <div id="hudTimerBox" class="hud-pill rounded-full px-2.5 sm:px-3 py-1.5 text-white flex items-center gap-1">
           <span id="hudTimer" class="text-xs sm:text-sm font-black tabular-nums text-white">03:00</span>
         </div>
         <button id="musicToggleBtn" type="button" aria-label="音樂開關" class="hud-pill rounded-full w-8 h-8 sm:w-9 sm:h-9 flex items-center justify-center text-sm text-white hover:bg-slate-800/80 active:scale-95 transition">
@@ -350,15 +360,15 @@
     </div>
 
     <!-- Second Row: Active Mini Quest & Prominent Combo / Fever Badges -->
-    <div class="flex items-center justify-between gap-1.5 px-0.5">
+    <div id="hudSecondRow" class="flex items-center justify-between gap-1.5 px-0.5">
       <div id="questHudBadge" class="hud-pill rounded-full px-2.5 py-1 text-[10px] sm:text-[11px] font-bold text-emerald-100 border-emerald-300/35 flex items-center gap-1.5 truncate max-w-[54vw]">
         <span class="text-amber-300 shrink-0">任務：</span>
         <span id="questHudText" class="truncate">任務載入中...</span>
         <span id="questHudProg" class="font-black text-amber-300 tabular-nums shrink-0">0/1</span>
       </div>
-      <div class="flex items-center gap-1.5 shrink-0">
+      <div id="hudBadgeHome" class="flex items-center gap-1.5 shrink-0">
         <div id="comboHudBadge" class="hidden combo-pill-prominent rounded-full px-3 py-1 text-xs sm:text-sm font-black text-white whitespace-nowrap tracking-wide">
-          🔥 x0 連擊
+          🔥 0 連擊
         </div>
         <div id="feverHudBadge" class="hidden fever-pill-prominent rounded-full px-3 py-1 text-xs sm:text-sm font-black text-white whitespace-nowrap tracking-wide">
           🌈 FEVER 8.0s
@@ -388,8 +398,8 @@
   <!-- Title Screen Modal -->
   <div id="titleModal" class="modal-overlay">
     <div class="modal-card bg-slate-900/86 text-white p-5 sm:p-6 max-w-md">
-      <!-- Mode Switcher: Rotating vs Time vs Custom Character Mode -->
-      <div class="grid grid-cols-3 gap-1.5 mt-4">
+      <!-- Mode Switcher: Rotating vs Time vs Custom vs Story Mode -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 mt-4">
         <button id="modeRotateBtn" type="button" class="mode-tab-active py-2 px-1.5 rounded-2xl border text-[11px] sm:text-xs font-black transition active:scale-95">
           🎲 輪換闖關
         </button>
@@ -399,6 +409,18 @@
         <button id="modeCustomBtn" type="button" class="mode-tab-idle py-2 px-1.5 rounded-2xl border text-[11px] sm:text-xs font-black transition active:scale-95">
           ✨ 自選角色
         </button>
+        <button id="modeStoryBtn" type="button" class="mode-tab-idle py-2 px-1.5 rounded-2xl border text-[11px] sm:text-xs font-black transition active:scale-95">
+          ⚔️ 故事模式
+        </button>
+      </div>
+
+      <!-- Story Mode 10-Stage Selector Panel -->
+      <div id="storyModePanel" class="hidden mt-3 p-2.5 rounded-2xl bg-emerald-500/15 border border-emerald-400/35">
+        <div class="text-[11px] font-extrabold text-emerald-200 text-center">⚔️ 森林甲蟲冒險（第 1～10 關 / 預計 100 關）</div>
+        <div class="text-[10px] text-slate-200 text-center mt-0.5 mb-2">
+          上方 1/6 對戰・第 5 關起出現護盾敵人・圖鑑可查看敵人資料
+        </div>
+        <div id="storyStageGrid" class="grid grid-cols-5 gap-1.5"></div>
       </div>
 
       <!-- Time Mode Info Panel -->
@@ -531,7 +553,7 @@
     <div class="modal-card bg-slate-900/92 text-white p-5 max-w-md">
       <div class="flex items-center justify-between mb-3">
         <div>
-          <h2 class="text-xl font-black text-amber-300">📖 角色圖鑑</h2>
+          <h2 class="text-xl font-black text-amber-300">📖 角色與敵人圖鑑</h2>
           <p id="dexProgressText" class="text-[11px] text-slate-300 mt-0.5">已解鎖 0 / 0 個角色</p>
         </div>
         <button id="closeDexBtn" type="button" class="py-1.5 px-3 rounded-xl bg-white/12 border border-white/25 text-white font-bold text-xs active:scale-95 transition">
@@ -609,9 +631,9 @@
       <h2 id="clearTitle" class="text-xl font-black text-amber-300">過關成功！</h2>
       <p id="clearSubtitle" class="text-xs text-slate-200 mt-1">準備迎接下一關主題</p>
       <div class="mt-4 rounded-2xl bg-white/10 border border-white/15 p-3 space-y-1.5 text-sm">
-        <div class="flex justify-between"><span class="text-slate-300">本關得分</span><span id="clearStageScore" class="font-extrabold text-amber-300">0</span></div>
-        <div class="flex justify-between"><span class="text-slate-300">目前總分</span><span id="clearTotalScore" class="font-extrabold text-sky-300">0</span></div>
-        <div class="flex justify-between"><span class="text-slate-300">下一關目標</span><span id="clearNextTarget" class="font-extrabold text-emerald-300">650</span></div>
+        <div class="flex justify-between"><span id="clearStatLabel1" class="text-slate-300">本關得分</span><span id="clearStageScore" class="font-extrabold text-amber-300">0</span></div>
+        <div class="flex justify-between"><span id="clearStatLabel2" class="text-slate-300">目前總分</span><span id="clearTotalScore" class="font-extrabold text-sky-300">0</span></div>
+        <div class="flex justify-between"><span id="clearStatLabel3" class="text-slate-300">下一關目標</span><span id="clearNextTarget" class="font-extrabold text-emerald-300">650</span></div>
       </div>
       <button id="nextStageBtn" type="button" class="w-full mt-4 py-3 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-black text-sm shadow-lg active:scale-95 transition">
         前往下一關 →
@@ -677,11 +699,17 @@
       const ctx = canvas.getContext('2d');
       const freezeVignette = document.getElementById('freezeVignette');
       const feverVignette = document.getElementById('feverVignette');
+      const lowHpVignette = document.getElementById('lowHpVignette');
       const hud = document.getElementById('hud');
       const hudStage = document.getElementById('hudStage');
       const hudTheme = document.getElementById('hudTheme');
       const hudModeBadge = document.getElementById('hudModeBadge');
       const hudPhaseBadge = document.getElementById('hudPhaseBadge');
+      const hudScoreBox = document.getElementById('hudScoreBox');
+      const hudTimerBox = document.getElementById('hudTimerBox');
+      const hudTopComboSlot = document.getElementById('hudTopComboSlot');
+      const hudSecondRow = document.getElementById('hudSecondRow');
+      const hudBadgeHome = document.getElementById('hudBadgeHome');
       const freezeHudBadge = document.getElementById('freezeHudBadge');
       const hudStageScore = document.getElementById('hudStageScore');
       const hudTargetScore = document.getElementById('hudTargetScore');
@@ -709,12 +737,12 @@
       const modeRotateBtn = document.getElementById('modeRotateBtn');
       const modeTimeBtn = document.getElementById('modeTimeBtn');
       const modeCustomBtn = document.getElementById('modeCustomBtn');
+      const modeStoryBtn = document.getElementById('modeStoryBtn');
       const rotateModePanel = document.getElementById('rotateModePanel');
       const timeModePanel = document.getElementById('timeModePanel');
       const customModePanel = document.getElementById('customModePanel');
-      const themePickButtons = document.querySelectorAll('[data-theme-pick]');
-      const miniPreviewCanvases = document.querySelectorAll('.mini-theme-canvas');
-      const startBtn = document.getElementById('startBtn');
+      const storyModePanel = document.getElementById('storyModePanel');
+      const storyStageGrid = document.getElementById('storyStageGrid');
       const openDexBtn = document.getElementById('openDexBtn');
       const openSkinBtn = document.getElementById('openSkinBtn');
       const openLeaderboardBtn = document.getElementById('openLeaderboardBtn');
@@ -743,6 +771,9 @@
       const stageClearModal = document.getElementById('stageClearModal');
       const clearTitle = document.getElementById('clearTitle');
       const clearSubtitle = document.getElementById('clearSubtitle');
+      const clearStatLabel1 = document.getElementById('clearStatLabel1');
+      const clearStatLabel2 = document.getElementById('clearStatLabel2');
+      const clearStatLabel3 = document.getElementById('clearStatLabel3');
       const clearStageScore = document.getElementById('clearStageScore');
       const clearTotalScore = document.getElementById('clearTotalScore');
       const clearNextTarget = document.getElementById('clearNextTarget');
@@ -886,10 +917,11 @@
       let width = window.innerWidth;
       let height = window.innerHeight;
       let gameState = 'TITLE'; // 'TITLE' | 'TUTORIAL' | 'PLAYING' | 'PAUSED' | 'CLEAR' | 'END'
-      let playMode = 'rotate'; // 'rotate' | 'time' | 'custom'
+      let playMode = 'rotate'; // 'rotate' | 'time' | 'custom' | 'story'
       let selectedCustomTheme = 'ladybug';
-      let currentStage = 1;
-      let currentThemeId = 'ladybug';
+      let selectedStoryLevel = 1;
+      let storyUnlockedLevel = 1;
+      let story = null;
       let stageScore = 0;
       let totalScore = 0;
       let timeLeft = STAGE_DURATION_SEC;
@@ -953,69 +985,219 @@
           return Math.min(2.2, 0.35 + (survivalTime / 60) * 0.16);
         }
         if (stageNum >= 15) return 1.0;
-        return 0.35 + ((Math.max(1, stageNum) - 1) / 14) * 0.65;
+        if (stageNum >= 10) return 0.85;
+        if (stageNum >= 5) return 0.7;
+        return 0.55;
       }
-      function isThemeDexComplete(tid) {
-        const theme = THEMES[tid];
-        if (!theme) return false;
-        for (let i = 0; i < theme.tiers.length; i++) {
-          if (!dexUnlocked[tid + ':' + i]) return false;
+
+      const SAVE_STATE_KEY = 'sms_save_state_v1';
+      const LB_KEY = 'sms_leaderboard_v1';
+      const TIME_LB_KEY = 'sms_time_leaderboard_v1';
+      const TUT_KEY = 'sms_tutorial_seen_v1';
+      const DEX_KEY = 'sms_dex_v1';
+      const SKIN_KEY = 'sms_skin_v1';
+      const STATS_KEY = 'sms_stats_v1';
+      const STORY_UNLOCK_KEY = 'sms_story_unlocked_v1';
+      let currentStage = 1;
+      let currentThemeId = 'ladybug';
+      let selectedSkinId = 'default';
+      let stats = { maxStage: 1, totalTimeModeSec: 0, tierPairs: [0, 0, 0, 0, 0, 0] };
+      let dexUnlocked = {};
+      try { storyUnlockedLevel = Math.max(1, Math.min(10, Number(localStorage.getItem(STORY_UNLOCK_KEY)) || 1)); } catch (e) {}
+      try { selectedSkinId = localStorage.getItem(SKIN_KEY) || 'default'; } catch (e) {}
+      try { stats = Object.assign(stats, JSON.parse(localStorage.getItem(STATS_KEY) || '{}')); } catch (e) {}
+      try { dexUnlocked = JSON.parse(localStorage.getItem(DEX_KEY) || '{}') || {}; } catch (e) {}
+      function saveStoryUnlocked() { try { localStorage.setItem(STORY_UNLOCK_KEY, String(storyUnlockedLevel)); } catch (e) {} }
+      function saveStats() { try { localStorage.setItem(STATS_KEY, JSON.stringify(stats)); } catch (e) {} }
+      function unlockDexEntry(themeId, tier) {
+        const key = themeId + ':' + tier;
+        if (!dexUnlocked[key]) {
+          dexUnlocked[key] = true;
+          try { localStorage.setItem(DEX_KEY, JSON.stringify(dexUnlocked)); } catch (e) {}
+        }
+      }
+      function isThemeDexComplete(themeId) {
+        const th = THEMES[themeId];
+        if (!th) return false;
+        for (let i = 0; i < th.tiers.length; i++) {
+          if (!dexUnlocked[themeId + ':' + i]) return false;
         }
         return true;
       }
       function getDexCounts() {
         let total = 0, unlocked = 0;
         THEME_ORDER.forEach(function (tid) {
-          THEMES[tid].tiers.forEach(function (_, idx) {
-            total += 1;
-            if (dexUnlocked[tid + ':' + idx]) unlocked += 1;
-          });
+          const th = THEMES[tid];
+          for (let i = 0; i < th.tiers.length; i++) {
+            total++;
+            if (dexUnlocked[tid + ':' + i]) unlocked++;
+          }
         });
-        return { total: total, unlocked: unlocked };
-      }
-      function isCustomModeUnlocked() {
-        if (secretCustomUnlocked) return true;
-        const c = getDexCounts();
-        return c.total > 0 && c.unlocked >= c.total;
+        return { unlocked: unlocked, total: total };
       }
       function getActiveSkin() {
-        const found = SKINS.find(function (s) { return s.id === selectedSkinId; });
-        return found && found.check() ? found : SKINS[0];
-      }
-
-      // ============================================================
-      // 5. Storage (Leaderboard, Dex, Stats, Skin, Tutorial, Auto-Save)
-      // ============================================================
-      const LB_KEY = 'sms_leaderboard_v1';
-      const TIME_LB_KEY = 'sms_time_leaderboard_v1';
-      const DEX_KEY = 'sms_dex_v1';
-      const TUT_KEY = 'sms_tut_seen_v1';
-      const SAVE_STATE_KEY = 'sms_saved_game_v1';
-      const STATS_KEY = 'sms_stats_v1';
-      const SKIN_KEY = 'sms_skin_v1';
-
-      let dexUnlocked = {};
-      try { dexUnlocked = JSON.parse(localStorage.getItem(DEX_KEY) || '{}') || {}; } catch (e) { dexUnlocked = {}; }
-
-      let stats = { tierPairs: [0, 0, 0, 0, 0, 0], maxStage: 1, totalTimeModeSec: 0 };
-      try {
-        const parsedStats = JSON.parse(localStorage.getItem(STATS_KEY) || 'null');
-        if (parsedStats && Array.isArray(parsedStats.tierPairs)) {
-          stats = parsedStats;
+        for (let i = 0; i < SKINS.length; i++) {
+          if (SKINS[i].id === selectedSkinId && SKINS[i].check()) return SKINS[i];
         }
-      } catch (e) {}
-
-      let selectedSkinId = 'default';
-      try { selectedSkinId = localStorage.getItem(SKIN_KEY) || 'default'; } catch (e) {}
-
-      function saveStats() {
-        try { localStorage.setItem(STATS_KEY, JSON.stringify(stats)); } catch (e) {}
+        return SKINS[0];
       }
-      function unlockDexEntry(themeId, tier) {
-        const key = themeId + ':' + tier;
-        if (!dexUnlocked[key]) {
-          dexUnlocked[key] = true;
-          try { localStorage.setItem(DEX_KEY, JSON.stringify(dexUnlocked)); } catch (e) {}
+      const themePickButtons = document.querySelectorAll('[data-theme-pick]');
+      const miniPreviewCanvases = document.querySelectorAll('.mini-theme-canvas');
+      const startBtn = document.getElementById('startBtn');
+
+      function getStoryBattleHeight() {
+        return Math.round(height / 6);
+      }
+
+      function getStoryPlayTop() {
+        if (playMode !== 'story') return 104;
+        return getStoryBattleHeight() + 18;
+      }
+
+      // ============================================================
+      // Story Mode Enemy Database & Per-Stage Rosters (100-Stage Curve)
+      // ============================================================
+      const ENEMY_DB = {
+        scout:        { id: 'scout',        name: '偵察紅蟲',   tier: 0, hp: 24,  shieldTier: null, shieldHits: 0, atk: 1, cd: 5.8, skillCd: 18.0, skill: 'poison',       skillDesc: '毒霧侵蝕套索目標',     color: '#ef4444', isBoss: false },
+        amber_shell:  { id: 'amber_shell',  name: '琥珀甲蟲',   tier: 1, hp: 30,  shieldTier: 1,    shieldHits: 2, atk: 2, cd: 6.0, skillCd: 17.5, skill: 'shield_regen', skillDesc: '修復 1 層護盾(限1次)', color: '#f97316', isBoss: false },
+        venom_mote:   { id: 'venom_mote',   name: '劇毒金蟲',   tier: 2, hp: 34,  shieldTier: null, shieldHits: 0, atk: 2, cd: 5.5, skillCd: 16.5, skill: 'poison',       skillDesc: '施放紫色毒霧',         color: '#eab308', isBoss: false },
+        leaf_healer:  { id: 'leaf_healer',  name: '翠葉靈蟲',   tier: 3, hp: 36,  shieldTier: null, shieldHits: 0, atk: 2, cd: 6.0, skillCd: 18.0, skill: 'heal',         skillDesc: '回復自身 10% HP',     color: '#22c55e', isBoss: false },
+        frost_guard:  { id: 'frost_guard',  name: '寒霜盾蟲',   tier: 4, hp: 44,  shieldTier: 2,    shieldHits: 2, atk: 3, cd: 5.6, skillCd: 16.5, skill: 'shield_regen', skillDesc: '修復 1 層護盾(限1次)', color: '#3b82f6', isBoss: false },
+        shadow_stalk: { id: 'shadow_stalk', name: '暗影刺蟲',   tier: 5, hp: 48,  shieldTier: 1,    shieldHits: 2, atk: 3, cd: 5.2, skillCd: 15.5, skill: 'frenzy',       skillDesc: '狂暴二連擊',           color: '#a855f7', isBoss: false },
+        ruby_queen:   { id: 'ruby_queen',   name: '紅寶石蟲后', tier: 2, hp: 58,  shieldTier: null, shieldHits: 0, atk: 3, cd: 5.3, skillCd: 15.5, skill: 'poison',       skillDesc: '大範圍毒霧侵蝕',       color: '#e11d48', isBoss: true  },
+        iron_titan:   { id: 'iron_titan',   name: '鋼甲巨蟲',   tier: 4, hp: 80,  shieldTier: 2,    shieldHits: 2, atk: 4, cd: 5.5, skillCd: 16.0, skill: 'shield_regen', skillDesc: '修復 1 層護盾(限1次)', color: '#0ea5e9', isBoss: true  },
+        void_emperor: { id: 'void_emperor', name: '深淵蟲帝',   tier: 5, hp: 105, shieldTier: 3,    shieldHits: 2, atk: 5, cd: 4.9, skillCd: 15.0, skill: 'frenzy',       skillDesc: '狂暴二連擊',           color: '#9333ea', isBoss: true  }
+      };
+
+      const STORY_STAGE_ROSTER = {
+        1:  ['scout', 'scout', 'amber_shell', 'venom_mote', 'ruby_queen'],
+        2:  ['scout', 'amber_shell', 'leaf_healer', 'venom_mote', 'ruby_queen'],
+        3:  ['amber_shell', 'venom_mote', 'leaf_healer', 'frost_guard', 'iron_titan'],
+        4:  ['venom_mote', 'leaf_healer', 'frost_guard', 'shadow_stalk', 'iron_titan'],
+        5:  ['amber_shell', 'frost_guard', 'leaf_healer', 'shadow_stalk', 'iron_titan'],
+        6:  ['venom_mote', 'frost_guard', 'shadow_stalk', 'leaf_healer', 'void_emperor'],
+        7:  ['frost_guard', 'shadow_stalk', 'leaf_healer', 'shadow_stalk', 'void_emperor'],
+        8:  ['amber_shell', 'frost_guard', 'shadow_stalk', 'venom_mote', 'void_emperor'],
+        9:  ['frost_guard', 'leaf_healer', 'shadow_stalk', 'shadow_stalk', 'void_emperor'],
+        10: ['frost_guard', 'shadow_stalk', 'leaf_healer', 'frost_guard', 'void_emperor']
+      };
+
+      function createStoryEnemy(level, enemyIdx, isBoss) {
+        const roster = STORY_STAGE_ROSTER[level] || STORY_STAGE_ROSTER[1];
+        const key = roster[Math.min(enemyIdx, roster.length - 1)] || 'scout';
+        const spec = ENEMY_DB[key] || ENEMY_DB.scout;
+        // Gentle scaling designed for a 100-stage progression
+        const scale = 1 + (level - 1) * 0.04;
+        const hp = Math.round(spec.hp * scale);
+        // Shields only appear starting from Stage 5
+        const hasShield = level >= 5 && spec.shieldTier !== null && spec.shieldHits > 0;
+        return {
+          idx: enemyIdx,
+          id: spec.id,
+          name: spec.name,
+          skill: spec.skill,
+          atk: Math.max(1, Math.round(spec.atk * (1 + (level - 1) * 0.025))),
+          isBoss: Boolean(isBoss || spec.isBoss),
+          tier: spec.tier,
+          hp: hp,
+          displayHp: hp,
+          maxHp: hp,
+          shieldTier: hasShield ? spec.shieldTier : null,
+          shieldHits: hasShield ? spec.shieldHits : 0,
+          maxShieldHits: hasShield ? spec.shieldHits : 0,
+          shieldRegenUsed: 0,
+          healFlash: 0,
+          visible: false,
+          spawnAnim: 0,
+          state: 'idle',
+          stateTimer: 0,
+          attackCooldown: Math.max(3.6, spec.cd - level * 0.025),
+          skillCooldown: Math.max(11.0, spec.skillCd - level * 0.06),
+          baseCd: Math.max(3.6, spec.cd - level * 0.025),
+          baseSkillCd: Math.max(11.0, spec.skillCd - level * 0.06),
+          customColor: spec.color,
+          deathTimer: 0
+        };
+      }
+
+      function initStoryState(level) {
+        const lv = Math.max(1, Math.min(10, level || 1));
+        story = {
+          level: lv,
+          bgScroll: 0,
+          phase: 'walk',
+          phaseTimer: 1.5,
+          heroHp: 180 + (lv - 1) * 20,
+          heroDisplayHp: 180 + (lv - 1) * 20,
+          heroMaxHp: 180 + (lv - 1) * 20,
+          heroHealFlash: 0,
+          heroState: 'walk',
+          heroStateTimer: 0,
+          heroDeathTimer: 0,
+          slashFxTimer: 0,
+          bushShakeTimer: 0,
+          poisonAttacksLeft: 0,
+          enemyIndex: 0,
+          enemy: createStoryEnemy(lv, 0, false),
+          trails: [],
+          skillProjectiles: [],
+          elapsedSec: 0,
+          fxParticles: []
+        };
+      }
+
+      function isStoryLassoLocked() {
+        if (playMode !== 'story' || !story) return false;
+        return story.phase !== 'battle';
+      }
+
+      function playBossWarningSound() {
+        audio.playTone(587.33, 0.14, 0.11, 'sawtooth');
+        window.setTimeout(function () { audio.playTone(440.0, 0.16, 0.11, 'sawtooth'); }, 150);
+        window.setTimeout(function () { audio.playTone(587.33, 0.14, 0.11, 'sawtooth'); }, 320);
+        window.setTimeout(function () { audio.playTone(880.0, 0.28, 0.12, 'square'); }, 470);
+      }
+
+      function playVictoryCelebration() {
+        const melody = [
+          [523.25, 0.14, 0],
+          [659.25, 0.14, 130],
+          [783.99, 0.14, 260],
+          [1046.5, 0.42, 400]
+        ];
+        melody.forEach(function (note) {
+          window.setTimeout(function () {
+            audio.playTone(note[0], note[1], 0.11, 'triangle');
+          }, note[2]);
+        });
+        const colors = ['#fde047', '#f472b6', '#38bdf8', '#4ade80', '#fb923c', '#ffffff'];
+        for (let i = 0; i < 65; i++) {
+          const cx = width * (0.2 + Math.random() * 0.6);
+          const cy = height * (0.22 + Math.random() * 0.22);
+          spawnBurst(cx, cy, colors[i % colors.length], 2, false);
+        }
+        shockwaves.push({ x: width * 0.5, y: height * 0.3, r: 16, maxR: 180, color: '#fde047', life: 0.9, maxLife: 0.9 });
+      }
+
+      function renderStoryStageGrid() {
+        if (!storyStageGrid) return;
+        storyStageGrid.innerHTML = '';
+        for (let lv = 1; lv <= 10; lv++) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          const locked = lv > storyUnlockedLevel;
+          const active = lv === selectedStoryLevel;
+          btn.className = 'py-1.5 rounded-xl border text-[11px] font-black transition active:scale-95 ' +
+            (locked
+              ? 'bg-slate-950/60 text-slate-500 border-white/10 cursor-not-allowed'
+              : (active ? 'bg-amber-400 text-slate-950 border-yellow-200' : 'bg-white/10 text-emerald-100 border-white/20 hover:bg-white/20'));
+          btn.textContent = locked ? '🔒' : ('第' + lv + '關');
+          bindTap(btn, function () {
+            if (locked) return;
+            selectedStoryLevel = lv;
+            renderStoryStageGrid();
+          });
+          storyStageGrid.appendChild(btn);
         }
       }
       function loadLeaderboard() {
@@ -1171,7 +1353,7 @@
             freezeHudBadge.classList.remove('hidden');
           }
           if (comboCount > 0 && comboHudBadge) {
-            comboHudBadge.textContent = '🔥 x' + comboCount + ' 連擊';
+            comboHudBadge.textContent = '🔥 ' + comboCount + ' 連擊';
             comboHudBadge.classList.remove('hidden');
           }
           if (feverRemaining > 0) {
@@ -1391,9 +1573,10 @@
         const bottomPad = 54;
         const speed = 0.85 + Math.random() * 1.1;
         const ang = Math.random() * Math.PI * 2;
+        const minTop = getStoryPlayTop() + 14;
         return {
           x: pad + Math.random() * Math.max(40, width - pad * 2),
-          y: 112 + Math.random() * Math.max(40, height - 112 - bottomPad),
+          y: minTop + Math.random() * Math.max(40, height - minTop - bottomPad),
           vx: Math.cos(ang) * speed,
           vy: Math.sin(ang) * speed,
           angle: ang,
@@ -1414,7 +1597,7 @@
           const tier = r < 0.55 ? 0 : (r < 0.86 ? 1 : maxSpawn);
           entities.push(createEntity(tier, { isGolden: i === goldenIdx }));
         }
-        if (playMode === 'time' || currentStage >= 5) {
+        if (playMode !== 'story' && (playMode === 'time' || currentStage >= 5)) {
           const bombCount = playMode === 'time' ? 2 : Math.min(4, 1 + Math.floor((currentStage - 5) / 4));
           for (let b = 0; b < bombCount; b++) {
             entities.push(createEntity(0, { isBomb: true }));
@@ -1445,7 +1628,7 @@
           entities.push(createEntity(tier, { isGolden: makeGolden }));
           normalCount++;
         }
-        const desiredBombs = (playMode === 'time') ? 2 : (currentStage >= 5 ? Math.min(4, 1 + Math.floor((currentStage - 5) / 4)) : 0);
+        const desiredBombs = playMode === 'story' ? 0 : ((playMode === 'time') ? 2 : (currentStage >= 5 ? Math.min(4, 1 + Math.floor((currentStage - 5) / 4)) : 0));
         while (bombCount < desiredBombs) {
           entities.push(createEntity(0, { isBomb: true }));
           bombCount++;
@@ -1453,11 +1636,11 @@
       }
 
       function updateEntities(dt) {
-        if (freezeRemaining > 0) return;
+        if (freezeRemaining > 0 || isStoryLassoLocked()) return;
         const speedMult = getStageSpeedMultiplier(currentStage);
         const step = dt * 60 * speedMult;
-        const pad = 26 * getEntityScaleFactor();
-        const topPad = 104;
+        const pad = 28 * getEntityScaleFactor();
+        const topPad = getStoryPlayTop() + 18;
         const bottomPad = Math.max(48, 42 * getEntityScaleFactor());
         for (let i = 0; i < entities.length; i++) {
           const e = entities[i];
@@ -2732,7 +2915,7 @@
       const DIGIMON_SPRITES = [
         { w: 16, h: 16, pal: { o: '#831843', p: '#f472b6', l: '#fbcfe8', d: '#db2777', r: '#ef4444', w: '#ffffff', m: '#9f1239' }, frames: [['................','..oo........oo..','.olpo......oplo.','.oplo.oooo.olpo.','.opplollllolppo.','..oplppppppplpo.','.olppppppppppdo.','.opprwpppwrppdo.','.opproppproppdo.','.opppmooompppdo.','..odppmmmppddo..','..odpppppppddo..','...oddddddddo...','....oooooooo....','................','................'],['.oo..........oo.','.olpo......oplo.','..oplooooooplpo.','..opplllllpppo..','.olppppppppppdo.','.opprwpppwrppdo.','.opproppproppdo.','.opppwmwmwpppdo.','.odppmmmmmmppdo.','..odpmmmmmmpdo..','...oddddddddo...','....oooooooo....','................','................','................','................']] },
         { w: 16, h: 16, pal: { o: '#9a5812', O: '#b56a18', a: '#f59e0b', b: '#fbbf24', y: '#fde047', d: '#d97706', g: '#15803d', G: '#22c55e', p: '#052e16', w: '#ffffff', c: '#a8a29e', m: '#9a3412' }, frames: [['.....ooooooo....','....oybbbbbyo...','...ooybbwGbyo...','.oOoybbgpGbyo...','obbdbbbgGbybo...','obbbbbbbbbybo...','.ommmbbbbydo....','..obdbmmdbo.....','....oabbbo...oo.','...ooybbayo.obdo','..cwoabbbyo.obdo','..oo.oabbyo.odo.','.....oabbydooo..','....oaybddbdo...','...cwwo..cwwo...','...oooo..oooo...'],['.....ooooooo....','....oybbbbbyo...','...ooybbwGbyo...','.oOoybbgpGbyo...','obbdbbbgGbybo...','obbbbbbbbbybo...','.ommmbbbbydo.oo.','.oddmbbbdbo.obdo','..ooobbbbo..obdo','...ooybbayo.odo.','..cwoabbbydooo..','..oo.oabbydo....','.....oabbyo.....','...oaybddbdo....','..cwwo...cwwo...','..oooo...oooo...']] },
-        { w: 20, h: 22, pal: { o: '#231f1e', d: '#4d3324', h: '#6b462e', H: '#8a5d3e', a: '#f5821f', s: '#d65c0e', p: '#f7c099', b: '#1f5596', w: '#ffffff', r: '#8f1d24', k: '#d6686e', t: '#f2f4f5', g: '#c7cbce' }, frames: [['....oo........oo....','...oHdo......ohbo...','..ohHdo..oo..odddo..','.oohddo.oHdo.ohddo..','oHohhhdohhHddhHddo..','oHohddhhHdhwkrddo...','oHohdhhHdhdrkddo....','.ohhhhhhddhddddo....','oHhhddddddddddddo...','odddddddddddddddo.o.','.odddoddooooaao..ob.','..ooo.taaatabaao.oa.','.....oabaaabbaaaoao.','..oo.oabbabaabbabbo.','.oaooababaabapbaabo.','.tpaaobabaaababaabo.','.gto..oabbbabababbo.','..oo..oabao.oababo..','.....oabao..oabao...','....otgaao..oagto...','...oooooooo..oooooo.','...oooooooooooooooo.'],['....oo.........oo...','...oHdo.......ohbo..','..ohHdo..oo...odddo.','.oohddo.oHdo..ohddo.','oHohhhdohhHddhHddo..','oHohddhhHdhwkrddo...','oHohdhhHdhdrkddo....','.ohhhhhhddhddddo..o.','oHhhddddddddddddo.b.','odddddddddddddddooa.','.odddoddooooaao..ao.','..ooo.taaatabaao.bo.','.....oabaaabbaaaoao.','..oo.oabbabaabbabbo.','.oaooababaabapbaabo.','.tpaaobabaaababaabo.','.gto..oabbbabababbo.','......oabao.oababo..','.....oabao...oabao..','....otgaao...oagto..','...oooooooo..oooooo.','...oooooooooooooooo.']] },
+        { w: 20, h: 22, pal: { o: '#231f1e', d: '#4d3324', h: '#6b462e', H: '#8a5d3e', a: '#f5821f', s: '#d65c0e', p: '#f7c099', b: '#1f5596', w: '#ffffff', r: '#8f1d24', k: '#d6686e', t: '#f2f4f5', g: '#c7cbce' }, frames: [['....oo........oo....','...oHdo......ohbo...','..ohHdo..oo..odddo..','.oohddo.oHdo.ohddo..','oHohhhdohhHddhHddo..','oHohddhhHdhwkrddo...','oHohdhhHdhdrkddo....','.ohhhhhhddhddddo....','oHhhddddddddddddo...','odddddddddddddddo.o.','.odddoddooooaao..ob.','..ooo.taaatabaao.oa.','.....oabaaabbaaaoao.','..oo.oabbabaabbabbo.','.oaooababaabapbaabo.','.tpaaobabaaababaabo.','.gto..oabbbabababbo.','..oo..oabao.oababo..','.....oabao..oabao...','....otgaao..oagto...','...oooooooo..oooooo.','...oooooooooooooooo.'],['....oo.........oo...','...oHdo.......ohbo..','..ohHdo..oo...odddo..','.oohddo.oHdo..ohddo..','oHohhhdohhHddhHddo..','oHohddhhHdhwkrddo...','oHohdhhHdhdrkddo....','.ohhhhhhddhddddo..o.','oHhhddddddddddddo.b.','odddddddddddddddooa.','.odddoddooooaao..ao.','..ooo.taaatabaao.bo.','.....oabaaabbaaaoao.','..oo.oabbabaabbabbo.','.oaooababaabapbaabo.','.tpaaobabaaababaabo.','.gto..oabbbabababbo.','......oabao.oababo..','.....oabao...oabao..','....otgaao...oagto..','...oooooooo..oooooo.','...oooooooooooooooo.']] },
         { w: 24, h: 24, pal: { o: '#1f2421', w: '#f8fafc', l: '#d4d8dc', s: '#9ba2a8', g: '#636a70', c: '#38bdf8', v: '#8b5cf6', p: '#6d28d9', r: '#dc2626', a: '#f5821f', d: '#c2410c', b: '#1f5596', t: '#cbd5e1' }, frames: [['.........vv.......vv....','........ovvo...o.ovvp...','.oo..o..pvvp..oloovvvp..','owlo.ogoovvo..osgovvvvp.','owlo.ogggssgo.olsoovvvp.','oslo..osssssgoosgovvvpp.','oslo.ossssllsssoovvvvp..','ossoosslsoocwsoorvvppp..','ossolllssogccgsorrsvvp..','ogllslsssllllgorsvppp...','ooosssssssssggorssppo...','..ooowwwoooosgrrslssso..','..oaawawaabaoorslssgso..','..oaaaaaadbaoooslggsso..','...oooaaaabooooslgsso...','....oaabaaaaoosllsssoo..','..ooaaabaaaaoosllsgoao..','.oaaooabbaaaooossgoabo..','.tlaooaaabaaaoossoaabo..','.go..oabaaaaoosooaabao..','.....oabaaaaosooobaaao..','....otlaaaao..otlaooo...','...ooooooooo.ooooooooo..','..oooooooooo.oooooooooo.'],['..........vv............','.........ovvo...o.......','.oo..o...pvvp..olo......','owlo.ogo.ovvo..osg..vv..','owlo.ogggssgo.olso.ovvp.','oslo..osssssgoosgoovvvp.','oslo.ossssllsssoovvvvpp.','ossoosslsoocwsoorvvvppp.','ossolllssogccgsorrsvvvp.','ogllslsssllllgorsvppvp..','ooosssssssssggorsspppp..','..ooowwwoooosgrrslssso..','..oaawawaabaoorslssgso..','..oaaaaaadbaoooslggsso..','...oooaaaabooooslgssoo..','....oaabaaaaoosllsssoao.','..ooaaabaaaaoosllsgoabo.','.oaaooabbaaaooossgoaabo.','.tlaooaaabaaaoossoabao..','.go..oabaaaaoosooaabao..','.....oabaaaaoso..obaao..','....otlaaaao..otlaooo...','...ooooooooo.ooooooooo..','..oooooooooo.oooooooooo.']] },
         { w: 24, h: 24, pal: { k: '#1e1b18', g: '#f5a623', y: '#ffe066', d: '#d97706', o: '#f59e0b', s: '#cbd5e1', w: '#f8fafc', r: '#dc2626', b: '#2563eb', e: '#38bdf8' }, frames: [['......kk........k.......','......ksk.kk...ksk......','......ksskwsk.kssk......','.......kwwssskssk.......','.......kssseesskrr......','......ksskssodskrrr.....','....k.kgygkskkkygk.k....','...kykggygksskgrygk.k...','..kgykggyykrrkygygkb.k..','..kybkgyygksskgbbgkbk...','..kbk.kgokkrkkbogk.kbk..','..kdk.kgokssskoggk.kdk..','.kgyk.kgokrrrkoggk.kgyk.','kgyyk..ko.ksk.ok...kgyyk','kggdk..kgokrrkogk..kgggk','kdddk..kgoksskogk..kgggk','ksswk.kggk.kk.kggk.ksswk','ksswk.krrk....krrk.ksswk','k.k.k.kggk.....kggk.k.k.','.....krrk......krrk.k.k.','....kggok.......kggok...','...kggwwk.......kwwggk..','...kkkkkk.......kkkkkk..','........................'],['........................','......kk........k.......','......ksk.kk...ksk......','......ksskwsk.kssk......','.......kwwssskssk.......','.......kssseesskrr......','......ksskssodskrrr.....','....k.kgygkskkkygk.k....','...kykggygksskgrygk.k...','..kgykggyykrrkygygkb.k..','..kybkgyygksskgbbgkbk...','..kbk.kgokkrkkbogk.kbk..','..kdk.kgokssskoggk.kdk..','.kgyk.kgokrrrkoggk.kgyk.','kgyyk..ko.ksk.ok...kgyyk','kggdk..kgokrrkogk..kgggk','kdddk..kgoksskogk..kgggk','ksswk.kggk.kk.kggk.ksswk','ksswk.krrk....krrk.ksswk','k.k.k..kggk..kggk..k.k.k','.......krrk..krrk..k.k..','......kggok..koggk......','.....kggwwk..kwwggk.....','.....kkkkkk..kkkkkk.....']] },
         { w: 24, h: 25, pal: { K: '#222021', W: '#FFFFFF', G: '#BCC4CC', D: '#788088', Y: '#F8D838', L: '#FFF088', O: '#F08820', B: '#4870C8', S: '#80A8F0', U: '#2E4A8C', C: '#48D0F0', T: '#285868', R: '#C81828', M: '#8C101C' }, frames: [['.....KK...K.....KK......','.....KWK.KYK...KYK......','......KWKYKKK.KYK.......','......KWWWWWWKYK........','.......GWWWWWYKK........','.......KGWWWWWGK........','.......KWWWTKWWGKK......','......KGKKKCKWWKRRK.....','.....KSKGGGGKWKKRYLK....','....KBSSKGGDWKKYRLYYK...','....KSBBKWWGKKYYKRYYK...','....KBBUGGKKWKYYYKRRK.K.','...KKUUKWSSSSWGKKKKKK.K.','..KSBBKKSWYSSSKRMKOOKKK.','..KSSBKRKKKKKKRMKWDOOK..','.KSKBKRKYKKKKYKRKOOOOOK.','.KSBBKMKKWWWWKKRKOOKOWWK','KRSKBKRKGKWWKGKRRKOOOOK.','KRBKKRRKGKWKKWKMRRKGKOK.','.KK.MRRKKKKKKWGKRRKWGK..','....MRRKWGKMRKWGKRRKWWK.','...KRRRKWGKRRKWGKRRKKGWK','....KKKKWGK...WGKKKK.KWK','....KYYYKGKKKKWYWYK...KK','...KKKKKKKKKKKKKKKKK....'],['........................','.....KK...K.....KK......','.....KWK.KYK...KYK......','......KWKYKKK.KYK.......','......KWWWWWWKYK........','.......GWWWWWYKK........','.......KGWWWWWGK........','.......KWWWTKWWGKK......','......KGKKKCKWWKRRK.....','.....KSKGGGGKWKKRYLK....','....KBSSKGGDWKKYRLYYK...','....KSBBKWWGKKYYKRYYK...','....KBBUGGKKWKYYYKRRK.K.','...KKUUKWSSSSWGKKKKKK.K.','..KSBBKKSWYSSSKRMKOOKKK.','..KSSBKRKKKKKKRMKWDOOK..','.KSKBKRKYKKKKYKRKOOOOOK.','.KSBBKMKKWWWWKKRKOOKOWWK','KRSKBKRKGKWWKGKRRKOOOOK.','KRBKKRRKGKWKKWKMRRKGKOK.','.KK.MRRKKKKKKWGKRRKWGK..','...KRRRKWGKMRKWGKRRKWWK.','...KKKK.WGKRRKWGKKKKKGWK','.....KYYYKG..KKWYWYK.KWK','....KKKKKKKKKKKKKKKK..KK']] }
@@ -2789,7 +2972,7 @@
         { w: 44, h: 37, pal: { K:'#141722', W:'#f4f8ff', L:'#ced9ec', G:'#8d9db8', D:'#526282', B:'#3f68b8', M:'#5b84d4', N:'#263c75', Y:'#e0a846', O:'#a86e28', R:'#6e3e22' }, frames: [['............................................','..........B.................................','.........MB...........B.....................','.........LB.........MBB.....................','........BLB.......MBMBB........B............','........LLBLLGB..WWWWB.......BBN............','........LLGLBLBLWWGGW..BB...BBB.........MB..','........LBLBLLBLWGWW..BBB..MBB.........BBBB.','.......LLLLLLLWWWWWW.MBBB.WWW...BBB...MBB...','......WBLLLBBLLWWWWG.BBBBWWWW..BBBB....BB...','......WBLBBLBBBWWWWWWW.Y.WWW.WWWB.....BB....','.....WBBBBKKKKBWWWWW..BBWWW.WWW.......BBB...','.....WBLLBKWYKBWWWWWBBOLWBWWBBBBB.....BBB...','.....BBLLBKKYWBWWWWWWBBBBWBWWBBB........BB..','....BMLLLLOYYBBWWWWWWBBBBBBWW............BW.','...BLLLLWWWWWWWWWWWWBBBBBBBBWWWBWWW......BW.','..KKDLLLWWWWWWWWWWWWBBBBLBBBWBWBWWBB.....BW.','..KKKDLWWWWWKKWWWWWWWLWBWWBBWBWWWWBBB..BBB..','.WWWWWWWWWWKKWWWWWWWWWWBWWBWWBBWWWBWWBBBB...','.WWWWWWWWKKWWWWWWWWWWWWWWWBWWBWWWWWWWBB.....','..WWWWWKKWWWLWWWWWWBBWWWWWWBWWWWBWWWWWB.....','...WWKKWWLLLLLLWWBBWWWWWWLLLWWWWBWWWWWW.....','....WWWWLLGGLLLLWWLLWWWWWKWWWWWWBBBWWWW.....','...........GGLLWLLLWWWWWWKWWWWWWBBBWWWB.....','............GLLWWLLWWWBBWKLLLLLBBWWWBB......','.............LLWWLLLBBBLWKLGGGGLLWWWWL......','.............LLLLGG.WWWWLK...GGLLLWWWL......','.............LLLG...WWWWLL...GGG..LBBBL.....','.............BBL....BWWLLB...GGG....LLLL....','............LLLL....BBWLL....GGG.....LLLL...','...........WLLG.....BWWWL....GGG.....WWWL...','..........WWWLG.....WWWWL..GGGGG....WWWWL...','........LWWWWWG....LWWWWL.GGRGG....LWWWWL...','.......YWWLWWL....WWWWWWL........LWWWWWWL...','.......ORRRWWG...LWLWWWWL........YKOKRWL....','.................OKORKOLG...................','............................................'],['............................................','..........B.................................','.........MB...........B.....................','.........LB.........MBB.....................','........BLB.......MBMBB........B............','........LLBLLGB..WWWWB.......BBN............','........LLGLBLBLWWGGW..BB...BBB.........MB..','........LBLBLLBLWGWW..BBB..MBB.........BBBB.','.......LLLLLLLWWWWWW.MBBB.WWW...BBB...MBB...','......WBLLLBBLLWWWWG.BBBBWWWW..BBBB....BB...','......WBLBBLBBBWWWWWWW.Y.WWW.WWWB.....BB....','.....WBBBBKKKKBWWWWW..BBWWW.WWW.......BBB...','.....WBLLBKWYKBWWWWWBBOLWBWWBBBBB.....BBB...','.....BBLLBKKYWBWWWWWWBBBBWBWWBBB........BB..','....BMLLLLOYYBBWWWWWWBBBBBBWW............BW.','...BLLLLWWWWWWWWWWWWBBBBBBBBWWWBWWW......BW.','..KKDLLLWWWWWWWWWWWWBBBBLBBBWBWBWWBB.....BW.','..KKKDLWWWWWKKWWWWWWWLWBWWBBWBWWWWBBB..BBB..','.WWWWWWWWWWKKWWWWWWWWWWBWWBWWBBWWWBWWBBBB...','.WWWWWWWWKKWWWWWWWWWWWWWWWBWWBWWWWWWWBB.....','..WWWWWKKWWWLWWWWWWBBWWWWWWBWWWWBWWWWWB.....','...WWKKWWLLLLLLWWBBWWWWWWLLLWWWWBWWWWWW.....','....WWWWLLGGLLLLWWLLWWWWWKWWWWWWBBBWWWW.....','...........GGLLWLLLWWWWWWKWWWWWWBBBWWWB.....','............GLLWWLLWWWBBWKLLLLLBBWWWBB......','.............LLWWLLLBBBLWKLGGGGLLWWWWL......','.............LLLLGG.WWWWLK...GGLLLWWWL......','..............LLLG..WWWWLL..GGG..LBBBL......','..............BBL...BWWLLB..GGG...LLLL......','.............LLLL...BBWLL..GGG....LLLL......','............WLLG...BWWWL...GGG....WWWL......','...........WWWLG..WWWWL...GGGGG..WWWWL......','.........LWWWWWG..LWWWWL..GGRGG.LWWWWL......','........YWWLWWL..WWWWWWL.......LWWWWWWL.....','........ORRRWWG..LWLWWWWL......YKOKRWL......','.................OKORKOLG...................','............................................']] },
         { w: 38, h: 44, pal: { K:'#0d0f16', W:'#ffffff', L:'#ebf2fc', S:'#c7d7ed', G:'#8fa7cf', A:'#8daae0', B:'#4a6db8', D:'#2c488c', P:'#d9a46c', R:'#a16638', M:'#6e3f21', N:'#422312', J:'#567eb5', U:'#3b5e91', V:'#27416b', I:'#192a47', Y:'#fae078', O:'#d68f24', T:'#f0e4cc', C:'#c9ae82' }, frames: [['.............KBAK........KBDK.........','............KABBBK......KBBBK.........','...........KASLKK...K..KWWBBBK........','...........KABBBK..KAKKWWABYK.........','...........KABSLKKALSKKWLBOYK.........','...........KABSLKKSLSSKWBBKOYK........','...........KSBLLLLLLLLKWBLSKK.........','..........KWLAGLSWWWWWWWLSAK..........','.........KWWLALALWWWLWWWLGGK..........','.........KWLABALBBDSWWWWLSGK....KBBK..','........KWWABASDBDKDWWWWWWSSK..KWWBK..','........KWLABSBKWWKBWWWWWWLK..KWWWBK..','.......KWWBASLBKOWKBWWWWWWK..KWWLSK...','.......KKBBASLBKOOBBWWWWWSLK.KLLLSBBK.','......KWKKKLLSGAGWWWWWWWSKKKLLLSBBBK..','......KWKKGWWWWWWBWWWWWWLSMMKLLSSGK...','......KWLSWWWWWWLSWWWWWWMPPMRKLLSK....','.......KWWWWWWKKKWWWWWWMPPPNRKLSGK....','.......KWWWWWKKKKWWWWWWMRRRNRKLLSK....','........KBBBBKKWWLLWWMNMMMMNRKLLSK....','.........KWWWWKLBDBWMNNNMMNNKKKK......','............KSABBDLMNMKNNNNNKBBK......','.KWWKWK...KSABDSBDWMNKKSSWK.KBBBK.....','KWABWLSK..KABDSWWWMNMKSLWWK.KBBWWBBK..','KWWWWWSK.KKABLAWWMPNKKSLWWWK.KBWWWWMBK','KWWBBWLSKMRKABWMNMKLSABWWWRK.KBWWLWMNK','KSSWWGLSKMRKLWMPNKKSLABWWWRK.KBWWLSMNK','.KGLSGLSKNRKLMNMKSLWWWWWWMRK.KBWWLSMNK','..KWWKKKKNNRKNNMNNMMMMMNK..KBWWSRMRBK.','.....KKKK.KNNMPNNMPNMNNK...KKSSRMRBBK.','...........KVUJJJJUUUVK.....KKRRKKKK..','..........KVUJJJJUUUVVK....KGGGGK.....','..........KVUJUUVUUUVVK..KGGSSWKWWK...','.........KVVUUUKVUJJVVK..KGGSLWWWWK...','........KWTCUUVKKVUUUVK..KGSLWWWSK....','........KCCCVVK..KVVTCCVK.KGGSSSLK....','.........KCCVVK...KVCCCVK..KGGGGK.....','..........KVVIK....KVVUUK...KKKK......','.........KSVVIK.....KVVUUK............','........KSSWWWK.....KVVUWWLK..........','......KWWLSWWLK.....KSLWWWWLK.........','.....KWWBWWLSLK....KSLWKWKWWLK........','....KRRPRRWLKK.....KSWWKWKWWLK........','....KKKKKKKKK......KRRKRRKRRKK........'],['......................................','.............KBAK........KBDK.........','............KABBBK......KBBBK.........','...........KASLKK...K..KWWBBBK........','...........KABBBK..KAKKWWABYK.........','...........KABSLKKALSKKWLBOYK.........','...........KABSLKKSLSSKWBBKOYK........','...........KSBLLLLLLLLKWBLSKK.........','..........KWLAGLSWWWWWWWLSAK..........','.........KWWLALALWWWLWWWLGGK..........','.........KWLABALBBDSWWWWLSGK....KBBK..','........KWWABASDBDKDWWWWWWSSK..KWWBK..','........KWLABSBKWWKBWWWWWWLK..KWWWBK..','.......KWWBASLBKOWKBWWWWWWK..KWWLSK...','.......KKBBASLBKOOBBWWWWWSLK.KLLLSBBK.','......KWKKKLLSGAGWWWWWWWSKKKLLLSBBBK..','......KWKKGWWWWWWBWWWWWWLSMMKLLSSGK...','......KWLSWWWWWWLSWWWWWWMPPMRKLLSK....','.......KWWWWWWKKKWWWWWWMPPPNRKLSGK....','.......KWWWWWKKKKWWWWWWMRRRNRKLLSK....','........KBBBBKKWWLLWWMNMMMMNRKLLSK....','.........KWWWWKLBDBWMNNNMMNNKKKK......','............KSABBDLMNMKNNNNNKBBK......','.KWWKWK...KSABDSBDWMNKKSSWK.KBBBK.....','KWABWLSK..KABDSWWWMNMKSLWWK.KBBWWBBK..','KWWWWWSK.KKABLAWWMPNKKSLWWWK.KBWWWWMBK','KWWBBWLSKMRKABWMNMKLSABWWWRK.KBWWLWMNK','KSSWWGLSKMRKLWMPNKKSLABWWWRK.KBWWLSMNK','.KGLSGLSKNRKLMNMKSLWWWWWWMRK.KBWWLSMNK','..KWWKKKKNNRKNNMNNMMMMMNK..KBWWSRMRBK.','.....KKKK.KNNMPNNMPNMNNK...KKSSRMRBBK.','...........KVUJJJJUUUVK.....KKRRKKKK..','..........KVUJJJJUUUVVK....KGGGGK.....','..........KVUJUUVUUUVVK..KGGSSWKWWK...','.........KVVUUUKVUJJVVK..KGGSLWWWWK...','........KWTCUUVKKVUUUVK..KGSLWWWSK....','........KCCCVVK..KVVTCCVK.KGGSSSLK....','..........KCCVVK.KVCCCVK...KGGGGK.....','...........KVVIK..KVVUUK....KKKK......','..........KSVVIK...KVVUUK.............','.........KSSWWWK...KVVUWWLK...........','.......KWWLSWWLK...KSLWWWWLK..........','......KWWBWWLSLK..KSLWKWKWWLK.........','.....KRRPRRWLKK...KSWWKWKWWLK.........']] },
         { w: 44, h: 39, pal: { K:'#0c0f18', D:'#222c4a', B:'#384e82', M:'#5672b0', L:'#7f9cd6', S:'#b5c9eb', W:'#edf4ff', C:'#1cb8d9', E:'#5ceeff', F:'#b8ffff', G:'#a67a28', Y:'#d9aa38', H:'#ffe066', P:'#fff3a8', R:'#992e26', O:'#d94b34', T:'#ff7a52' }, frames: [['............................................','.............E..............................','.............EF.......................CEEECC','............LEFE..................LSWEEEECC.','............MLFWC................BLSWEFEEC..','..........M.BMLWEC..............BLWFFEEEC...','.........ML.BMMLWEC.F..........DLWFFEEEC....','........MLBDMLLSWECFE.........KSWEFFEEC.....','........BMLSMMLSKCEFC........SWEEFFEEC......','.......BMLSSLMMBSKWE........SWEEFEECC.......','......SLLSMMBDMLK.FE.......SWEC.CEEC........','.....WSLMSWMMBMLBKEFC.....SWEC..............','.....WSMMLSSLMLLMBKFE....WSC.............HY.','.....LMBMLWSKKKMLMBD.K..K...............HHY.','....BMLSLMKKYHKKLSMBKKYYYYHHYG.........HHY..','...BMLSSLMKYYKMLSBDDKKWKWKKHYG........HHY...','..OTRSWSLMLLSBDBMLBDKKKKKKKKYG..BM...YHYG...','.MROSLSWSMMBBMLSMBDKYYHHHHYGG.BBMLB.GGYG....','.MLSLWSLMBSKSWLSMBDGYHHPPYGGKBMMLBMBLMB.....','.BMLSKBKKKSSLSMBDKGGYHHPPYGKBWSLBMBWWLMB....','..KWSLSWSLMBBMLDKGYYHHPPHYGKBWSLBMBMLMMB....','...KSLLSLMBDMLLKGGYHHPPPHYGKBWSLBMDOTLMB....','....KLLLLB.BMLKGYYHHPPPPHYGKBWSLBMDOTLMB....','...........BMLGYYHHPPHHHYGGKBWSLBMDORLMB....','...........BMGGYHHHHHYYGGGKBBMLBBMDORLMB....','...........BMDKGGYYYYGGGKK.BMLLBMDBMLLMBK...','..........BMLMDKKKKKKKKK..BBMLLBMD.BMLLMBK..','.........BMLLMB...........BMLSLBMD..BMLLMBK.','........BMLSLMB..........BMLSWLBMD...BMLLMB.','.......BMLSWLMB.........BMLWWLLBMD...BMLSLMB','......BMLWWLLMB........BMLSLMLLBMD...BMLWWLB','.....BMLSLMLLMB.......BMLWWLLLLBMD..BMLSLMLB','....BMLWWLLLLB.......BMLSLMLLLLBMK.BMLWWLLMB','....BWSWWSLLB.......BMLWWLLLLLBK..BWSWWSLLB.','...KHYGYGWSLB......BWSWWWSLLLB....KHYGYGWSLB','...KKKKKKKKK......BWSWWWWWLLB.....KKKKKKKKK.','..................KHYKHYGYGLB...............','..................KKKKKKKKKK................','............................................'],['............................................','.............E..............................','.............EF.......................CEEECC','............LEFE..................LSWEEEECC.','............MLFWC................BLSWEFEEC..','..........M.BMLWEC..............BLWFFEEEC...','.........ML.BMMLWEC.F..........DLWFFEEEC....','........MLBDMLLSWECFE.........KSWEFFEEC.....','........BMLSMMLSKCEFC........SWEEFFEEC......','.......BMLSSLMMBSKWE........SWEEFEECC.......','......SLLSMMBDMLK.FE.......SWEC.CEEC........','.....WSLMSWMMBMLBKEFC.....SWEC..............','.....WSMMLSSLMLLMBKFE....WSC.............HY.','.....LMBMLWSKKKMLMBD.K..K...............HHY.','....BMLSLMKKYHKKLSMBKKYYYYHHYG.........HHY..','...BMLSSLMKYYKMLSBDDKKWKWKKHYG........HHY...','..OTRSWSLMLLSBDBMLBDKKKKKKKKYG..BM...YHYG...','.MROSLSWSMMBBMLSMBDKYYHHHHYGG.BBMLB.GGYG....','.MLSLWSLMBSKSWLSMBDGYHHPPYGGKBMMLBMBLMB.....','.BMLSKBKKKSSLSMBDKGGYHHPPYGKBWSLBMBWWLMB....','..KWSLSWSLMBBMLDKGYYHHPPHYGKBWSLBMBMLMMB....','...KSLLSLMBDMLLKGGYHHPPPHYGKBWSLBMDOTLMB....','....KLLLLB.BMLKGYYHHPPPPHYGKBWSLBMDOTLMB....','...........BMLGYYHHPPHHHYGGKBWSLBMDORLMB....','...........BMGGYHHHHHYYGGGKBBMLBBMDORLMB....','...........BMDKGGYYYYGGGKK.BMLLBMDBMLLMBK...','...........BMLMDKKKKKKKKK..BMLLBMD.BMLLMBK..','..........BMLLMB..........BMLSLBMD..BMLLMBK.','.........BMLSLMB.........BMLSWLBMD...BMLLMB.','........BMLSWLMB........BMLWWLLBMD...BMLSLMB','.......BMLWWLLMB.......BMLSLMLLBMD..BMLWWLB.','......BMLSLMLLMB......BMLWWLLLLBMD.BMLSLMLB.','.....BMLWWLLLLB......BMLSLMLLLLBMKBMLWWLLMB.','.....BWSWWSLLB......BMLWWLLLLLBK..BWSWWSLLB.','....KHYGYGWSLB.....BWSWWWSLLLB...KHYGYGWSLB.','....KKKKKKKKK.....BWSWWWWWLLB....KKKKKKKKK..','..................KHYKHYGYGLB...............','..................KKKKKKKKKK................','............................................']] },
-        { w: 24, h: 24, pal: { k:'#0f172a', d:'#1e293b', g:'#475569', s:'#94a3b8', w:'#f8fafc', b:'#2563eb', c:'#38bdf8', o:'#f97316', y:'#facc15', r:'#7f1d1d', m:'#dc2626' }, frames: [['.....kk...k.....kk......','.....ksk.kyk...kyk......','......kskykkk.kyk.......','......kddddddkyk........','.......gdddddykk........','.......kgdddddgk........','.......kdddcwddgkk......','......kgkkkckddkrrm.....','.....kskggggkddkrmyk....','....kbsskggdwkkyrmyyk...','....ksbbkddgkkyykryyk...','....kbbuggkkwkyyykrrm...','...kkuukdssssdgkkkkkk...','..ksbbkkswyssskrmkookkk.','..kssbkrkkkkkkrmkwdook..','.kskbkrkykkkkykrkoooook.','.ksbbkmkkddddkkrkookowwk','krskbkrkgkddkgkrrkoooook','krbkkrrkgkdkkwkmrrkgkok.','.kk.mrrkkkkkkdgkrrkwgk..','....mrrkdgkmrkdgkrrkwwk.','...krrrkdgkrrkdgkrrkkgwk','....kkkkdgk...dgkkkk.kwk','....kyyykgkkkkywywk...kk'],['........................','.....kk...k.....kk......','.....ksk.kyk...kyk......','......kskykkk.kyk.......','......kddddddkyk........','.......gdddddykk........','.......kgdddddgk........','.......kdddcwddgkk......','......kgkkkckddkrrm.....','.....kskggggkddkrmyk....','....kbsskggdwkkyrmyyk...','....ksbbkddgkkyykryyk...','....kbbuggkkwkyyykrrm...','...kkuukdssssdgkkkkkk...','..ksbbkkswyssskrmkookkk.','..kssbkrkkkkkkrmkwdook..','.kskbkrkykkkkykrkoooook.','.ksbbkmkkddddkkrkookowwk','krskbkrkgkddkgkrrkoooook','krbkkrrkgkdkkwkmrrkgkok.','.kk.mrrkkkkkkdgkrrkwgk..','...krrrkdgkmrkdgkrrkwwk.','...kkkk.dgkrrkdgkkkkkgwk','.....kyyykg..kkywywk.kwk']] }
+        { w: 24, h: 24, pal: { k:'#0f172a', d:'#1e293b', g:'#475569', s:'#94a3b8', w:'#f8fafc', b:'#2563eb', c:'#38bdf8', o:'#f97316', y:'#facc15', r:'#7f1d1d', m:'#dc2626' }, frames: [['.....kk...k.....kk......','.....ksk.kyk...kyk......','......kskykkk.kyk.......','......kddddddkyk........','.......gdddddykk........','.......kgdddddgk........','.......kdddcwddgkk......','......kgkkkckddkrrm.....','.....kskggggkddkrmyk....','....kbsskggdwkkyrmyyk...','....ksbbkddgkkyykryyk...','....kbbuggkkwkyyykrrm...','...kkuukdssssdgkkkkkk...','..ksbbkkswyssskrmkookkk.','..kssbkrkkkkkkrmkwdook..','.kskbkrkykkkkykrkoooook.','.ksbbkmkkddddkkrkookowwk','krskbkrkgkddkgkrrkoooook','krbkkrrkgkdkkwkmrrkgkok.','.kk.mrrkkkkkkdgkrrkwgk..','....mrrkdgkmrkdgkrrkwwk.','...krrrkdgkrrkdgkrrkkgwk','....kkkkdgk...dgkkkk.kwk','....kyyykgkkkkywywk...kk'],['........................','.....kk...k.....kk......','.....ksk.kyk...kyk......','......kskykkk.kyk.......','......kddddddkyk........','.......gdddddykk........','.......kgdddddgk........','.......kdddcwddgkk......','......kgkkkckddkrrm.....','.....kskggggkddkrmyk....','....kbsskggdwkkyrmyyk...','....ksbbkddgkkyykryyk...','....kbbuggkkwkyyykrrm...','...kkuukdssssdgkkkkkk...','..ksbbkkswyssskrmkookkk.','..kssbkrkkkkkkrmkwdook..','.kskbkrkykkkkykrkoooook.','.ksbbkmkkddddkkrkookowwk','krskbkrkgkddkgkrrkoooook','krbkkrrkgkdkkwkmrrkgkok.','.kk.mrrkkkkkkdgkrrkwgk..','...krrrkdgkmrkdgkrrkkgwk','...kkkk.dgkrrkdgkkkkkgwk','.....kyyykg..kkywywk.kwk']] }
       ];
 
       const gabumonSpriteCache = GABUMON_SPRITES.map(function (sp) {
@@ -2837,7 +3020,7 @@
         targetCtx.restore();
       }
 
-      // ---- Multi-Angle 3D-Style Pokéball Renderer (Inspired by Reference Sheet) ----
+      // ---- Multi-Angle 3D-Style Pokéball Renderer ----
       function drawPokeballMultiAngle(targetCtx, x, y, radius, yaw, pitch) {
         targetCtx.save();
         targetCtx.translate(x, y);
@@ -2845,17 +3028,14 @@
         targetCtx.arc(0, 0, radius, 0, Math.PI * 2);
         targetCtx.clip();
 
-        // Sphere base (lower white shell)
         targetCtx.fillStyle = '#f8fafc';
         targetCtx.fillRect(-radius, -radius, radius * 2, radius * 2);
 
-        // Compute equator curve from yaw/pitch
         const yOff = Math.sin(pitch) * radius * 0.42;
         const tilt = Math.sin(yaw) * 0.24;
 
         targetCtx.save();
         targetCtx.rotate(tilt);
-        // Red upper dome
         targetCtx.fillStyle = '#ef4444';
         targetCtx.beginPath();
         targetCtx.arc(0, yOff, radius * 1.45, Math.PI, Math.PI * 2);
@@ -2863,13 +3043,11 @@
         targetCtx.closePath();
         targetCtx.fill();
 
-        // Subtle red highlight crescent
         targetCtx.fillStyle = 'rgba(255, 255, 255, 0.28)';
         targetCtx.beginPath();
         targetCtx.ellipse(-radius * 0.32, yOff - radius * 0.44, radius * 0.46, radius * 0.22, -0.35, 0, Math.PI * 2);
         targetCtx.fill();
 
-        // Curved black equator band
         targetCtx.strokeStyle = '#1f2937';
         targetCtx.lineWidth = Math.max(2.6, radius * 0.22);
         targetCtx.beginPath();
@@ -2877,7 +3055,6 @@
         targetCtx.quadraticCurveTo(0, yOff + Math.sin(pitch) * radius * 0.32, radius * 1.25, yOff);
         targetCtx.stroke();
 
-        // Center double-ring button shifted horizontally by yaw
         const bx = Math.sin(yaw) * radius * 0.56;
         const by = yOff + Math.sin(pitch) * radius * 0.16;
         const br = radius * 0.34;
@@ -2894,7 +3071,6 @@
         targetCtx.stroke();
         targetCtx.restore();
 
-        // Outer crisp rim
         targetCtx.restore();
         targetCtx.save();
         targetCtx.strokeStyle = '#1f2937';
@@ -2926,7 +3102,7 @@
           return;
         }
 
-        // Golden rare species: pure outer aura drawn BEHIND entity (no ctx.filter for iOS Safari compatibility, original colors stay 100% pure)
+        // Golden rare species: pure outer aura drawn BEHIND entity
         if (opts && opts.isGolden) {
           const gPulse = 0.5 + 0.5 * Math.sin(phase * 7.5);
           const auraR = r * (1.3 + gPulse * 0.14);
@@ -2939,25 +3115,1219 @@
           targetCtx.arc(0, 0, auraR * 1.25, 0, Math.PI * 2);
           targetCtx.fill();
         }
-
+        // Story mode enemy skill: purple poisoned outer edge
+        if (opts && opts.isPoisoned) {
+          const pPulse = 0.55 + 0.45 * Math.sin(phase * 9);
+          const pR = r * (1.26 + pPulse * 0.12);
+          const pAura = targetCtx.createRadialGradient(0, 0, r * 0.7, 0, 0, pR * 1.25);
+          pAura.addColorStop(0, 'rgba(168, 85, 247, 0.92)');
+          pAura.addColorStop(0.55, 'rgba(192, 132, 252, 0.42)');
+          pAura.addColorStop(1, 'rgba(168, 85, 247, 0)');
+          targetCtx.fillStyle = pAura;
+          targetCtx.beginPath();
+          targetCtx.arc(0, 0, pR * 1.25, 0, Math.PI * 2);
+          targetCtx.fill();
+        }
         if (themeId === 'ladybug') {
           if (!isCloseup) targetCtx.rotate(angle + Math.PI * 0.5);
           drawLadybug(targetCtx, r, info, phase, isCloseup);
         } else if (themeId === 'charizard') {
-          drawCharizardSharp(targetCtx, r, tier, phase, vx, isCloseup);
+          drawCharizardSharp(targetCtx, r, tier, phase, vx || 0, isCloseup);
         } else if (themeId === 'miffy') {
-          if (!isCloseup && vx > 0.1) targetCtx.scale(-1, 1);
           drawMiffyCrawling(targetCtx, r, info, phase, isCloseup);
+        } else if (themeId === 'carebears') {
+          drawCareBearCurvy(targetCtx, r, info, phase, isCloseup, vx || 0);
         } else if (themeId === 'digimon') {
-          const drawW = isCloseup ? 88 : (info.drawSize || r * 2);
-          drawDigimonSprite(targetCtx, tier, drawW, phase, vx, isCloseup);
+          const dw = isCloseup ? 72 : (info.drawSize || r * 2);
+          drawDigimonSprite(targetCtx, tier, dw, phase, vx || 0, isCloseup);
         } else if (themeId === 'gabumon') {
-          const drawW = isCloseup ? 88 : (info.drawSize || r * 2);
-          drawGabumonSprite(targetCtx, tier, drawW, phase, vx, isCloseup);
-        } else {
-          drawCareBearCurvy(targetCtx, r, info, phase, isCloseup, vx);
+          const dw = isCloseup ? 72 : (info.drawSize || r * 2);
+          drawGabumonSprite(targetCtx, tier, dw, phase, vx || 0, isCloseup);
         }
         targetCtx.restore();
+      }
+
+      // ============================================================
+      // 10b. Story Mode (1/6 Top Battle Area, Bushes, Trails, HP FX)
+      // ============================================================
+      function spawnStoryTrail(kind, startX, startY, endX, endY, value, opts) {
+        if (!story) return;
+        story.trails.push({
+          kind: kind, // 'hero_slash' | 'enemy_poison' | 'heal'
+          startX: startX,
+          startY: startY,
+          endX: endX,
+          endY: endY,
+          value: value || 0,
+          progress: 0,
+          speed: kind === 'heal' ? 2.6 : (kind === 'hero_slash' ? 3.2 : 2.1),
+          history: [{ x: startX, y: startY }],
+          arc: kind === 'heal' ? -30 : (kind === 'hero_slash' ? -24 : -18),
+          hitTier: opts && typeof opts.hitTier === 'number' ? opts.hitTier : 0,
+          target: opts && opts.target ? opts.target : null
+        });
+      }
+
+      function updateStory(dt) {
+        if (playMode !== 'story' || !story || gameState !== 'PLAYING') return;
+        story.elapsedSec += dt;
+        const bh = getStoryBattleHeight();
+        if (story.slashFxTimer > 0) story.slashFxTimer = Math.max(0, story.slashFxTimer - dt);
+        if (story.bushShakeTimer > 0) story.bushShakeTimer = Math.max(0, story.bushShakeTimer - dt);
+        if (story.heroHealFlash > 0) story.heroHealFlash = Math.max(0, story.heroHealFlash - dt);
+
+        // Smoothly lag display HP bars so players see HP draining / recovering
+        story.heroDisplayHp += (story.heroHp - story.heroDisplayHp) * Math.min(1, dt * 6);
+        if (Math.abs(story.heroDisplayHp - story.heroHp) < 0.25) story.heroDisplayHp = story.heroHp;
+        if (story.enemy) {
+          if (story.enemy.healFlash > 0) story.enemy.healFlash = Math.max(0, story.enemy.healFlash - dt);
+          story.enemy.displayHp += (story.enemy.hp - story.enemy.displayHp) * Math.min(1, dt * 6);
+          if (Math.abs(story.enemy.displayHp - story.enemy.hp) < 0.25) story.enemy.displayHp = story.enemy.hp;
+          if (story.enemy.visible && story.enemy.spawnAnim < 1) {
+            story.enemy.spawnAnim = Math.min(1, story.enemy.spawnAnim + dt * 3.4);
+          }
+        }
+
+        if (story.heroStateTimer > 0) {
+          story.heroStateTimer -= dt;
+          if (story.heroStateTimer <= 0 && story.heroState !== 'dead') story.heroState = story.phase === 'walk' ? 'walk' : 'idle';
+        }
+        if (story.enemy && story.enemy.stateTimer > 0) {
+          story.enemy.stateTimer -= dt;
+          if (story.enemy.stateTimer <= 0 && story.enemy.state !== 'dead') story.enemy.state = 'idle';
+        }
+        for (let i = story.fxParticles.length - 1; i >= 0; i--) {
+          const fp = story.fxParticles[i];
+          fp.life -= dt;
+          if (fp.life <= 0) { story.fxParticles.splice(i, 1); continue; }
+          fp.x += fp.vx * dt * 60;
+          fp.y += fp.vy * dt * 60;
+          fp.vy += dt * 3.5;
+        }
+        if (lowHpVignette) {
+          lowHpVignette.classList.toggle('hidden', story.heroHp <= 0 || story.heroHp > story.heroMaxHp * 0.35);
+        }
+        if (story.phase === 'enemy_dying') {
+          story.phaseTimer -= dt;
+          if (story.enemy) story.enemy.deathTimer += dt;
+          if (story.phaseTimer <= 0) {
+            if (story.enemy && story.enemy.isBoss) {
+              story.phase = 'victory';
+              if (story.level >= storyUnlockedLevel && story.level < 10) {
+                storyUnlockedLevel = story.level + 1;
+                saveStoryUnlocked();
+              }
+              playVictoryCelebration();
+              clearTitle.textContent = 'Victory! 第 ' + story.level + ' 關通關！';
+              clearSubtitle.textContent = story.level < 10 ? ('已解鎖第 ' + (story.level + 1) + ' 關森林深處') : '恭喜完成 10 關甲蟲冒險！';
+              if (clearStatLabel1) clearStatLabel1.textContent = '通關時間';
+              if (clearStatLabel2) clearStatLabel2.textContent = '剩餘血量';
+              if (clearStatLabel3) clearStatLabel3.textContent = '擊敗敵人';
+              clearStageScore.textContent = formatDuration(story.elapsedSec);
+              clearTotalScore.textContent = Math.max(0, Math.round(story.heroHp)) + ' / ' + story.heroMaxHp;
+              clearNextTarget.textContent = '5 / 5（含 Boss）';
+              nextStageBtn.textContent = '返回關卡選擇目錄';
+              stageClearModal.classList.remove('hidden');
+              gameState = 'CLEAR';
+              audio.stopBgm();
+            } else {
+              story.enemyIndex += 1;
+              story.enemy = createStoryEnemy(story.level, story.enemyIndex, story.enemyIndex >= 4);
+              story.phase = 'walk';
+              story.phaseTimer = 1.6;
+            }
+          }
+          return;
+        }
+        if (story.phase === 'hero_dying') {
+          story.heroDeathTimer += dt;
+          story.phaseTimer -= dt;
+          if (story.phaseTimer <= 0) {
+            story.phase = 'defeat';
+            if (lowHpVignette) lowHpVignette.classList.add('hidden');
+            triggerEndGame(false);
+            endTitle.textContent = '冒險失敗';
+            endEmoji.textContent = '💀';
+            endSummary.textContent = '第 ' + story.level + ' 關挑戰失敗，再試一次！';
+            const lbBlock = leaderboardList ? leaderboardList.parentElement : null;
+            if (lbBlock) lbBlock.classList.add('hidden');
+          }
+          return;
+        }
+        if (story.phase === 'walk') {
+          story.bgScroll += dt * 135;
+          story.heroState = 'walk';
+          story.phaseTimer -= dt;
+          if (story.phaseTimer <= 0) {
+            // Arrived at destination! Reveal enemy popping out of the bush
+            story.heroState = 'idle';
+            if (story.enemy) {
+              story.enemy.visible = true;
+              story.enemy.spawnAnim = 0.05;
+              story.bushShakeTimer = 0.65;
+              const ex = width * 0.78;
+              const ey = bh - 30;
+              for (let k = 0; k < 16; k++) {
+                story.fxParticles.push({
+                  x: ex + (Math.random() - 0.5) * 32,
+                  y: ey + (Math.random() - 0.5) * 14,
+                  vx: (Math.random() - 0.5) * 3.8,
+                  vy: -1.4 - Math.random() * 2.8,
+                  r: 4 + Math.random() * 2.5,
+                  color: k % 2 ? '#4ade80' : '#16a34a',
+                  life: 0.55,
+                  maxLife: 0.55
+                });
+              }
+              audio.playTone(320, 0.14, 0.07, 'triangle');
+              if (story.enemy.isBoss) {
+                story.phase = 'boss_intro';
+                story.phaseTimer = 1.6;
+                playBossWarningSound();
+              } else {
+                story.phase = 'battle';
+                story.phaseTimer = 0;
+              }
+            }
+          }
+          return;
+        }
+        if (story.phase === 'boss_intro') {
+          story.phaseTimer -= dt;
+          if (story.phaseTimer <= 0) {
+            story.phase = 'battle';
+            story.heroState = 'idle';
+          }
+          return;
+        }
+        if (story.phase === 'skill') {
+          story.phaseTimer -= dt;
+          if (story.phaseTimer <= 0) {
+            story.phase = 'battle';
+          }
+          return;
+        }
+        if (story.phase === 'battle' && story.enemy && story.enemy.state !== 'dead') {
+          story.enemy.attackCooldown -= dt;
+          if (story.enemy.attackCooldown <= 0) {
+            story.enemy.attackCooldown = story.enemy.baseCd || Math.max(2.8, 4.5 - story.level * 0.04);
+            story.enemy.state = 'attack';
+            story.enemy.stateTimer = 0.45;
+            const dmg = story.enemy.atk || (2 + Math.floor(story.level * 0.5));
+            spawnStoryTrail('enemy_poison', width * 0.74, bh - 34, width * 0.22, bh - 36, dmg);
+            audio.playTone(260, 0.16, 0.06, 'sawtooth');
+          }
+          story.enemy.skillCooldown -= dt;
+          if (story.enemy.skillCooldown <= 0) {
+            story.enemy.skillCooldown = story.enemy.baseSkillCd || Math.max(9.0, 14.0 - story.level * 0.08);
+            const sk = story.enemy.skill || 'poison';
+            story.phase = 'skill';
+            story.phaseTimer = 1.1;
+            if (sk === 'shield_regen') {
+              if (story.level >= 5 && story.enemy.shieldTier !== null && (story.enemy.shieldRegenUsed || 0) < 1 && story.enemy.shieldHits < (story.enemy.maxShieldHits || 2)) {
+                story.enemy.shieldRegenUsed = (story.enemy.shieldRegenUsed || 0) + 1;
+                story.enemy.shieldHits = Math.min(story.enemy.maxShieldHits || 2, story.enemy.shieldHits + 1);
+                const targetName = THEMES.ladybug.tiers[Math.min(story.enemy.shieldTier, 5)].name;
+                floatingTexts.push({ x: width * 0.78, y: bh - 56, text: '🛡️ 修復 1 層 ' + targetName + ' 護盾', color: '#38bdf8', life: 1.3, maxLife: 1.3, size: 18 });
+                audio.playTone(520, 0.2, 0.08, 'sine');
+              } else {
+                story.phase = 'battle';
+              }
+            } else if (sk === 'heal') {
+              const addHp = Math.round(story.enemy.maxHp * 0.12);
+              story.enemy.hp = Math.min(story.enemy.maxHp, story.enemy.hp + addHp);
+              story.enemy.healFlash = 0.55;
+              floatingTexts.push({ x: width * 0.78, y: bh - 56, text: '💚 回復 +' + addHp, color: '#4ade80', life: 1.2, maxLife: 1.2, size: 22 });
+              audio.playTone(660, 0.18, 0.08, 'triangle');
+            } else if (sk === 'frenzy') {
+              const dmg = story.enemy.atk || 4;
+              spawnStoryTrail('enemy_poison', width * 0.74, bh - 34, width * 0.22, bh - 36, dmg);
+              window.setTimeout(function () {
+                if (story && story.phase !== 'hero_dying' && story.enemy && story.enemy.state !== 'dead') {
+                  spawnStoryTrail('enemy_poison', width * 0.74, bh - 34, width * 0.22, bh - 36, dmg);
+                }
+              }, 260);
+              floatingTexts.push({ x: width * 0.5, y: bh + 44, text: '⚡ ' + story.enemy.name + ' 狂暴二連擊！', color: '#f472b6', life: 1.3, maxLife: 1.3, size: 22 });
+              audio.playTone(340, 0.22, 0.09, 'sawtooth');
+            } else {
+              story.poisonAttacksLeft = 3;
+              const normals = entities.filter(function (e) { return !e.isBomb; });
+              const poisonCount = Math.min(3 + Math.floor(story.level / 3), normals.length);
+              const startX = width * 0.78;
+              const startY = bh - 32;
+              for (let i = 0; i < poisonCount; i++) {
+                const target = normals[Math.floor(Math.random() * normals.length)];
+                if (target) {
+                  story.skillProjectiles.push({
+                    x: startX, y: startY, startX: startX, startY: startY, target: target, progress: 0
+                  });
+                }
+              }
+              floatingTexts.push({ x: width * 0.5, y: bh + 44, text: '☠️ ' + story.enemy.name + ' 施放毒霧！', color: '#d8b4fe', life: 1.3, maxLife: 1.3, size: 22 });
+            }
+          }
+        }
+
+        // Update luminous glowing trails (hero white slash / enemy poison / golden green heal)
+        for (let i = story.trails.length - 1; i >= 0; i--) {
+          const tr = story.trails[i];
+          tr.progress = Math.min(1, tr.progress + dt * tr.speed);
+          const x = tr.startX + (tr.endX - tr.startX) * tr.progress;
+          const y = tr.startY + (tr.endY - tr.startY) * tr.progress + Math.sin(tr.progress * Math.PI) * tr.arc;
+          tr.history.push({ x: x, y: y });
+          if (tr.history.length > 14) tr.history.shift();
+          if (tr.progress >= 1) {
+            story.trails.splice(i, 1);
+            if (tr.kind === 'hero_slash') {
+              if (story.enemy && story.enemy.state !== 'dead') {
+                const e = story.enemy;
+                if (e.shieldHits > 0 && e.shieldTier !== null) {
+                  if (tr.hitTier >= e.shieldTier) {
+                    e.shieldHits = Math.max(0, e.shieldHits - 1);
+                    if (e.shieldHits === 0) {
+                      floatingTexts.push({ x: tr.endX, y: tr.endY - 18, text: '💥 護盾擊破！', color: '#38bdf8', life: 1.2, maxLife: 1.2, size: 22 });
+                      audio.playGlassShatter();
+                    } else {
+                      floatingTexts.push({ x: tr.endX, y: tr.endY - 18, text: '🛡️ 護盾 -1 (剩' + e.shieldHits + ')', color: '#7dd3fc', life: 0.95, maxLife: 0.95, size: 19 });
+                      audio.playTone(480, 0.14, 0.08, 'triangle');
+                    }
+                  } else {
+                    const targetName = THEMES.ladybug.tiers[Math.min(e.shieldTier, 5)].name;
+                    floatingTexts.push({ x: tr.endX, y: tr.endY - 18, text: '🛡️ 需合成 ' + targetName + '！', color: '#94a3b8', life: 1.0, maxLife: 1.0, size: 18 });
+                    audio.playTone(190, 0.12, 0.07, 'square');
+                  }
+                } else {
+                  e.hp = Math.max(0, e.hp - tr.value);
+                  floatingTexts.push({ x: tr.endX, y: tr.endY - 10, text: '-' + tr.value, color: '#fde047', life: 0.9, maxLife: 0.9, size: 22 });
+                }
+                e.state = 'hurt';
+                e.stateTimer = 0.35;
+                story.slashFxTimer = 0.28;
+                for (let k = 0; k < 14; k++) {
+                  story.fxParticles.push({ x: tr.endX, y: tr.endY, vx: (Math.random() - 0.5) * 4.5, vy: -1 - Math.random() * 2.8, r: 4, color: k % 2 ? '#ffffff' : '#fde047', life: 0.45, maxLife: 0.45 });
+                }
+                if (e.hp <= 0) {
+                  e.state = 'dead';
+                  e.deathTimer = 0;
+                  story.phase = 'enemy_dying';
+                  story.phaseTimer = e.isBoss ? 2.4 : 0.95;
+                  const pCount = e.isBoss ? 48 : 22;
+                  for (let k = 0; k < pCount; k++) {
+                    story.fxParticles.push({ x: width * 0.78, y: tr.endY, vx: (Math.random() - 0.5) * (e.isBoss ? 7.5 : 5), vy: -1.5 - Math.random() * (e.isBoss ? 5.2 : 3), r: e.isBoss ? 6 : 4.5, color: k % 3 === 0 ? '#fde047' : (k % 3 === 1 ? '#ef4444' : '#f472b6'), life: e.isBoss ? 1.8 : 0.75, maxLife: e.isBoss ? 1.8 : 0.75 });
+                  }
+                  audio.playTone(620, 0.2, 0.08, 'triangle');
+                  if (e.isBoss) { audio.playGlassShatter(); }
+                }
+              }
+            } else if (tr.kind === 'enemy_poison') {
+              story.heroHp = Math.max(0, story.heroHp - tr.value);
+              story.heroState = 'hurt';
+              story.heroStateTimer = 0.35;
+              for (let k = 0; k < 10; k++) {
+                story.fxParticles.push({ x: width * 0.22, y: bh - 34, vx: (Math.random() - 0.5) * 4, vy: -1 - Math.random() * 2.5, r: 4, color: '#c084fc', life: 0.45, maxLife: 0.45 });
+              }
+              floatingTexts.push({ x: width * 0.22, y: bh - 10, text: '-' + tr.value, color: '#f87171', life: 0.9, maxLife: 0.9, size: 22 });
+              audio.playTone(170, 0.2, 0.08, 'square');
+              if (story.heroHp <= 0) {
+                story.phase = 'hero_dying';
+                story.phaseTimer = 1.25;
+                story.heroState = 'dead';
+                story.heroDeathTimer = 0;
+                for (let k = 0; k < 22; k++) {
+                  story.fxParticles.push({ x: width * 0.2, y: bh - 34, vx: (Math.random() - 0.5) * 5, vy: -1.5 - Math.random() * 3.5, r: 5, color: k % 2 ? '#ef4444' : '#fde047', life: 0.9, maxLife: 0.9 });
+                }
+                audio.playGlassShatter();
+              }
+            } else if (tr.kind === 'heal') {
+              story.heroHp = Math.min(story.heroMaxHp, story.heroHp + tr.value);
+              story.heroHealFlash = 0.55;
+              floatingTexts.push({ x: width * 0.5, y: bh + 28, text: '+' + tr.value + ' HP ✨', color: '#4ade80', life: 1.2, maxLife: 1.2, size: 22 });
+              audio.playTone(740, 0.14, 0.07, 'sine');
+              audio.playTone(987.77, 0.22, 0.07, 'triangle');
+            }
+          }
+        }
+
+        // Enemy poison skill projectiles (from enemy to lasso-area targets)
+        for (let i = story.skillProjectiles.length - 1; i >= 0; i--) {
+          const sp = story.skillProjectiles[i];
+          sp.progress = Math.min(1, sp.progress + dt * 2.4);
+          const tx = sp.target ? sp.target.x : sp.startX;
+          const ty = sp.target ? sp.target.y : sp.startY;
+          sp.x = sp.startX + (tx - sp.startX) * sp.progress;
+          sp.y = sp.startY + (ty - sp.startY) * sp.progress - Math.sin(sp.progress * Math.PI) * 35;
+          if (sp.progress >= 1) {
+            story.skillProjectiles.splice(i, 1);
+            if (sp.target && entities.indexOf(sp.target) !== -1) {
+              sp.target.isPoisoned = true;
+              spawnBurst(sp.target.x, sp.target.y, '#c084fc', 10, false);
+            }
+          }
+        }
+      }
+
+      // ============================================================================
+      // ChibiBoyV5Renderer — 精修 3D 捕蟲網專版 (故事模式主角)
+      // ============================================================================
+      const ChibiBoyV5Renderer = {
+        palette: {
+          ink: '#2C1A11',
+          capRed: '#E63946',
+          capShade: '#B4202D',
+          capLight: '#FF7D87',
+          hair: '#6B4226',
+          hairShade: '#472814',
+          hairLight: '#A8734A',
+          skin: '#FFE0C2',
+          skinShade: '#EAB185',
+          cheek: '#FF9494',
+          irisTop: '#3E2212',
+          irisBottom: '#8C5230',
+          sweater: '#3D9956',
+          sweaterShade: '#266E39',
+          sweaterRim: '#75C98B',
+          stripe: '#E63946',
+          shorts: '#3E5C76',
+          shortsShade: '#283D50',
+          stitch: '#F4D35E',
+          sock: '#FFFDF9',
+          shoeRed: '#E63946',
+          shoeWhite: '#FFFDF9',
+          sole: '#C9C0B5',
+          wood: '#A66F46',
+          woodShade: '#724626',
+          woodLight: '#D5A67A',
+          cork: '#C89D72',
+          gripTape: '#3B281E',
+          brass: '#E2B857',
+          brassShade: '#9C7423',
+          brassLight: '#FFF0B8',
+          rimFront: '#EBF2F7',
+          rimBack: '#7E91A3',
+          netDepth: 'rgba(110, 145, 168, 0.36)',
+          netMid: 'rgba(222, 240, 248, 0.62)',
+          netBottom: 'rgba(248, 253, 255, 0.42)',
+          netGrid: 'rgba(112, 146, 168, 0.42)',
+          fxYellow: '#FFD166',
+          fxWhite: '#FFFFFF'
+        },
+        stroke: { outer: 4.0, inner: 2.0, fine: 1.4 },
+
+        draw(ctx, x, y, scale, state, t) {
+          if (scale === undefined) scale = 1;
+          if (state === undefined) state = 'idle';
+          if (t === undefined) t = 0;
+          ctx.save();
+          ctx.translate(x, y);
+          ctx.scale(scale, scale);
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+
+          const p = this._getPose(state, t);
+
+          ctx.save();
+          ctx.fillStyle = 'rgba(15, 10, 8, 0.28)';
+          ctx.beginPath();
+          ctx.ellipse(0, 3, p.isDead ? 60 : 38, 10, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+
+          if (p.isDead) {
+            ctx.save();
+            ctx.translate(42, -1);
+            ctx.rotate(0.14);
+            this._drawRefined3DNet(ctx, 0, 0, 0.08, 0, true);
+            ctx.restore();
+          }
+
+          ctx.save();
+          ctx.translate(p.offsetX, p.bobY);
+          ctx.rotate(p.bodyTilt);
+
+          this._drawLeg(ctx, -10, -24, p.backLegAng, true);
+          this._drawArm(ctx, -13, -52, p.backArmAng, true);
+
+          if (!p.isDead) {
+            ctx.save();
+            ctx.translate(8, -46);
+            ctx.rotate(p.netAng);
+            this._drawRefined3DNet(ctx, 0, 0, p.netLag, p.swingArc, false);
+            ctx.restore();
+          }
+
+          this._drawShorts(ctx, 0, -32);
+          this._drawSweater(ctx, 0, -61);
+          this._drawNeck(ctx, 2, -65);
+          this._drawHeadGroup(ctx, 3, -95, p.headTilt, p.expression, p.blinking);
+          this._drawLeg(ctx, 9, -24, p.frontLegAng, false);
+
+          ctx.save();
+          ctx.translate(8, -49);
+          ctx.rotate(p.frontArmAng);
+          this._drawArm(ctx, 0, 0, 0, false);
+          if (!p.isDead) {
+            this._drawGrippingFingers(ctx, 18, 0);
+          }
+          ctx.restore();
+
+          if (p.whiteFlash) {
+            ctx.fillStyle = p.flashRed ? 'rgba(244, 63, 94, 0.35)' : 'rgba(255, 255, 255, 0.55)';
+            ctx.beginPath();
+            ctx.ellipse(2, -68, 48, 58, 0, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+
+          if (state === 'hurt') {
+            this._drawImpactStar(ctx, 48, -108, 17, t);
+          } else if (state === 'dead') {
+            this._drawDizzyHalo(ctx, -22, -108, t);
+          }
+          ctx.restore();
+        },
+
+        _getPose(state, t) {
+          const p = {
+            offsetX: 0, bobY: 0, bodyTilt: 0, headTilt: 0,
+            backLegAng: -0.14, frontLegAng: 0.12,
+            backArmAng: 0.24, frontArmAng: -0.34,
+            netAng: -0.32, netLag: 0, swingArc: 0,
+            whiteFlash: false, flashRed: false, isDead: false,
+            blinking: (t % 3.6) > 3.44,
+            expression: 'idle'
+          };
+          switch (state) {
+            case 'idle': {
+              const b = Math.sin(t * 3.0);
+              p.bobY = b * 2.2;
+              p.headTilt = Math.sin(t * 2.2) * 0.02;
+              p.frontArmAng = -0.34 + b * 0.04;
+              p.backArmAng = 0.22 - b * 0.03;
+              p.netAng = -0.32 + b * 0.04;
+              p.netLag = Math.sin(t * 2.4 - 0.5) * 0.08;
+              break;
+            }
+            case 'walk': {
+              const w = t * 9.0, s = Math.sin(w);
+              p.bobY = -Math.abs(s) * 8.5;
+              p.bodyTilt = 0.09 + Math.cos(w) * 0.03;
+              p.backLegAng = -s * 0.56;
+              p.frontLegAng = s * 0.56;
+              p.backArmAng = -s * 0.48;
+              p.frontArmAng = -0.26 + s * 0.14;
+              p.netAng = -0.24 + s * 0.14;
+              p.netLag = Math.cos(w) * 0.24;
+              break;
+            }
+            case 'attack': {
+              const cyc = (t % 0.78) / 0.78;
+              p.expression = 'attack';
+              p.backLegAng = -0.28; p.frontLegAng = 0.26;
+              if (cyc < 0.28) {
+                const k = cyc / 0.28;
+                p.bodyTilt = -0.22 * k;
+                p.frontArmAng = -0.34 - 1.12 * k;
+                p.netAng = -0.32 - 1.12 * k;
+                p.netLag = 0.30 * k;
+              } else if (cyc < 0.62) {
+                const k = (cyc - 0.28) / 0.34, s = Math.sin(k * Math.PI);
+                p.bodyTilt = -0.22 + 0.56 * Math.min(1, k * 1.45);
+                p.frontArmAng = -1.46 + 2.40 * Math.min(1, k * 1.38);
+                p.netAng = p.frontArmAng + 0.08;
+                p.netLag = -0.55 * s;
+                p.swingArc = s;
+                p.offsetX = s * 8;
+                p.bobY = -s * 5;
+              } else {
+                const k = (cyc - 0.62) / 0.38;
+                p.bodyTilt = 0.34 * (1 - k);
+                p.frontArmAng = 0.94 - 1.28 * k;
+                p.netAng = p.frontArmAng + 0.02 * (1 - k);
+                p.netLag = -0.14 * (1 - k);
+              }
+              break;
+            }
+            case 'hurt': {
+              p.expression = 'hurt';
+              p.offsetX = Math.sin(t * 50) * 5 - 5;
+              p.bodyTilt = -0.26; p.headTilt = -0.10;
+              p.backLegAng = -0.24; p.frontLegAng = -0.36;
+              p.backArmAng = -0.78; p.frontArmAng = -0.82;
+              p.netAng = -0.96; p.netLag = 0.32;
+              const step = Math.floor(t * 16);
+              p.whiteFlash = step % 2 === 0;
+              p.flashRed = step % 4 === 2;
+              break;
+            }
+            case 'dead': {
+              p.isDead = true; p.expression = 'dead';
+              p.bobY = 26; p.bodyTilt = -0.62; p.headTilt = 0.22;
+              p.backLegAng = 1.05; p.frontLegAng = 1.24;
+              p.backArmAng = 0.80; p.frontArmAng = 0.72;
+              break;
+            }
+          }
+          return p;
+        },
+
+        _drawRefined3DNet(ctx, x, y, sway, arcAlpha, dropped) {
+          const pal = this.palette;
+          ctx.save();
+          ctx.translate(x, y);
+
+          if (arcAlpha > 0.1) {
+            ctx.save();
+            const arcG = ctx.createLinearGradient(0, -82, 95, 24);
+            arcG.addColorStop(0, 'rgba(255,255,255,0)');
+            arcG.addColorStop(0.5, 'rgba(224,247,250,' + (arcAlpha * 0.85) + ')');
+            arcG.addColorStop(1, 'rgba(255,255,255,0)');
+            ctx.strokeStyle = arcG;
+            ctx.lineWidth = 14;
+            ctx.beginPath();
+            ctx.arc(10, 0, 92, -0.84, 0.28);
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          ctx.fillStyle = pal.cork;
+          ctx.strokeStyle = pal.ink;
+          ctx.lineWidth = 3.2;
+          ctx.beginPath();
+          ctx.roundRect(-14, -4.8, 9, 9.6, 3.5);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = pal.wood;
+          ctx.beginPath();
+          ctx.roundRect(-8, -4.2, 74, 8.4, 4);
+          ctx.fill();
+          ctx.save();
+          ctx.clip();
+          ctx.fillStyle = pal.woodShade;
+          ctx.fillRect(-8, 1.0, 74, 4.5);
+          ctx.fillStyle = pal.woodLight;
+          ctx.fillRect(-8, -3.5, 74, 2.0);
+          ctx.strokeStyle = 'rgba(70, 38, 18, 0.22)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(18, -0.8); ctx.quadraticCurveTo(36, 1.2, 54, -0.8);
+          ctx.stroke();
+          ctx.fillStyle = pal.gripTape;
+          for (let gx = -2; gx <= 12; gx += 4.6) {
+            ctx.fillRect(gx, -5, 2.3, 10);
+          }
+          ctx.restore();
+
+          ctx.strokeStyle = pal.ink;
+          ctx.lineWidth = this.stroke.outer - 0.4;
+          ctx.beginPath();
+          ctx.roundRect(-8, -4.2, 74, 8.4, 4);
+          ctx.stroke();
+
+          const ferruleG = ctx.createLinearGradient(58, -6, 58, 6);
+          ferruleG.addColorStop(0, pal.brassLight);
+          ferruleG.addColorStop(0.5, pal.brass);
+          ferruleG.addColorStop(1, pal.brassShade);
+          ctx.fillStyle = ferruleG;
+          ctx.strokeStyle = pal.ink;
+          ctx.lineWidth = 2.6;
+          ctx.beginPath();
+          ctx.roundRect(57, -5.6, 11.5, 11.2, 2.5);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.save();
+          ctx.translate(88, 0);
+          const rx = 20;
+          const ry = 25;
+          const tilt = 0.22;
+          const bagDepth = dropped ? 34 : 46;
+          const swingX = sway * 18;
+          const swingY = (dropped ? 16 : 22) + Math.abs(sway) * 6;
+
+          ctx.strokeStyle = pal.ink;
+          ctx.lineWidth = 7.4;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, rx, ry, tilt, Math.PI * 0.5, Math.PI * 1.5);
+          ctx.stroke();
+
+          ctx.strokeStyle = pal.rimBack;
+          ctx.lineWidth = 3.2;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, rx, ry, tilt, Math.PI * 0.5, Math.PI * 1.5);
+          ctx.stroke();
+
+          const drawUBagPath = function () {
+            ctx.beginPath();
+            ctx.moveTo(-2, -ry + 1);
+            ctx.bezierCurveTo(
+              rx * 0.8 + bagDepth * 0.35 + swingX * 0.3, -ry * 0.25 + swingY * 0.3,
+              bagDepth * 0.92 + swingX, ry * 0.45 + swingY * 0.6,
+              bagDepth * 0.48 + swingX, ry * 0.92 + swingY * 0.65
+            );
+            ctx.bezierCurveTo(
+              bagDepth * 0.12 + swingX * 0.6, ry * 1.18 + swingY * 0.6,
+              -6, ry * 1.05 + swingY * 0.2,
+              -2, ry - 1
+            );
+            ctx.ellipse(0, 0, rx, ry, tilt, Math.PI * 0.5, Math.PI * 1.5);
+            ctx.closePath();
+          };
+
+          const bagGrad = ctx.createLinearGradient(-8, -8, bagDepth * 0.85 + swingX, ry + swingY * 0.5);
+          bagGrad.addColorStop(0, pal.netDepth);
+          bagGrad.addColorStop(0.45, pal.netMid);
+          bagGrad.addColorStop(1, pal.netBottom);
+          ctx.fillStyle = bagGrad;
+          drawUBagPath();
+          ctx.fill();
+
+          ctx.save();
+          drawUBagPath();
+          ctx.clip();
+          ctx.strokeStyle = pal.netGrid;
+          ctx.lineWidth = 1.35;
+          [-14, -4, 6, 15].forEach(function (offsetY) {
+            ctx.beginPath();
+            ctx.moveTo(-4, offsetY);
+            ctx.quadraticCurveTo(
+              bagDepth * 0.42 + swingX * 0.6,
+              offsetY * 0.65 + swingY * 0.45 + 6,
+              bagDepth * 0.45 + swingX * 0.9,
+              ry * 0.92 + swingY * 0.6
+            );
+            ctx.stroke();
+          });
+          [0.26, 0.52, 0.78].forEach(function (frac) {
+            ctx.beginPath();
+            const startX = -10 + frac * (bagDepth * 0.48 + swingX * 0.75);
+            const startY = -ry * (1 - frac * 0.55) + frac * (swingY * 0.25);
+            const ctrlX = startX + 18 * (1 - frac * 0.35);
+            const ctrlY = startY + ry * (1.2 - frac * 0.35);
+            const endX = startX - 2 + frac * 14;
+            const endY = startY + ry * (1.55 - frac * 0.45);
+            ctx.moveTo(startX, startY);
+            ctx.quadraticCurveTo(ctrlX, ctrlY, endX, endY);
+            ctx.stroke();
+          });
+          ctx.restore();
+
+          ctx.strokeStyle = 'rgba(44, 26, 17, 0.55)';
+          ctx.lineWidth = 2.2;
+          drawUBagPath();
+          ctx.stroke();
+
+          ctx.strokeStyle = pal.ink;
+          ctx.lineWidth = 8.0;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, rx, ry, tilt, -Math.PI * 0.5, Math.PI * 0.5);
+          ctx.stroke();
+
+          ctx.strokeStyle = pal.rimFront;
+          ctx.lineWidth = 4.0;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, rx, ry, tilt, -Math.PI * 0.5, Math.PI * 0.5);
+          ctx.stroke();
+
+          ctx.strokeStyle = '#FFFFFF';
+          ctx.lineWidth = 1.9;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, rx - 0.4, ry - 0.4, tilt, -Math.PI * 0.42, Math.PI * 0.08);
+          ctx.stroke();
+
+          ctx.restore();
+          ctx.restore();
+        },
+
+        _drawNeck(ctx, x, y) {
+          ctx.save(); ctx.translate(x, y);
+          ctx.fillStyle = this.palette.skinShade;
+          ctx.strokeStyle = this.palette.ink; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.roundRect(-7, -4, 14, 10, 4); ctx.fill(); ctx.stroke();
+          ctx.restore();
+        },
+
+        _drawSweater(ctx, x, y) {
+          const pal = this.palette;
+          ctx.save(); ctx.translate(x, y);
+          const path = function () {
+            ctx.beginPath();
+            ctx.moveTo(-20, 0);
+            ctx.quadraticCurveTo(0, -4, 21, 0);
+            ctx.quadraticCurveTo(27, 16, 23, 33);
+            ctx.quadraticCurveTo(0, 36, -22, 33);
+            ctx.quadraticCurveTo(-26, 16, -20, 0);
+            ctx.closePath();
+          };
+          ctx.fillStyle = pal.sweater; path(); ctx.fill();
+          ctx.save(); path(); ctx.clip();
+          ctx.fillStyle = pal.stripe;
+          ctx.beginPath();
+          ctx.moveTo(-28, 12); ctx.quadraticCurveTo(2, 17, 28, 12);
+          ctx.lineTo(28, 22); ctx.quadraticCurveTo(2, 27, -28, 22);
+          ctx.closePath(); ctx.fill();
+          ctx.fillStyle = 'rgba(0,0,0,0.18)';
+          ctx.fillRect(-26, -4, 16, 42);
+          ctx.strokeStyle = pal.sweaterRim; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.moveTo(19, 3); ctx.quadraticCurveTo(23, 15, 20, 29); ctx.stroke();
+          ctx.fillStyle = pal.sweaterShade;
+          ctx.fillRect(-24, 29, 50, 7);
+          ctx.strokeStyle = 'rgba(0,0,0,0.22)'; ctx.lineWidth = 1.2;
+          for (let rx = -18; rx <= 18; rx += 6) {
+            ctx.beginPath(); ctx.moveTo(rx, 29); ctx.lineTo(rx, 36); ctx.stroke();
+          }
+          ctx.restore();
+          ctx.fillStyle = pal.sweaterShade;
+          ctx.strokeStyle = pal.ink; ctx.lineWidth = this.stroke.inner;
+          ctx.beginPath(); ctx.ellipse(1, 0, 12.5, 4.5, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.strokeStyle = pal.ink; ctx.lineWidth = this.stroke.outer;
+          path(); ctx.stroke();
+          ctx.restore();
+        },
+
+        _drawShorts(ctx, x, y) {
+          const pal = this.palette;
+          ctx.save(); ctx.translate(x, y);
+          ctx.fillStyle = pal.shorts;
+          ctx.beginPath(); ctx.roundRect(-21, 0, 42, 20, 8); ctx.fill();
+          ctx.save(); ctx.clip();
+          ctx.fillStyle = pal.shortsShade; ctx.fillRect(-22, 0, 16, 22);
+          ctx.strokeStyle = pal.ink; ctx.lineWidth = this.stroke.fine;
+          ctx.beginPath(); ctx.moveTo(8, 2); ctx.quadraticCurveTo(10, 10, 7, 15); ctx.stroke();
+          ctx.restore();
+          ctx.strokeStyle = pal.stitch; ctx.lineWidth = this.stroke.fine;
+          ctx.setLineDash([2.5, 2.5]);
+          ctx.beginPath();
+          ctx.moveTo(-19, 15); ctx.lineTo(19, 15);
+          ctx.moveTo(14, 2); ctx.quadraticCurveTo(13, 8, 20, 8);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.strokeStyle = pal.ink; ctx.lineWidth = this.stroke.outer;
+          ctx.beginPath(); ctx.roundRect(-21, 0, 42, 20, 8); ctx.stroke();
+          ctx.restore();
+        },
+
+        _drawLeg(ctx, x, y, ang, isBack) {
+          const pal = this.palette;
+          ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
+          if (isBack) ctx.filter = 'brightness(0.82)';
+          ctx.fillStyle = isBack ? pal.shortsShade : pal.shorts;
+          ctx.strokeStyle = pal.ink; ctx.lineWidth = this.stroke.outer;
+          ctx.beginPath(); ctx.roundRect(-7.5, -2, 15, 11, 4); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = pal.skin; ctx.lineWidth = this.stroke.outer - 0.3;
+          ctx.beginPath(); ctx.roundRect(-5.5, 7, 11, 10, 4); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = pal.sock; ctx.lineWidth = 2;
+          ctx.fillRect(-5.5, 12.5, 11, 4.5); ctx.strokeRect(-5.5, 12.5, 11, 4.5);
+          const shoe = function () {
+            ctx.beginPath();
+            ctx.moveTo(-9, 16); ctx.lineTo(7, 16);
+            ctx.quadraticCurveTo(17, 17, 18, 24.5); ctx.lineTo(-9, 24.5); ctx.closePath();
+          };
+          ctx.fillStyle = pal.shoeWhite; shoe(); ctx.fill();
+          ctx.save(); shoe(); ctx.clip();
+          ctx.fillStyle = pal.shoeRed; ctx.fillRect(-10, 15, 22, 6.2);
+          ctx.fillStyle = pal.sole; ctx.fillRect(-10, 21.8, 30, 3.5);
+          ctx.fillStyle = '#FFF';
+          ctx.beginPath(); ctx.ellipse(13, 19.8, 3.5, 2.0, -0.2, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+          ctx.strokeStyle = pal.ink; ctx.lineWidth = this.stroke.outer;
+          shoe(); ctx.stroke();
+          ctx.strokeStyle = '#FFF'; ctx.lineWidth = 1.8;
+          ctx.beginPath(); ctx.moveTo(4, 17); ctx.lineTo(8, 19); ctx.moveTo(1, 18.5); ctx.lineTo(5, 20.5); ctx.stroke();
+          ctx.restore();
+        },
+
+        _drawArm(ctx, x, y, ang, isBack) {
+          const pal = this.palette;
+          ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
+          if (isBack) ctx.filter = 'brightness(0.82)';
+          ctx.fillStyle = pal.sweater; ctx.strokeStyle = pal.ink; ctx.lineWidth = this.stroke.outer;
+          ctx.beginPath(); ctx.roundRect(-6, -7, 22, 14, 7); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = pal.sweaterShade; ctx.lineWidth = this.stroke.inner;
+          ctx.beginPath(); ctx.roundRect(11, -6.8, 5.5, 13.6, 2.2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = pal.skin; ctx.lineWidth = this.stroke.outer - 0.3;
+          ctx.beginPath(); ctx.arc(20, 0, 7.6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.restore();
+        },
+
+        _drawGrippingFingers(ctx, x, y) {
+          const pal = this.palette;
+          ctx.save(); ctx.translate(x, y);
+          ctx.fillStyle = pal.skin; ctx.strokeStyle = pal.ink; ctx.lineWidth = 2.4;
+          for (let i = 0; i < 3; i++) {
+            ctx.beginPath(); ctx.ellipse(-1 + i * 3.5, 0, 3.0, 4.6, 0.25, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          }
+          ctx.restore();
+        },
+
+        _drawHeadGroup(ctx, x, y, tilt, expression, blinking) {
+          ctx.save(); ctx.translate(x, y); ctx.rotate(tilt);
+          this._drawHeadOnly(ctx, 0, 0, expression, blinking);
+          this._drawCap(ctx, 0, -2);
+          ctx.restore();
+        },
+
+        _drawHeadOnly(ctx, x, y, expression, blinking) {
+          const pal = this.palette;
+          ctx.save(); ctx.translate(x, y);
+          ctx.fillStyle = pal.skinShade; ctx.strokeStyle = pal.ink; ctx.lineWidth = this.stroke.outer;
+          ctx.beginPath(); ctx.arc(-28, 7, 8.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.strokeStyle = '#C98A63'; ctx.lineWidth = this.stroke.inner;
+          ctx.beginPath(); ctx.arc(-27, 7, 3.8, 0.2, Math.PI * 1.4); ctx.stroke();
+          ctx.fillStyle = pal.skin; ctx.strokeStyle = pal.ink; ctx.lineWidth = this.stroke.outer;
+          ctx.beginPath(); ctx.ellipse(0, 5, 32, 28, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.save(); ctx.clip();
+          ctx.fillStyle = pal.skinShade;
+          ctx.beginPath(); ctx.ellipse(-18, 22, 26, 20, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = 'rgba(80, 40, 20, 0.14)';
+          ctx.beginPath(); ctx.ellipse(4, -10, 32, 11, 0.05, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+          ctx.beginPath(); ctx.ellipse(0, 5, 32, 28, 0, 0, Math.PI * 2); ctx.stroke();
+          ctx.fillStyle = pal.cheek; ctx.globalAlpha = 0.62;
+          ctx.beginPath();
+          ctx.ellipse(19, 13.5, 6.8, 4.0, 0, 0, Math.PI * 2);
+          ctx.ellipse(-4, 13.5, 5.2, 3.4, 0, 0, Math.PI * 2);
+          ctx.fill(); ctx.globalAlpha = 1;
+          ctx.fillStyle = pal.hair;
+          ctx.beginPath();
+          ctx.arc(-2, -1, 33, Math.PI * 0.72, Math.PI * 1.98);
+          ctx.quadraticCurveTo(22, 2, 12, -8);
+          ctx.quadraticCurveTo(4, 3, -6, -9);
+          ctx.quadraticCurveTo(-18, 2, -28, 8);
+          ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.strokeStyle = pal.hairLight; ctx.lineWidth = 3.2;
+          ctx.beginPath(); ctx.arc(-3, -3, 25, Math.PI * 1.15, Math.PI * 1.55); ctx.stroke();
+          ctx.strokeStyle = pal.ink; ctx.fillStyle = pal.ink; ctx.lineWidth = 3.4;
+          if (expression === 'hurt') {
+            ctx.beginPath();
+            ctx.moveTo(9, 1); ctx.lineTo(16, 5.5); ctx.lineTo(9, 10);
+            ctx.moveTo(-4, 1); ctx.lineTo(2, 5.5); ctx.lineTo(-4, 10);
+            ctx.stroke();
+            ctx.fillStyle = pal.capRed;
+            ctx.beginPath(); ctx.ellipse(12, 19, 5, 4.2, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          } else if (expression === 'dead') {
+            ctx.beginPath();
+            ctx.moveTo(10, 2); ctx.lineTo(18, 9); ctx.moveTo(18, 2); ctx.lineTo(10, 9);
+            ctx.moveTo(-5, 2); ctx.lineTo(2, 9); ctx.moveTo(2, 2); ctx.lineTo(-5, 9);
+            ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(5, 19); ctx.quadraticCurveTo(9, 16, 13, 19); ctx.quadraticCurveTo(16, 22, 19, 19); ctx.stroke();
+          } else if (blinking) {
+            ctx.beginPath();
+            ctx.moveTo(10, 5.5); ctx.lineTo(19, 5.5); ctx.moveTo(-5, 5.5); ctx.lineTo(3, 5.5);
+            ctx.stroke();
+            ctx.beginPath(); ctx.arc(10, 14.5, 5.2, 0.2, Math.PI * 0.78); ctx.stroke();
+          } else {
+            const drawEye = function (ex, ey, rx, ry) {
+              const ig = ctx.createLinearGradient(ex, ey - ry, ex, ey + ry);
+              ig.addColorStop(0, pal.irisTop); ig.addColorStop(1, pal.irisBottom);
+              ctx.fillStyle = ig;
+              ctx.beginPath(); ctx.ellipse(ex, ey, rx, ry, 0, 0, Math.PI * 2); ctx.fill();
+              ctx.fillStyle = '#FFF';
+              ctx.beginPath();
+              ctx.arc(ex + 1.5, ey - 2.1, 2.1, 0, Math.PI * 2);
+              ctx.arc(ex - 1.1, ey + 2.0, 1.0, 0, Math.PI * 2);
+              ctx.fill();
+            };
+            drawEye(15, 5.5, 4.3, 6.2);
+            drawEye(0, 5.5, 3.6, 5.4);
+            if (expression === 'attack') {
+              ctx.beginPath(); ctx.moveTo(9, -5); ctx.lineTo(21, -1.5); ctx.moveTo(-6, -2); ctx.lineTo(4, -5); ctx.stroke();
+              ctx.fillStyle = pal.capRed;
+              ctx.beginPath(); ctx.ellipse(11, 18.5, 5.5, 4.5, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            } else {
+              ctx.lineWidth = 2.8;
+              ctx.beginPath(); ctx.arc(9.5, 14, 5.5, 0.15, Math.PI * 0.78); ctx.stroke();
+            }
+          }
+          ctx.restore();
+        },
+
+        _drawCap(ctx, x, y) {
+          const pal = this.palette;
+          ctx.save(); ctx.translate(x, y);
+          ctx.fillStyle = pal.capShade; ctx.strokeStyle = pal.ink; ctx.lineWidth = 2.5;
+          ctx.beginPath(); ctx.roundRect(-39, -10, 9, 5, 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = pal.capRed; ctx.lineWidth = this.stroke.outer;
+          ctx.beginPath(); ctx.arc(-1, -7, 34, Math.PI, 0); ctx.closePath(); ctx.fill();
+          ctx.save(); ctx.clip();
+          ctx.fillStyle = pal.capShade;
+          ctx.beginPath(); ctx.arc(-28, 0, 32, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+          ctx.strokeStyle = 'rgba(255,220,220,0.52)'; ctx.lineWidth = this.stroke.fine;
+          ctx.setLineDash([3, 3]);
+          ctx.beginPath(); ctx.moveTo(-1, -41); ctx.quadraticCurveTo(10, -24, 14, -7); ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.strokeStyle = pal.capLight; ctx.lineWidth = 4.2;
+          ctx.beginPath(); ctx.arc(1, -11, 22, Math.PI * 1.48, Math.PI * 1.82); ctx.stroke();
+          ctx.strokeStyle = pal.ink; ctx.lineWidth = this.stroke.outer;
+          ctx.beginPath(); ctx.arc(-1, -7, 34, Math.PI, 0); ctx.closePath(); ctx.stroke();
+          ctx.fillStyle = pal.capShade;
+          ctx.beginPath(); ctx.ellipse(25, -7, 22, 7.2, 0.08, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = pal.capRed;
+          ctx.beginPath(); ctx.arc(-1, -41, 5.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.restore();
+        },
+
+        _drawImpactStar(ctx, x, y, r, t) {
+          const s = 0.9 + Math.sin(t * 28) * 0.18;
+          ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+          ctx.fillStyle = this.palette.fxYellow; ctx.strokeStyle = this.palette.ink; ctx.lineWidth = 2.8;
+          ctx.beginPath();
+          for (let i = 0; i < 8; i++) {
+            const rad = i % 2 === 0 ? r : r * 0.45, a = (i / 8) * Math.PI * 2;
+            if (i === 0) ctx.moveTo(Math.cos(a) * rad, Math.sin(a) * rad);
+            else ctx.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
+          }
+          ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
+        },
+
+        _drawDizzyHalo(ctx, x, y, t) {
+          ctx.save(); ctx.translate(x, y);
+          ctx.strokeStyle = this.palette.fxYellow; ctx.lineWidth = 3.8;
+          ctx.beginPath(); ctx.ellipse(0, 0, 23, 8, -0.22, 0, Math.PI * 2); ctx.stroke();
+          const sx = Math.cos(t * 5.2) * 23, sy = Math.sin(t * 5.2) * 8;
+          ctx.fillStyle = this.palette.fxWhite; ctx.strokeStyle = this.palette.ink; ctx.lineWidth = 2.4;
+          ctx.beginPath(); ctx.arc(sx, sy, 5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.restore();
+        }
+      };
+
+      function drawStoryHero(targetCtx, x, y, t, state) {
+        const validState = (state === 'walk' || state === 'attack' || state === 'hurt' || state === 'dead') ? state : 'idle';
+        const bh = getStoryBattleHeight();
+        const heroScale = Math.max(0.28, Math.min(0.42, (bh - 22) / 215));
+        ChibiBoyV5Renderer.draw(targetCtx, x, bh - 12, heroScale, validState, t);
+      }
+
+      function drawStoryBush(targetCtx, bx, by, shake) {
+        const sx = shake > 0 ? Math.sin(animTime * 45) * 4 * shake : 0;
+        targetCtx.save();
+        targetCtx.translate(bx + sx, by);
+        targetCtx.fillStyle = '#14532d';
+        targetCtx.beginPath();
+        targetCtx.arc(-20, 0, 16, Math.PI, Math.PI * 2);
+        targetCtx.arc(0, -6, 22, Math.PI, Math.PI * 2);
+        targetCtx.arc(20, 0, 16, Math.PI, Math.PI * 2);
+        targetCtx.closePath();
+        targetCtx.fill();
+        targetCtx.fillStyle = '#16a34a';
+        targetCtx.beginPath();
+        targetCtx.arc(-14, 2, 13, Math.PI, Math.PI * 2);
+        targetCtx.arc(4, -2, 16, Math.PI, Math.PI * 2);
+        targetCtx.arc(18, 2, 12, Math.PI, Math.PI * 2);
+        targetCtx.closePath();
+        targetCtx.fill();
+        targetCtx.restore();
+      }
+
+      function drawStoryTrail(targetCtx, tr) {
+        const pts = tr.history;
+        if (!pts || pts.length < 2) return;
+        targetCtx.save();
+        targetCtx.lineCap = 'round';
+        targetCtx.lineJoin = 'round';
+        if (tr.kind === 'hero_slash') {
+          targetCtx.strokeStyle = 'rgba(255,255,255,0.45)';
+          targetCtx.shadowColor = '#ffffff';
+          targetCtx.shadowBlur = 16;
+          targetCtx.lineWidth = 10;
+          targetCtx.beginPath();
+          targetCtx.moveTo(pts[0].x, pts[0].y);
+          for (let i = 1; i < pts.length; i++) targetCtx.lineTo(pts[i].x, pts[i].y);
+          targetCtx.stroke();
+          targetCtx.strokeStyle = '#ffffff';
+          targetCtx.lineWidth = 4;
+          targetCtx.stroke();
+        } else if (tr.kind === 'enemy_poison') {
+          targetCtx.strokeStyle = 'rgba(168,85,247,0.55)';
+          targetCtx.shadowColor = '#a855f7';
+          targetCtx.shadowBlur = 16;
+          targetCtx.lineWidth = 10;
+          targetCtx.beginPath();
+          targetCtx.moveTo(pts[0].x, pts[0].y);
+          for (let i = 1; i < pts.length; i++) targetCtx.lineTo(pts[i].x, pts[i].y);
+          targetCtx.stroke();
+          targetCtx.strokeStyle = '#e879f9';
+          targetCtx.lineWidth = 3.5;
+          targetCtx.stroke();
+        } else if (tr.kind === 'heal') {
+          targetCtx.strokeStyle = 'rgba(74,222,128,0.55)';
+          targetCtx.shadowColor = '#22c55e';
+          targetCtx.shadowBlur = 16;
+          targetCtx.lineWidth = 10;
+          targetCtx.beginPath();
+          targetCtx.moveTo(pts[0].x, pts[0].y);
+          for (let i = 1; i < pts.length; i++) targetCtx.lineTo(pts[i].x, pts[i].y);
+          targetCtx.stroke();
+          targetCtx.strokeStyle = '#bbf7d0';
+          targetCtx.lineWidth = 4;
+          targetCtx.stroke();
+        }
+        targetCtx.restore();
+      }
+
+      function drawStoryBattleArea(t) {
+        if (playMode !== 'story' || !story) return;
+        const bh = getStoryBattleHeight();
+        const darkRatio = (story.level - 1) / 9;
+        const g = ctx.createLinearGradient(0, 0, 0, bh);
+        if (darkRatio < 0.4) { g.addColorStop(0, '#86efac'); g.addColorStop(1, '#15803d'); }
+        else if (darkRatio < 0.75) { g.addColorStop(0, '#365314'); g.addColorStop(1, '#064e3b'); }
+        else { g.addColorStop(0, '#0f172a'); g.addColorStop(1, '#052e16'); }
+        ctx.save();
+        ctx.beginPath(); ctx.rect(0, 0, width, bh); ctx.clip();
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, width, bh);
+
+        const step = 64;
+        const offset = story.bgScroll % step;
+        ctx.fillStyle = 'rgba(0,0,0,0.18)';
+        for (let x = -step; x < width + step; x += step) {
+          const tx = x - offset;
+          ctx.fillRect(tx, bh * 0.25, 10, bh * 0.75);
+          ctx.beginPath(); ctx.arc(tx + 5, bh * 0.3, 22, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.fillStyle = '#14532d';
+        ctx.fillRect(0, bh - 12, width, 12);
+
+        // Draw bush on right side where beetle enemies emerge
+        drawStoryBush(ctx, width * 0.78, bh - 12, story.bushShakeTimer > 0 ? 1 : 0);
+
+        drawStoryHero(ctx, width * 0.2, bh - 36, t, story.heroState);
+        if (story.enemy && story.enemy.visible) {
+          const e = story.enemy;
+          const baseCol = e.customColor || THEMES.ladybug.tiers[Math.min(e.tier, 5)].body;
+          const popY = (1 - e.spawnAnim) * 28;
+          const popScale = 0.25 + 0.75 * e.spawnAnim;
+          const ex = width * 0.78 + (e.state === 'attack' ? -18 : (e.state === 'hurt' ? 10 : 0));
+          const ey = bh - 30 + popY;
+          ctx.save();
+          ctx.translate(ex, ey);
+          ctx.scale(popScale, popScale);
+          if (e.state === 'dead') {
+            const dDur = e.isBoss ? 2.3 : 0.9;
+            const dp = Math.min(1, e.deathTimer / dDur);
+            ctx.translate(dp * (e.isBoss ? 42 : 28), -Math.sin(dp * Math.PI) * (e.isBoss ? 36 : 24));
+            ctx.rotate(dp * (e.isBoss ? 5.2 : 2.2));
+            ctx.scale(Math.max(0.1, 1 - dp * 0.85), Math.max(0.1, 1 - dp * 0.85));
+            ctx.globalAlpha = Math.max(0, 1 - dp);
+          }
+          if (e.isBoss) {
+            ctx.shadowColor = '#ef4444';
+            ctx.shadowBlur = 18 + Math.sin(t * 10) * 6;
+          }
+          drawLadybug(ctx, e.isBoss ? 29 : 19, { body: e.state === 'hurt' ? '#ef4444' : baseCol, spot: '#0f172a', multiSpot: e.tier === 5 }, t, true);
+          ctx.restore();
+
+          // Enemy HP & Stage-Hit Shield Bar (placed directly above the enemy)
+          const ew = Math.min(132, width * 0.34);
+          const eh = 8;
+          const exb = Math.max(10, Math.min(width - ew - 10, ex - ew * 0.5));
+          const eyb = Math.max(22, ey - (e.isBoss ? 44 : 34));
+          ctx.fillStyle = 'rgba(15,23,42,0.82)';
+          ctx.fillRect(exb, eyb, ew, eh);
+          const dPct = Math.max(0, Math.min(1, (e.displayHp || e.hp) / Math.max(1, e.maxHp)));
+          const rPct = Math.max(0, Math.min(1, e.hp / Math.max(1, e.maxHp)));
+          if (dPct > rPct) {
+            ctx.fillStyle = '#fecaca';
+            ctx.fillRect(exb, eyb, ew * dPct, eh);
+          }
+          ctx.fillStyle = e.healFlash > 0 ? '#4ade80' : (e.isBoss ? '#ef4444' : '#fb923c');
+          ctx.fillRect(exb, eyb, ew * rPct, eh);
+          if (e.shieldHits > 0 && e.maxShieldHits > 0) {
+            ctx.fillStyle = 'rgba(15,23,42,0.85)';
+            ctx.fillRect(exb, eyb - 5, ew, 4);
+            ctx.fillStyle = '#38bdf8';
+            ctx.fillRect(exb, eyb - 5, ew * Math.max(0, Math.min(1, e.shieldHits / Math.max(1, e.maxShieldHits))), 4);
+            // Glowing shield pill badge: clearly shows [Target Icon] × remaining count
+            const shInfo = THEMES.ladybug.tiers[Math.min(e.shieldTier, 5)];
+            ctx.save();
+            const bx = exb - 54, by = eyb - 14, bw = 48, bhBadge = 20;
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+            ctx.strokeStyle = '#38bdf8';
+            ctx.lineWidth = 1.6;
+            ctx.beginPath(); ctx.roundRect(bx, by, bw, bhBadge, 8); ctx.fill(); ctx.stroke();
+            ctx.translate(bx + 15, by + 10);
+            drawLadybug(ctx, 7.5, shInfo, t, true);
+            ctx.restore();
+            ctx.fillStyle = '#e0f2fe';
+            ctx.font = '900 11px sans-serif';
+            ctx.textAlign = 'left';
+            ctx.fillText('×' + e.shieldHits, bx + 26, by + 14);
+          }
+          ctx.fillStyle = '#ffffff';
+          ctx.font = 'bold 10px sans-serif';
+          ctx.textAlign = 'center';
+          const labelTxt = (e.isBoss ? 'BOSS ' : '') + (e.name || ('敵人 ' + (story.enemyIndex + 1) + '/5')) + ' ' + Math.max(0, Math.round(e.hp)) + '/' + e.maxHp;
+          ctx.fillText(labelTxt, exb + ew * 0.5, eyb - (e.shieldHits > 0 ? 8 : 4));
+        }
+        if (story.slashFxTimer > 0) {
+          ctx.save();
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 6 * (story.slashFxTimer / 0.28);
+          ctx.beginPath();
+          ctx.arc(width * 0.72, bh - 32, 30, -1.2, 1.0);
+          ctx.stroke();
+          ctx.restore();
+        }
+        story.fxParticles.forEach(function (fp) {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, fp.life / fp.maxLife);
+          ctx.fillStyle = fp.color;
+          ctx.beginPath(); ctx.arc(fp.x, fp.y, fp.r, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        });
+
+        if (story.phase === 'boss_intro') {
+          ctx.fillStyle = 'rgba(127, 29, 29, 0.78)';
+          ctx.fillRect(0, bh * 0.24, width, bh * 0.52);
+          ctx.fillStyle = '#fde047';
+          ctx.font = '900 20px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('⚠️ BOSS 登場！ ⚠️', width * 0.5, bh * 0.56);
+        }
+        ctx.restore();
+
+        // Hero HP Bar (aligned cleanly between battle area and lasso area, with drain & heal flash)
+        const barTop = bh;
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(0, barTop, width, 18);
+        const hw = Math.min(240, width * 0.62);
+        const hxb = (width - hw) * 0.5;
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(hxb, barTop + 4, hw, 10);
+        const hdPct = Math.max(0, Math.min(1, story.heroDisplayHp / Math.max(1, story.heroMaxHp)));
+        const hrPct = Math.max(0, Math.min(1, story.heroHp / Math.max(1, story.heroMaxHp)));
+        if (hdPct > hrPct) {
+          ctx.fillStyle = '#fca5a5';
+          ctx.fillRect(hxb, barTop + 4, hw * hdPct, 10);
+        }
+        ctx.fillStyle = story.heroHealFlash > 0 ? '#86efac' : (story.heroHp <= story.heroMaxHp * 0.3 ? '#ef4444' : '#22c55e');
+        ctx.fillRect(hxb, barTop + 4, hw * hrPct, 10);
+        if (story.heroHealFlash > 0) {
+          ctx.strokeStyle = '#4ade80';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(hxb - 1, barTop + 3, hw + 2, 12);
+        }
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 10px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('HP ' + Math.max(0, Math.round(story.heroHp)) + '/' + story.heroMaxHp, width * 0.5, barTop + 12.5);
+
+        // Draw luminous trails across battle & lasso areas
+        story.trails.forEach(function (tr) { drawStoryTrail(ctx, tr); });
+
+        // Draw enemy poison skill projectiles flying into the lasso area
+        story.skillProjectiles.forEach(function (sp) {
+          ctx.save();
+          ctx.shadowColor = '#a855f7';
+          ctx.shadowBlur = 14;
+          ctx.fillStyle = '#d8b4fe';
+          ctx.beginPath(); ctx.arc(sp.x, sp.y, 9, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#7e22ce';
+          ctx.beginPath(); ctx.arc(sp.x, sp.y, 5, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        });
       }
 
       // ============================================================
@@ -3370,7 +4740,6 @@
           }
         }
 
-        // Bomb penalty: -5s & break combo (also shatters Fever if active)
         if (bombHit) {
           timeLeft = Math.max(0, timeLeft - 5);
           breakCombo();
@@ -3413,29 +4782,42 @@
           const maxTier = theme.tiers.length - 1;
           const t = a.tier;
           const hasGolden = Boolean(a.isGolden || b.isGolden);
+          const hitPoison = Boolean(a.isPoisoned || b.isPoisoned);
           entities = entities.filter(function (e) { return e !== a && e !== b; });
 
-          // Combo & Fever (Triggers at 5 combos, refreshes to 8.0s on every subsequent combo)
+          if (playMode === 'story' && story) {
+            const bh = getStoryBattleHeight();
+            if (hitPoison) {
+              const pDmg = 5 + Math.floor(story.level * 0.6);
+              story.heroHp = Math.max(0, story.heroHp - pDmg);
+              story.heroState = 'hurt'; story.heroStateTimer = 0.35;
+              floatingTexts.push({ x: mx, y: my, text: '☠️ 中毒 -' + pDmg + ' HP', color: '#d8b4fe', life: 1.2, maxLife: 1.2, size: 26 });
+            } else {
+              const atk = (t + 1) * 8 + 8;
+              story.heroState = 'attack'; story.heroStateTimer = 0.35;
+              story.slashFxTimer = 0.28;
+              if (story.poisonAttacksLeft > 0) {
+                story.poisonAttacksLeft -= 1;
+                if (story.poisonAttacksLeft <= 0) {
+                  entities.forEach(function (en) { en.isPoisoned = false; });
+                  floatingTexts.push({ x: width * 0.5, y: bh + 44, text: '✨ 毒霧效果已消散！', color: '#86efac', life: 1.0, maxLife: 1.0, size: 22 });
+                }
+              }
+              if (story.enemy) {
+                spawnStoryTrail('hero_slash', width * 0.24, bh - 34, width * 0.78, bh - 30, atk, { hitTier: t });
+              }
+              floatingTexts.push({ x: mx, y: my, text: '⚔️ 攻擊 -' + atk, color: '#ffffff', life: 1.1, maxLife: 1.1, size: 26 });
+              if (hasGolden) {
+                spawnStoryTrail('heal', mx, my, width * 0.5, bh + 9, 18);
+              }
+            }
+          }
+
+          // Combo & Fever logic (all modes)
           comboCount += 1;
           if (comboHudBadge) {
-            comboHudBadge.textContent = '🔥 x' + comboCount + ' 連擊';
+            comboHudBadge.textContent = '🔥 ' + comboCount + ' 連擊';
             comboHudBadge.classList.remove('hidden');
-            comboHudBadge.style.animation = 'none';
-            void comboHudBadge.offsetWidth;
-            comboHudBadge.style.animation = '';
-          }
-          if (comboCount >= 2) {
-            floatingTexts.push({
-              x: mx,
-              y: my - 36,
-              text: '🔥 x' + comboCount + ' 連擊！',
-              color: comboCount >= 5 ? '#f472b6' : '#fb923c',
-              glowColor: comboCount >= 5 ? '#ec4899' : '#f59e0b',
-              life: 1.2,
-              maxLife: 1.2,
-              size: Math.min(36, 26 + comboCount),
-              vy: 52
-            });
           }
           if (comboCount >= 5) {
             const wasFever = feverRemaining > 0;
@@ -3444,13 +4826,13 @@
             feverHudBadge.classList.remove('hidden');
             feverHudBadge.textContent = '🌈 FEVER 8.0s';
             if (!wasFever) {
-              showPowerToast('🌈 Fever Time 發動！', '8 秒內得分與補時 ×1.5 倍・繼續連擊會重設 8s！');
+              floatingTexts.push({ x: width * 0.5, y: height * 0.28, text: '🌈 FEVER 啟動！', color: '#fde047', life: 1.3, maxLife: 1.3, size: 30, glowColor: '#ec4899' });
             }
           }
+
           const feverMult = feverRemaining > 0 ? 1.5 : 1.0;
           const goldenMult = hasGolden ? 3.0 : 1.0;
 
-          // Track achievement stats
           stats.tierPairs[t] = (stats.tierPairs[t] || 0) + 1;
           saveStats();
 
@@ -3515,7 +4897,7 @@
           }
           ensureEntityCount();
           updateHud();
-          if (stageScore >= getTargetScore(currentStage)) triggerStageClear();
+          if (playMode !== 'story' && stageScore >= getTargetScore(currentStage)) triggerStageClear();
         } else {
           breakCombo();
           failLasso = { pts: points.slice(), life: 0.32, maxLife: 0.32 };
@@ -3524,11 +4906,12 @@
       }
 
       canvas.addEventListener('pointerdown', function (e) {
-        if (gameState !== 'PLAYING') return;
+        if (gameState !== 'PLAYING' || isStoryLassoLocked()) return;
         if (e.cancelable) e.preventDefault();
         audio.ensureContext();
         const pt = getCanvasPoint(e);
-        if (activePowerUp && Math.hypot(pt.x - activePowerUp.x, pt.y - activePowerUp.y) <= activePowerUp.r + 14) {
+        if (playMode === 'story' && pt.y < getStoryPlayTop()) return;
+        if (activePowerUp && Math.hypot(pt.x - activePowerUp.x, pt.y - activePowerUp.y) <= activePowerUp.r + 18) {
           const pu = activePowerUp; activePowerUp = null; activatePowerUp(pu); return;
         }
         isDrawing = true; activePointerId = e.pointerId; lassoPoints = [pt];
@@ -3561,6 +4944,33 @@
       // ============================================================
       function updateHud() {
         const theme = getCurrentTheme();
+        if (playMode === 'story') {
+          hudStage.textContent = '故事第 ' + (story ? story.level : selectedStoryLevel) + ' 關';
+          hudTheme.textContent = theme.name;
+          if (hudModeBadge) hudModeBadge.textContent = '⚔️ 故事模式';
+          if (hudScoreBox) hudScoreBox.classList.add('hidden');
+          if (hudTimerBox) hudTimerBox.classList.add('hidden');
+          if (hudTopComboSlot && comboHudBadge && feverHudBadge) {
+            hudTopComboSlot.classList.remove('hidden');
+            if (comboHudBadge.parentElement !== hudTopComboSlot) hudTopComboSlot.appendChild(comboHudBadge);
+            if (feverHudBadge.parentElement !== hudTopComboSlot) hudTopComboSlot.appendChild(feverHudBadge);
+            comboHudBadge.className = (comboHudBadge.classList.contains('hidden') ? 'hidden ' : '') + 'combo-pill-prominent rounded-full px-2 py-0.5 text-[10px] font-black text-white whitespace-nowrap';
+            feverHudBadge.className = (feverHudBadge.classList.contains('hidden') ? 'hidden ' : '') + 'fever-pill-prominent rounded-full px-2 py-0.5 text-[10px] font-black text-white whitespace-nowrap';
+          }
+          if (hudSecondRow) hudSecondRow.classList.add('hidden');
+          return;
+        }
+        if (hudScoreBox) hudScoreBox.classList.remove('hidden');
+        if (hudTimerBox) hudTimerBox.classList.remove('hidden');
+        if (hudTopComboSlot) hudTopComboSlot.classList.add('hidden');
+        if (hudSecondRow) hudSecondRow.classList.remove('hidden');
+        if (hudBadgeHome && comboHudBadge && feverHudBadge) {
+          if (comboHudBadge.parentElement !== hudBadgeHome) hudBadgeHome.appendChild(comboHudBadge);
+          if (feverHudBadge.parentElement !== hudBadgeHome) hudBadgeHome.appendChild(feverHudBadge);
+          comboHudBadge.className = (comboHudBadge.classList.contains('hidden') ? 'hidden ' : '') + 'combo-pill-prominent rounded-full px-3 py-1 text-xs sm:text-sm font-black text-white whitespace-nowrap tracking-wide';
+          feverHudBadge.className = (feverHudBadge.classList.contains('hidden') ? 'hidden ' : '') + 'fever-pill-prominent rounded-full px-3 py-1 text-xs sm:text-sm font-black text-white whitespace-nowrap tracking-wide';
+        }
+
         if (playMode === 'time') {
           hudStage.textContent = '⏱ 生存模式';
           hudTheme.textContent = theme.name;
@@ -3669,12 +5079,17 @@
 
       function startStage(stageNum, keepTotalScore) {
         audio.ensureContext();
-        currentStage = stageNum;
-        if (playMode !== 'time' && currentStage > (stats.maxStage || 1)) {
-          stats.maxStage = currentStage;
-          saveStats();
+        currentStage = playMode === 'story' ? selectedStoryLevel : stageNum;
+        if (playMode === 'story') {
+          currentThemeId = 'ladybug';
+          initStoryState(selectedStoryLevel);
+        } else {
+          if (playMode !== 'time' && currentStage > (stats.maxStage || 1)) {
+            stats.maxStage = currentStage;
+            saveStats();
+          }
+          currentThemeId = pickThemeForStage(stageNum);
         }
-        currentThemeId = pickThemeForStage(stageNum);
         currentTrackIndex = pickRandomTrack(currentTrackIndex);
         lastBgmPhase = getBgPhase();
         stageScore = 0;
@@ -3696,6 +5111,7 @@
 
         freezeVignette.classList.add('hidden');
         freezeHudBadge.classList.add('hidden');
+        if (lowHpVignette) lowHpVignette.classList.add('hidden');
         powerToast.classList.add('hidden');
         closeupOverlay.classList.add('hidden');
         titleModal.classList.add('hidden');
@@ -3723,7 +5139,7 @@
           if (pauseModeLabel) {
             pauseModeLabel.textContent = playMode === 'custom'
               ? ('✨ 自選角色模式：' + getCurrentTheme().name)
-              : (playMode === 'time' ? '⏱ 時間模式' : '🎲 輪換闖關模式');
+              : (playMode === 'time' ? '⏱ 時間模式' : (playMode === 'story' ? '⚔️ 故事模式' : '🎲 輪換闖關模式'));
           }
           pauseModal.classList.remove('hidden');
           audio.stopBgm();
@@ -3745,9 +5161,13 @@
         }
         clearTitle.textContent = '第 ' + currentStage + ' 關過關！';
         clearSubtitle.textContent = '即將進入第 ' + (currentStage + 1) + ' 關主題';
+        if (clearStatLabel1) clearStatLabel1.textContent = '本關得分';
+        if (clearStatLabel2) clearStatLabel2.textContent = '目前總分';
+        if (clearStatLabel3) clearStatLabel3.textContent = '下一關目標';
         clearStageScore.textContent = String(stageScore);
         clearTotalScore.textContent = String(totalScore);
         clearNextTarget.textContent = String(getTargetScore(currentStage + 1));
+        nextStageBtn.textContent = '前往下一關 →';
         stageClearModal.classList.remove('hidden');
         audio.playTone(523.25, 0.16, 0.08, 'triangle');
         audio.playTone(659.25, 0.18, 0.08, 'triangle');
@@ -3768,8 +5188,11 @@
         freezeHudBadge.classList.add('hidden');
         feverVignette.classList.add('hidden');
         feverHudBadge.classList.add('hidden');
+        if (lowHpVignette) lowHpVignette.classList.add('hidden');
         hud.classList.add('hidden');
         saveScoreBox.classList.toggle('hidden', !showSaveForm);
+        const lbBlock = leaderboardList ? leaderboardList.parentElement : null;
+        if (lbBlock) lbBlock.classList.remove('hidden');
         saveMsg.classList.add('hidden');
         saveMsg.textContent = '✅ 已成功保存至排行榜！';
         saveMsg.className = 'text-xs text-emerald-300 mt-1.5 hidden';
@@ -3889,15 +5312,23 @@
         const isCustom = mode === 'custom';
         const isTime = mode === 'time';
         const isRotate = mode === 'rotate';
+        const isStory = mode === 'story';
         modeRotateBtn.className = (isRotate ? 'mode-tab-active' : 'mode-tab-idle') + ' py-2 px-1.5 rounded-2xl border text-[11px] sm:text-xs font-black transition active:scale-95';
         if (modeTimeBtn) modeTimeBtn.className = (isTime ? 'mode-tab-active' : 'mode-tab-idle') + ' py-2 px-1.5 rounded-2xl border text-[11px] sm:text-xs font-black transition active:scale-95';
         modeCustomBtn.className = (isCustom ? 'mode-tab-active' : 'mode-tab-idle') + ' py-2 px-1.5 rounded-2xl border text-[11px] sm:text-xs font-black transition active:scale-95';
+        if (modeStoryBtn) modeStoryBtn.className = (isStory ? 'mode-tab-active' : 'mode-tab-idle') + ' py-2 px-1.5 rounded-2xl border text-[11px] sm:text-xs font-black transition active:scale-95';
         rotateModePanel.classList.toggle('hidden', !isRotate);
         if (timeModePanel) timeModePanel.classList.toggle('hidden', !isTime);
         customModePanel.classList.toggle('hidden', !isCustom);
-        if (isCustom) {
+        if (storyModePanel) storyModePanel.classList.toggle('hidden', !isStory);
+        if (isStory) {
+          currentThemeId = 'ladybug';
+          renderStoryStageGrid();
+          initEntities();
+        } else if (isCustom) {
           currentThemeId = selectedCustomTheme;
           initEntities();
+          window.requestAnimationFrame(function () { drawMiniThemePreviews(animTime); });
         } else {
           currentThemeId = isTime ? pickRandomTheme('') : 'ladybug';
           initEntities();
@@ -3906,14 +5337,17 @@
 
       bindTap(modeRotateBtn, function () { setPlayMode('rotate'); });
       if (modeTimeBtn) bindTap(modeTimeBtn, function () { setPlayMode('time'); });
+      if (modeStoryBtn) bindTap(modeStoryBtn, function () { setPlayMode('story'); });
       bindTap(modeCustomBtn, function () {
-        if (!isCustomModeUnlocked()) {
+        if (!secretCustomUnlocked) {
           const c = getDexCounts();
-          if (customLockText) {
-            customLockText.textContent = '需要解鎖全部圖鑑角色（目前 ' + c.unlocked + ' / ' + c.total + '），才可以進入「自選角色模式」喔！';
+          if (c.unlocked < c.total) {
+            if (customLockText) {
+              customLockText.textContent = '需要解鎖全部圖鑑角色（目前 ' + c.unlocked + '/' + c.total + '），才可以進入「自選角色模式」喔！';
+            }
+            customLockModal.classList.remove('hidden');
+            return;
           }
-          customLockModal.classList.remove('hidden');
-          return;
         }
         setPlayMode('custom');
       });
@@ -3928,10 +5362,13 @@
             lockLongPressed = true;
             secretCustomUnlocked = true;
             secretAllSkinsUnlocked = true;
+            storyUnlockedLevel = 10;
+            saveStoryUnlocked();
             customLockModal.classList.add('hidden');
             setPlayMode('custom');
             renderSkinModal();
-            showPowerToast('🔓 測試模式已開啟', '已解鎖自選角色模式與全部套索皮膚！');
+            renderStoryStageGrid();
+            showPowerToast('🔓 測試模式已開啟', '已解鎖自選角色、全部皮膚與全 10 關故事模式！');
           }, 5000);
         };
         const cancelHold = function () {
@@ -3989,6 +5426,40 @@
           bindTap(btn, function () { renderDex(tid); });
           dexTabsEl.appendChild(btn);
         });
+        const enemyTabBtn = document.createElement('button');
+        enemyTabBtn.type = 'button';
+        enemyTabBtn.textContent = '🐞 敵人圖鑑';
+        enemyTabBtn.className = (themeId === 'story_enemies' ? 'dex-tab-active' : 'dex-tab-idle') + ' px-2.5 py-1.5 rounded-xl border text-[11px] font-extrabold whitespace-nowrap active:scale-95 transition';
+        bindTap(enemyTabBtn, function () { renderDex('story_enemies'); });
+        dexTabsEl.appendChild(enemyTabBtn);
+
+        if (themeId === 'story_enemies') {
+          dexGridEl.innerHTML = '';
+          dexCanvasEntries = [];
+          Object.keys(ENEMY_DB).forEach(function (k) {
+            const e = ENEMY_DB[k];
+            const card = document.createElement('div');
+            card.className = 'rounded-2xl p-2 flex flex-col items-center border ' + (e.isBoss ? 'bg-rose-950/55 border-rose-400/50' : 'bg-white/10 border-emerald-300/35');
+            const cv = document.createElement('canvas');
+            cv.width = 72; cv.height = 64;
+            cv.className = 'w-14 h-12';
+            const cctx = cv.getContext('2d');
+            cctx.save();
+            cctx.translate(36, 36);
+            drawLadybug(cctx, e.isBoss ? 22 : 16, { body: e.color, spot: '#0f172a', multiSpot: e.tier === 5 }, 0, true);
+            cctx.restore();
+            const shTxt = (e.shieldTier !== null && e.shieldHits > 0) ? ('🛡 ' + THEMES.ladybug.tiers[Math.min(e.shieldTier, 5)].name + '×' + e.shieldHits + ' (第5關起)') : '🛡 無護盾';
+            card.innerHTML =
+              '<div class="text-[11px] font-black text-white mt-0.5">' + (e.isBoss ? '👑 ' : '') + e.name + '</div>' +
+              '<div class="text-[9.5px] text-amber-300 font-bold mt-0.5">HP ' + e.hp + ' · ATK ' + e.atk + '</div>' +
+              '<div class="text-[9px] text-sky-300 font-bold">' + shTxt + '</div>' +
+              '<div class="text-[9px] text-emerald-200 text-center mt-0.5">' + (e.skillDesc || e.skill) + '</div>';
+            card.insertBefore(cv, card.firstChild);
+            dexGridEl.appendChild(card);
+          });
+          if (dexProgressText) dexProgressText.textContent = '故事模式敵人圖鑑（共 ' + Object.keys(ENEMY_DB).length + ' 種）';
+          return;
+        }
 
         dexGridEl.innerHTML = '';
         dexCanvasEntries = [];
@@ -4045,7 +5516,18 @@
         resetViewportScale();
       });
 
-      bindTap(nextStageBtn, function () { startStage(currentStage + 1, true); });
+      bindTap(nextStageBtn, function () {
+        if (playMode === 'story') {
+          gameState = 'TITLE';
+          stageClearModal.classList.add('hidden');
+          hud.classList.add('hidden');
+          titleModal.classList.remove('hidden');
+          setPlayMode('story');
+          resetViewportScale();
+          return;
+        }
+        startStage(currentStage + 1, true);
+      });
       bindTap(retryGameBtn, function () { startStage(1, false); });
 
       bindTap(backToTitleBtn, function () {
@@ -4131,34 +5613,63 @@
         if (gameState !== 'TITLE' || playMode !== 'custom') return;
         for (let i = 0; i < miniPreviewCanvases.length; i++) {
           const cv = miniPreviewCanvases[i];
+          if (!cv) continue;
           const mctx = cv.getContext('2d');
+          if (!mctx) continue;
           const themeKey = cv.getAttribute('data-theme-preview');
+          if (!THEMES[themeKey]) continue;
           const tier = themeKey === 'charizard' ? 2 : (themeKey === 'digimon' ? 1 : 0);
           const sc = themeKey === 'charizard' ? 0.85 : (themeKey === 'miffy' ? 0.92 : (themeKey === 'digimon' ? 1.2 : 0.88));
+          mctx.setTransform(1, 0, 0, 1, 0, 0);
           mctx.clearRect(0, 0, cv.width, cv.height);
+          mctx.save();
           try {
             drawEntityByTheme(themeKey, mctx, cv.width * 0.5, cv.height * 0.58, -Math.PI * 0.5, tier, t + i * 0.6, sc, false, 0);
-          } catch (err) {}
+          } catch (err) {
+            console.warn('Preview render error:', themeKey, err);
+          }
+          mctx.restore();
         }
       }
 
       function drawTutorialAnim(dt) {
-        if (gameState !== 'TUTORIAL') return;
-        tutorialPhase += dt * 1.4;
-        const w = tutorialCanvas.width, h = tutorialCanvas.height;
+        tutorialPhase += dt;
+        const w = tutorialCanvas.width;
+        const h = tutorialCanvas.height;
         tutCtx.clearRect(0, 0, w, h);
         tutCtx.fillStyle = '#0f172a';
         tutCtx.fillRect(0, 0, w, h);
-        drawEntityByTheme('ladybug', tutCtx, w * 0.36, h * 0.52, -1.2, 0, tutorialPhase, 0.9, false, 0);
-        drawEntityByTheme('ladybug', tutCtx, w * 0.58, h * 0.52, -1.8, 0, tutorialPhase + 1, 0.9, false, 0);
-        drawEntityByTheme('ladybug', tutCtx, w * 0.84, h * 0.28, -2.5, 3, tutorialPhase + 2, 0.8, false, 0);
-        const progress = Math.min(1, (tutorialPhase % 2.4) / 1.6);
-        tutCtx.strokeStyle = '#fde047';
-        tutCtx.lineWidth = 4;
-        tutCtx.lineCap = 'round';
-        tutCtx.beginPath();
-        tutCtx.ellipse(w * 0.47, h * 0.52, 74, 48, 0, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * progress);
-        tutCtx.stroke();
+
+        const cycle = tutorialPhase % 3.2;
+        const p = Math.min(1, cycle / 2.2);
+        const cx = w * 0.5;
+        const cy = h * 0.52;
+        const x1 = cx - 42;
+        const x2 = cx + 42;
+
+        drawEntityByTheme('ladybug', tutCtx, x1, cy, -Math.PI * 0.5, 0, tutorialPhase, 1.05, false, 0);
+        drawEntityByTheme('ladybug', tutCtx, x2, cy, -Math.PI * 0.5, 0, tutorialPhase + 1, 1.05, false, 0);
+
+        if (p > 0.05) {
+          tutCtx.save();
+          tutCtx.strokeStyle = '#fde047';
+          tutCtx.lineWidth = 4;
+          tutCtx.shadowColor = '#f59e0b';
+          tutCtx.shadowBlur = 10;
+          tutCtx.beginPath();
+          const endAng = -Math.PI * 0.5 + p * Math.PI * 2;
+          tutCtx.ellipse(cx, cy, 78, 48, 0, -Math.PI * 0.5, endAng);
+          tutCtx.stroke();
+          tutCtx.restore();
+        }
+        if (cycle > 2.2) {
+          tutCtx.save();
+          tutCtx.font = '900 16px sans-serif';
+          tutCtx.fillStyle = '#4ade80';
+          tutCtx.textAlign = 'center';
+          tutCtx.fillText('✨ 合成升級！', cx, h - 18);
+          tutCtx.restore();
+        }
       }
 
       // ============================================================
@@ -4172,12 +5683,17 @@
         drawBackground(animTime);
 
         if (gameState === 'PLAYING') {
-          timeLeft = Math.max(0, timeLeft - dt);
-          if (playMode === 'time') survivalTime += dt;
+          if (playMode !== 'story') {
+            timeLeft = Math.max(0, timeLeft - dt);
+            if (playMode === 'time') survivalTime += dt;
+            updatePowerUps(dt);
+            if (timeLeft <= 0) triggerEndGame(true);
+          } else {
+            updatePowerUps(dt);
+            updateStory(dt);
+          }
           updateEntities(dt);
-          updatePowerUps(dt);
           updateHud();
-          if (timeLeft <= 0) triggerEndGame(true);
         } else if (gameState === 'TITLE') {
           updateEntities(dt);
           drawMiniThemePreviews(animTime);
@@ -4196,7 +5712,16 @@
         const entityScale = getEntityScaleFactor();
         for (let i = 0; i < entities.length; i++) {
           const e = entities[i];
-          drawEntityByTheme(currentThemeId, ctx, e.x, e.y, e.angle, e.tier, e.phase, e.scaleAnim * entityScale, false, e.vx, { isBomb: e.isBomb, isGolden: e.isGolden });
+          drawEntityByTheme(currentThemeId, ctx, e.x, e.y, e.angle, e.tier, e.phase, e.scaleAnim * entityScale, false, e.vx, { isBomb: e.isBomb, isGolden: e.isGolden, isPoisoned: e.isPoisoned });
+        }
+
+        if (playMode === 'story' && story) {
+          if (isStoryLassoLocked()) {
+            const topY = getStoryPlayTop();
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.45)';
+            ctx.fillRect(0, topY, width, height - topY);
+          }
+          drawStoryBattleArea(animTime);
         }
 
         drawGoldenSnitch();
