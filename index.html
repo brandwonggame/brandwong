@@ -4096,7 +4096,7 @@
         const validState = (state === 'walk' || state === 'attack' || state === 'hurt' || state === 'dead') ? state : 'idle';
         const bh = getStoryBattleHeight();
         const heroScale = Math.max(0.28, Math.min(0.42, (bh - 22) / 215));
-        const footY = bh - 12;
+        const footY = bh - 2;
 
         // If the custom Sprite Sheet is loaded, slice and animate each row by state
         if (storyHeroImgReady && storyHeroImg.naturalWidth > 0) {
@@ -4123,7 +4123,7 @@
           // Ground shadow
           targetCtx.fillStyle = 'rgba(15, 10, 8, 0.26)';
           targetCtx.beginPath();
-          targetCtx.ellipse(0, 2, validState === 'dead' ? 28 : 18, 5, 0, 0, Math.PI * 2);
+          targetCtx.ellipse(0, -1, validState === 'dead' ? 28 : 18, 5, 0, 0, Math.PI * 2);
           targetCtx.fill();
 
           // Slight hurt flash tint
@@ -4140,7 +4140,7 @@
           targetCtx.drawImage(
             storyHeroImg,
             col * frameW, row * frameH, frameW, frameH,
-            -drawW * 0.5, -drawH, drawW, drawH
+            -drawW * 0.5, -drawH + 2, drawW, drawH
           );
           targetCtx.restore();
           return;
