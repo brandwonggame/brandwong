@@ -4106,11 +4106,11 @@
           const frameH = storyHeroImg.naturalHeight / sheetRows;
 
           const animConfig = {
-            idle:   { row: 0, frames: 4, fps: 5,  loop: true },
-            walk:   { row: 1, frames: 5, fps: 10, loop: true },
-            attack: { row: 2, frames: 5, fps: 12, loop: true },
-            hurt:   { row: 3, frames: 3, fps: 8,  loop: true },
-            dead:   { row: 4, frames: 4, fps: 6,  loop: false }
+            idle:   { row: 0, frames: 4, fps: 5,  loop: true,  footOffsetRatio: 0.14 },
+            walk:   { row: 1, frames: 5, fps: 10, loop: true,  footOffsetRatio: 0.21 },
+            attack: { row: 2, frames: 5, fps: 12, loop: true,  footOffsetRatio: 0.16 },
+            hurt:   { row: 3, frames: 3, fps: 8,  loop: true,  footOffsetRatio: 0.16 },
+            dead:   { row: 4, frames: 4, fps: 6,  loop: false, footOffsetRatio: 0.14 }
           };
           const cfg = animConfig[validState] || animConfig.idle;
           const rawIdx = Math.floor(t * cfg.fps);
@@ -4137,8 +4137,8 @@
           const drawH = targetH;
           const drawW = drawH * (frameW / frameH);
 
-          // Offset downward to compensate for transparent padding at the bottom of each sprite frame
-          const footOffset = drawH * 0.14;
+          // Per-state downward offset to compensate for different transparent padding in each row
+          const footOffset = drawH * (cfg.footOffsetRatio || 0.14);
           targetCtx.drawImage(
             storyHeroImg,
             col * frameW, row * frameH, frameW, frameH,
