@@ -4137,10 +4137,12 @@
           const drawH = targetH;
           const drawW = drawH * (frameW / frameH);
 
+          // Offset downward to compensate for transparent padding at the bottom of each sprite frame
+          const footOffset = drawH * 0.14;
           targetCtx.drawImage(
             storyHeroImg,
             col * frameW, row * frameH, frameW, frameH,
-            -drawW * 0.5, -drawH + 2, drawW, drawH
+            -drawW * 0.5, -drawH + footOffset, drawW, drawH
           );
           targetCtx.restore();
           return;
