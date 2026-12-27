@@ -4096,80 +4096,130 @@
         const validState = (state === 'walk' || state === 'attack' || state === 'hurt' || state === 'dead') ? state : 'idle';
         const bh = getStoryBattleHeight();
         const heroScale = Math.max(0.28, Math.min(0.42, (bh - 22) / 215));
-        ChibiBoyV5Renderer.draw(targetCtx, x, bh - 12, heroScale, validState, t);
+        const footY = bh - 12;
+
+        // If the custom Sprite Sheet is loaded, slice and animate each row by state
+        if (storyHeroImgReady && storyHeroImg.naturalWidth > 0) {
+          const sheetCols = 5;
+          const sheetRows = 5;
+          const frameW = storyHeroImg.naturalWidth / sheetCols;
+          const frameH = storyHeroImg.naturalHeight / sheetRows;
+
+          const animConfig = {
+            idle:   { row: 0, frames: 4, fps: 5,  loop: true },
+            walk:   { row: 1, frames: 5, fps: 10, loop: true },
+            attack: { row: 2, frames: 5, fps: 12, loop: true },
+            hurt:   { row: 3, frames: 3, fps: 8,  loop: true },
+            dead:   { row: 4, frames: 4, fps: 6,  loop: false }
+          };
+          const cfg = animConfig[validState] || animConfig.idle;
+          const rawIdx = Math.floor(t * cfg.fps);
+          const col = cfg.loop ? (rawIdx % cfg.frames) : Math.min(cfg.frames - 1, rawIdx);
+          const row = cfg.row;
+
+          targetCtx.save();
+          targetCtx.translate(x, footY);
+
+          // Ground shadow
+          targetCtx.fillStyle = 'rgba(15, 10, 8, 0.26)';
+          targetCtx.beginPath();
+          targetCtx.ellipse(0, 2, validState === 'dead' ? 28 : 18, 5, 0, 0, Math.PI * 2);
+          targetCtx.fill();
+
+          // Slight hurt flash tint
+          if (validState === 'hurt' && Math.floor(t * 16) % 2 === 0) {
+            targetCtx.filter = 'brightness(1.45)';
+          }
+
+          // Keep pixel art crisp and aligned to the ground
+          targetCtx.imageSmoothingEnabled = false;
+          const targetH = Math.max(52, Math.min(82, bh - 14));
+          const drawH = targetH;
+          const drawW = drawH * (frameW / frameH);
+
+          targetCtx.drawImage(
+            storyHeroImg,
+            col * frameW, row * frameH, frameW, frameH,
+            -drawW * 0.5, -drawH, drawW, drawH
+          );
+          targetCtx.restore();
+          return;
+        }
+
+        // Fallback to original vector renderer if image hasn't loaded yet
+        ChibiBoyV5Renderer.draw(targetCtx, x, footY, heroScale, validState, t);
       }
 
-      function drawStoryBush(targetCtx, bx, by, shake) {
-        const sx = shake > 0 ? Math.sin(animTime * 45) * 4 * shake : 0;
+      // ============================================================
+      // Custom Story Mode Hero Sprite Sheet (5x5 Grid)
+      // GitHub Pages 部署：請將圖檔命名為 hero.png 並與 index.html 放在同一資料夾
+      // ============================================================
+      const STORY_HERO_IMG_DATA_URL = './hero.png';
+      const storyHeroImg = new Image();
+      let storyHeroImgReady = false;
+
+      storyHeroImg.onload = function () {
+        storyHeroImgReady = true;
+      };
+      storyHeroImg.onerror = function () {
+        storyHeroImgReady = false;
+      };
+      storyHeroImg.src = STORY_HERO_IMG_DATA_URL;
+
+      function drawStoryBush(targetCtx, x, y, shake) {
+        const ox = shake ? Math.sin(animTime * 48) * 3.5 : 0;
         targetCtx.save();
-        targetCtx.translate(bx + sx, by);
+        targetCtx.translate(x + ox, y);
         targetCtx.fillStyle = '#14532d';
         targetCtx.beginPath();
-        targetCtx.arc(-20, 0, 16, Math.PI, Math.PI * 2);
-        targetCtx.arc(0, -6, 22, Math.PI, Math.PI * 2);
-        targetCtx.arc(20, 0, 16, Math.PI, Math.PI * 2);
+        targetCtx.arc(-22, -4, 18, Math.PI, Math.PI * 2);
+        targetCtx.arc(0, -10, 24, Math.PI, Math.PI * 2);
+        targetCtx.arc(22, -4, 18, Math.PI, Math.PI * 2);
         targetCtx.closePath();
         targetCtx.fill();
-        targetCtx.fillStyle = '#16a34a';
+        targetCtx.fillStyle = '#22c55e';
         targetCtx.beginPath();
-        targetCtx.arc(-14, 2, 13, Math.PI, Math.PI * 2);
-        targetCtx.arc(4, -2, 16, Math.PI, Math.PI * 2);
-        targetCtx.arc(18, 2, 12, Math.PI, Math.PI * 2);
+        targetCtx.arc(-16, -2, 13, Math.PI, Math.PI * 2);
+        targetCtx.arc(4, -6, 17, Math.PI, Math.PI * 2);
+        targetCtx.arc(20, -2, 12, Math.PI, Math.PI * 2);
         targetCtx.closePath();
         targetCtx.fill();
         targetCtx.restore();
       }
 
       function drawStoryTrail(targetCtx, tr) {
-        const pts = tr.history;
-        if (!pts || pts.length < 2) return;
+        if (!tr || !tr.history || tr.history.length < 2) return;
         targetCtx.save();
+        const col = tr.kind === 'heal' ? '#4ade80' : (tr.kind === 'enemy_poison' ? '#c084fc' : '#fde047');
+        targetCtx.strokeStyle = col;
+        targetCtx.shadowColor = col;
+        targetCtx.shadowBlur = 12;
         targetCtx.lineCap = 'round';
         targetCtx.lineJoin = 'round';
-        if (tr.kind === 'hero_slash') {
-          targetCtx.strokeStyle = 'rgba(255,255,255,0.45)';
-          targetCtx.shadowColor = '#ffffff';
-          targetCtx.shadowBlur = 16;
-          targetCtx.lineWidth = 10;
+        for (let i = 1; i < tr.history.length; i++) {
+          const p0 = tr.history[i - 1];
+          const p1 = tr.history[i];
+          const frac = i / tr.history.length;
+          targetCtx.globalAlpha = frac * 0.9;
+          targetCtx.lineWidth = Math.max(1.5, frac * 8);
           targetCtx.beginPath();
-          targetCtx.moveTo(pts[0].x, pts[0].y);
-          for (let i = 1; i < pts.length; i++) targetCtx.lineTo(pts[i].x, pts[i].y);
-          targetCtx.stroke();
-          targetCtx.strokeStyle = '#ffffff';
-          targetCtx.lineWidth = 4;
-          targetCtx.stroke();
-        } else if (tr.kind === 'enemy_poison') {
-          targetCtx.strokeStyle = 'rgba(168,85,247,0.55)';
-          targetCtx.shadowColor = '#a855f7';
-          targetCtx.shadowBlur = 16;
-          targetCtx.lineWidth = 10;
-          targetCtx.beginPath();
-          targetCtx.moveTo(pts[0].x, pts[0].y);
-          for (let i = 1; i < pts.length; i++) targetCtx.lineTo(pts[i].x, pts[i].y);
-          targetCtx.stroke();
-          targetCtx.strokeStyle = '#e879f9';
-          targetCtx.lineWidth = 3.5;
-          targetCtx.stroke();
-        } else if (tr.kind === 'heal') {
-          targetCtx.strokeStyle = 'rgba(74,222,128,0.55)';
-          targetCtx.shadowColor = '#22c55e';
-          targetCtx.shadowBlur = 16;
-          targetCtx.lineWidth = 10;
-          targetCtx.beginPath();
-          targetCtx.moveTo(pts[0].x, pts[0].y);
-          for (let i = 1; i < pts.length; i++) targetCtx.lineTo(pts[i].x, pts[i].y);
-          targetCtx.stroke();
-          targetCtx.strokeStyle = '#bbf7d0';
-          targetCtx.lineWidth = 4;
+          targetCtx.moveTo(p0.x, p0.y);
+          targetCtx.lineTo(p1.x, p1.y);
           targetCtx.stroke();
         }
+        const head = tr.history[tr.history.length - 1];
+        targetCtx.globalAlpha = 1;
+        targetCtx.fillStyle = '#ffffff';
+        targetCtx.beginPath();
+        targetCtx.arc(head.x, head.y, 5, 0, Math.PI * 2);
+        targetCtx.fill();
         targetCtx.restore();
       }
 
       function drawStoryBattleArea(t) {
         if (playMode !== 'story' || !story) return;
         const bh = getStoryBattleHeight();
-        const darkRatio = (story.level - 1) / 9;
+        const darkRatio = Math.min(1, story.enemyIndex / 4);
         const g = ctx.createLinearGradient(0, 0, 0, bh);
         if (darkRatio < 0.4) { g.addColorStop(0, '#86efac'); g.addColorStop(1, '#15803d'); }
         else if (darkRatio < 0.75) { g.addColorStop(0, '#365314'); g.addColorStop(1, '#064e3b'); }
