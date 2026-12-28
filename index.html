@@ -20,7 +20,7 @@
       margin: 0;
       padding: 0;
       overflow: hidden;
-      background: #0f172a;
+      background: #020617;
       font-family: 'Inter', 'Noto Sans TC', sans-serif;
       -webkit-text-size-adjust: 100%;
       -webkit-user-select: none;
@@ -38,6 +38,33 @@
       display: block;
       touch-action: none;
       -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Desktop Portrait Phone Frame: lock game to mobile portrait ratio on wide screens */
+    @media screen and (min-width: 520px) and (min-height: 561px) {
+      #gameCanvas,
+      #hud,
+      .modal-overlay,
+      #closeupOverlay,
+      #freezeVignette,
+      #feverVignette,
+      #lowHpVignette {
+        left: 50% !important;
+        right: auto !important;
+        transform: translateX(-50%) !important;
+        width: min(100vw, 480px, 56.25vh) !important;
+        max-width: 480px !important;
+      }
+
+      #gameCanvas {
+        box-shadow: 0 0 60px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(255, 255, 255, 0.14);
+      }
+
+      #powerToast {
+        left: 50% !important;
+        transform: translateX(-50%) !important;
+        width: min(92vw, 440px, 52vh) !important;
+      }
     }
 
     #hud {
