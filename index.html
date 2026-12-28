@@ -398,6 +398,15 @@
   <!-- Title Screen Modal -->
   <div id="titleModal" class="modal-overlay">
     <div class="modal-card bg-slate-900/86 text-white p-5 sm:p-6 max-w-md">
+      <!-- Header with Title & Coin Balance Badge -->
+      <div class="flex items-center justify-between gap-2">
+        <div class="text-base sm:text-lg font-black text-amber-300 tracking-wide">⚔️ 奇幻套索合成物語</div>
+        <div class="flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/50 shadow">
+          <span class="text-sm">🪙</span>
+          <span id="titleCoinsText" class="text-xs sm:text-sm font-black text-amber-200 tabular-nums">0</span>
+        </div>
+      </div>
+
       <!-- Mode Switcher: Rotating vs Time vs Custom vs Story Mode -->
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 mt-4">
         <button id="modeRotateBtn" type="button" class="mode-tab-active py-2 px-1.5 rounded-2xl border text-[11px] sm:text-xs font-black transition active:scale-95">
@@ -515,19 +524,51 @@
         📲 <span class="font-extrabold text-amber-200">全螢幕遊玩小提示</span>：用 <span class="font-bold">iPhone Safari</span> 點「分享」→「加入主畫面」，或用 <span class="font-bold">Android Chrome</span> 點選單 →「加到主畫面」，即可獲得最佳全螢幕體驗！
       </div>
 
-      <div class="grid grid-cols-3 gap-2 mt-4">
-        <button id="startBtn" type="button" class="col-span-3 py-3 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-black text-base shadow-lg hover:brightness-105 active:scale-95 transition">
+      <div class="grid grid-cols-4 gap-1.5 mt-4">
+        <button id="startBtn" type="button" class="col-span-4 py-3 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-black text-base shadow-lg hover:brightness-105 active:scale-95 transition">
           🚀 開始闖關
         </button>
-        <button id="openDexBtn" type="button" class="py-2.5 px-2 rounded-2xl bg-white/12 border border-white/25 text-white font-bold text-xs hover:bg-white/20 active:scale-95 transition">
+        <button id="openDexBtn" type="button" class="py-2.5 px-1.5 rounded-2xl bg-white/12 border border-white/25 text-white font-bold text-[11px] hover:bg-white/20 active:scale-95 transition">
           📖 圖鑑
         </button>
-        <button id="openSkinBtn" type="button" class="py-2.5 px-2 rounded-2xl bg-white/12 border border-white/25 text-amber-200 font-bold text-xs hover:bg-white/20 active:scale-95 transition">
+        <button id="openSkinBtn" type="button" class="py-2.5 px-1.5 rounded-2xl bg-white/12 border border-white/25 text-amber-200 font-bold text-[11px] hover:bg-white/20 active:scale-95 transition">
           🎨 皮膚
         </button>
-        <button id="openLeaderboardBtn" type="button" class="py-2.5 px-2 rounded-2xl bg-white/12 border border-white/25 text-white font-bold text-xs hover:bg-white/20 active:scale-95 transition">
-          🏆 排行榜
+        <button id="openShopBtn" type="button" class="py-2.5 px-1.5 rounded-2xl bg-amber-500/20 border border-amber-400/40 text-amber-200 font-bold text-[11px] hover:bg-amber-500/30 active:scale-95 transition">
+          🛒 商店
         </button>
+        <button id="openLeaderboardBtn" type="button" class="py-2.5 px-1.5 rounded-2xl bg-white/12 border border-white/25 text-white font-bold text-[11px] hover:bg-white/20 active:scale-95 transition">
+          🏆 排行
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Shop Modal (Skeleton for Future Consumables, Lasso Skins, Hero Outfits & Upgrades) -->
+  <div id="shopModal" class="modal-overlay hidden">
+    <div class="modal-card bg-slate-900/92 text-white p-5 max-w-md">
+      <div class="flex items-center justify-between mb-3">
+        <div>
+          <h2 class="text-xl font-black text-amber-300">🛒 奇幻商店</h2>
+          <p class="text-[11px] text-amber-200 mt-0.5">目前持有：<span id="shopCoinsText" class="font-black">0</span> 🪙</p>
+        </div>
+        <button id="closeShopBtn" type="button" class="py-1.5 px-3 rounded-xl bg-white/12 border border-white/25 text-white font-bold text-xs active:scale-95 transition">
+          ✕ 關閉
+        </button>
+      </div>
+      <div class="space-y-3 max-h-[58vh] overflow-y-auto pr-1 text-xs">
+        <div class="p-3 rounded-2xl bg-white/10 border border-white/15">
+          <div class="font-black text-amber-200 mb-1">✨ 新套索皮膚（即將開放）</div>
+          <div class="text-[11px] text-slate-300">日後可用金幣購買限定特效套索，並直接在「皮膚」介面裝備。</div>
+        </div>
+        <div class="p-3 rounded-2xl bg-white/10 border border-white/15">
+          <div class="font-black text-emerald-200 mb-1">🧢 主角造型（即將開放）</div>
+          <div class="text-[11px] text-slate-300">更換故事模式主角的外觀造型與捕蟲網樣式。</div>
+        </div>
+        <div class="p-3 rounded-2xl bg-white/10 border border-white/15">
+          <div class="font-black text-sky-200 mb-1">⚔️ 主角能力值提升（即將開放）</div>
+          <div class="text-[11px] text-slate-300">永久提升基礎最大生命值 (HP)、攻擊力與治療效果。</div>
+        </div>
       </div>
     </div>
   </div>
@@ -648,6 +689,9 @@
         <div id="endEmoji" class="text-3xl mb-1">🏆</div>
         <h2 id="endTitle" class="text-xl font-black text-amber-300">挑戰結算</h2>
         <p id="endSummary" class="text-xs text-slate-300 mt-1">總分 0・到達第 1 關</p>
+        <div id="endCoinsBadge" class="hidden inline-flex items-center gap-1 mt-2 px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/50 text-xs font-black text-amber-200">
+          🪙 本場獲得 +0 金幣
+        </div>
       </div>
 
       <div id="saveScoreBox" class="mt-4 p-3 rounded-2xl bg-white/10 border border-white/15">
@@ -734,6 +778,7 @@
       const closeupTitle = document.getElementById('closeupTitle');
       const closeupScore = document.getElementById('closeupScore');
       const titleModal = document.getElementById('titleModal');
+      const titleCoinsText = document.getElementById('titleCoinsText');
       const modeRotateBtn = document.getElementById('modeRotateBtn');
       const modeTimeBtn = document.getElementById('modeTimeBtn');
       const modeCustomBtn = document.getElementById('modeCustomBtn');
@@ -745,7 +790,11 @@
       const storyStageGrid = document.getElementById('storyStageGrid');
       const openDexBtn = document.getElementById('openDexBtn');
       const openSkinBtn = document.getElementById('openSkinBtn');
+      const openShopBtn = document.getElementById('openShopBtn');
       const openLeaderboardBtn = document.getElementById('openLeaderboardBtn');
+      const shopModal = document.getElementById('shopModal');
+      const shopCoinsText = document.getElementById('shopCoinsText');
+      const closeShopBtn = document.getElementById('closeShopBtn');
       const skinModal = document.getElementById('skinModal');
       const skinProgressText = document.getElementById('skinProgressText');
       const skinGrid = document.getElementById('skinGrid');
@@ -782,6 +831,7 @@
       const endEmoji = document.getElementById('endEmoji');
       const endTitle = document.getElementById('endTitle');
       const endSummary = document.getElementById('endSummary');
+      const endCoinsBadge = document.getElementById('endCoinsBadge');
       const saveScoreBox = document.getElementById('saveScoreBox');
       const playerNameInput = document.getElementById('playerNameInput');
       const saveScoreBtn = document.getElementById('saveScoreBtn');
@@ -1087,15 +1137,30 @@
       const SKIN_KEY = 'sms_skin_v1';
       const STATS_KEY = 'sms_stats_v1';
       const STORY_UNLOCK_KEY = 'sms_story_unlocked_v1';
+      const COINS_KEY = 'sms_coins_v1';
       let currentStage = 1;
       let currentThemeId = 'ladybug';
       let selectedSkinId = 'default';
+      let playerCoins = 0;
       let stats = { maxStage: 1, totalTimeModeSec: 0, tierPairs: [0, 0, 0, 0, 0, 0] };
       let dexUnlocked = {};
+      try { playerCoins = Math.max(0, Number(localStorage.getItem(COINS_KEY)) || 0); } catch (e) {}
       try { storyUnlockedLevel = Math.max(1, Math.min(10, Number(localStorage.getItem(STORY_UNLOCK_KEY)) || 1)); } catch (e) {}
       try { selectedSkinId = localStorage.getItem(SKIN_KEY) || 'default'; } catch (e) {}
       try { stats = Object.assign(stats, JSON.parse(localStorage.getItem(STATS_KEY) || '{}')); } catch (e) {}
       try { dexUnlocked = JSON.parse(localStorage.getItem(DEX_KEY) || '{}') || {}; } catch (e) {}
+      function updateCoinsUI() {
+        const txt = String(Math.floor(playerCoins || 0));
+        if (titleCoinsText) titleCoinsText.textContent = txt;
+        if (shopCoinsText) shopCoinsText.textContent = txt;
+      }
+      function addCoins(amount) {
+        const add = Math.max(0, Math.round(amount || 0));
+        if (add <= 0) return;
+        playerCoins += add;
+        try { localStorage.setItem(COINS_KEY, String(playerCoins)); } catch (e) {}
+        updateCoinsUI();
+      }
       function saveStoryUnlocked() { try { localStorage.setItem(STORY_UNLOCK_KEY, String(storyUnlockedLevel)); } catch (e) {} }
       function saveStats() { try { localStorage.setItem(STATS_KEY, JSON.stringify(stats)); } catch (e) {} }
       function unlockDexEntry(themeId, tier) {
@@ -1724,7 +1789,7 @@
       }
 
       function updateEntities(dt) {
-        if (width > height) return; // 橫屏時凍結所有目標位置，轉回直屏後保持原位
+        if (width > height) return;
         if (freezeRemaining > 0 || isStoryLassoLocked()) return;
         const speedMult = getStageSpeedMultiplier(currentStage);
         const step = dt * 60 * speedMult;
@@ -3329,15 +3394,17 @@
                 storyUnlockedLevel = story.level + 1;
                 saveStoryUnlocked();
               }
+              const earnedStoryCoins = Math.floor(Math.max(0, totalScore || 0) / 10);
+              addCoins(earnedStoryCoins);
               playVictoryCelebration();
               clearTitle.textContent = 'Victory! 第 ' + story.level + ' 關通關！';
-              clearSubtitle.textContent = story.level < 10 ? ('已解鎖第 ' + (story.level + 1) + ' 關森林深處') : '恭喜完成 10 關甲蟲冒險！';
+              clearSubtitle.textContent = (story.level < 10 ? ('已解鎖第 ' + (story.level + 1) + ' 關森林深處') : '恭喜完成 10 關甲蟲冒險！') + ' ・ 獲得 +' + earnedStoryCoins + ' 🪙';
               if (clearStatLabel1) clearStatLabel1.textContent = '通關時間';
               if (clearStatLabel2) clearStatLabel2.textContent = '剩餘血量';
-              if (clearStatLabel3) clearStatLabel3.textContent = '擊敗敵人';
+              if (clearStatLabel3) clearStatLabel3.textContent = '獲得金幣';
               clearStageScore.textContent = formatDuration(story.elapsedSec);
               clearTotalScore.textContent = Math.max(0, Math.round(story.heroHp)) + ' / ' + story.heroMaxHp;
-              clearNextTarget.textContent = '5 / 5（含 Boss）';
+              clearNextTarget.textContent = '+' + earnedStoryCoins + ' 🪙';
               nextStageBtn.textContent = '返回關卡選擇目錄';
               stageClearModal.classList.remove('hidden');
               gameState = 'CLEAR';
@@ -3357,7 +3424,7 @@
           if (story.phaseTimer <= 0) {
             story.phase = 'defeat';
             if (lowHpVignette) lowHpVignette.classList.add('hidden');
-            triggerEndGame(false);
+            triggerEndGame(false, true);
             endTitle.textContent = '冒險失敗';
             endEmoji.textContent = '💀';
             endSummary.textContent = '第 ' + story.level + ' 關挑戰失敗，再試一次！';
@@ -3377,17 +3444,17 @@
               story.enemy.spawnAnim = 0.05;
               story.bushShakeTimer = 0.65;
               const ex = width * 0.78;
-              const ey = bh - 30;
-              for (let k = 0; k < 16; k++) {
+              const ey = bh - 12;
+              for (let k = 0; k < 22; k++) {
                 story.fxParticles.push({
-                  x: ex + (Math.random() - 0.5) * 32,
-                  y: ey + (Math.random() - 0.5) * 14,
-                  vx: (Math.random() - 0.5) * 3.8,
-                  vy: -1.4 - Math.random() * 2.8,
-                  r: 4 + Math.random() * 2.5,
-                  color: k % 2 ? '#4ade80' : '#16a34a',
-                  life: 0.55,
-                  maxLife: 0.55
+                  x: ex + (Math.random() - 0.5) * 44,
+                  y: ey - 8 + (Math.random() - 0.5) * 14,
+                  vx: (Math.random() - 0.5) * 4.4,
+                  vy: -1.8 - Math.random() * 3.0,
+                  r: 3.5 + Math.random() * 2.8,
+                  color: k % 3 === 0 ? '#86efac' : (k % 2 ? '#4ade80' : '#16a34a'),
+                  life: 0.65,
+                  maxLife: 0.65
                 });
               }
               audio.playTone(320, 0.14, 0.07, 'triangle');
@@ -4270,24 +4337,79 @@
       };
       storyHeroImg.src = STORY_HERO_IMG_DATA_URL;
 
-      function drawStoryBush(targetCtx, x, y, shake) {
-        const ox = shake ? Math.sin(animTime * 48) * 3.5 : 0;
+      // Grounded multi-layered bush with parting animation (bushPart: 0 = closed, 1 = parted open)
+      function drawStoryBush(targetCtx, x, groundY, shake, partAmount) {
+        const part = Math.max(0, Math.min(1, partAmount || 0));
+        const ox = shake ? Math.sin(animTime * 48) * 3.2 : 0;
+        const spread = part * 20;
+        const tilt = part * 0.24;
+
         targetCtx.save();
-        targetCtx.translate(x + ox, y);
+        targetCtx.translate(x + ox, groundY);
+
+        // Ground shadow so bush sits firmly on the ground
+        targetCtx.fillStyle = 'rgba(5, 46, 22, 0.52)';
+        targetCtx.beginPath();
+        targetCtx.ellipse(0, 1, 40 + spread * 0.5, 6, 0, 0, Math.PI * 2);
+        targetCtx.fill();
+
+        // Dark back foliage
+        targetCtx.fillStyle = '#0f3d21';
+        targetCtx.beginPath();
+        targetCtx.ellipse(-18 - spread * 0.4, -11, 20, 15, -0.1, 0, Math.PI * 2);
+        targetCtx.ellipse(18 + spread * 0.4, -11, 20, 15, 0.1, 0, Math.PI * 2);
+        targetCtx.ellipse(0, -17, 22, 16, 0, 0, Math.PI * 2);
+        targetCtx.fill();
+
+        // Left parting cluster
+        targetCtx.save();
+        targetCtx.translate(-14 - spread, 0);
+        targetCtx.rotate(-tilt);
+        targetCtx.fillStyle = '#15803d';
+        targetCtx.beginPath();
+        targetCtx.arc(-10, -7, 15, Math.PI, Math.PI * 2);
+        targetCtx.arc(4, -12, 16, Math.PI, Math.PI * 2);
+        targetCtx.lineTo(18, 2);
+        targetCtx.lineTo(-25, 2);
+        targetCtx.closePath();
+        targetCtx.fill();
+        targetCtx.fillStyle = '#4ade80';
+        targetCtx.beginPath();
+        targetCtx.arc(-6, -11, 8, Math.PI, Math.PI * 2);
+        targetCtx.arc(6, -15, 7, Math.PI, Math.PI * 2);
+        targetCtx.fill();
+        targetCtx.restore();
+
+        // Right parting cluster
+        targetCtx.save();
+        targetCtx.translate(14 + spread, 0);
+        targetCtx.rotate(tilt);
+        targetCtx.fillStyle = '#15803d';
+        targetCtx.beginPath();
+        targetCtx.arc(-4, -12, 16, Math.PI, Math.PI * 2);
+        targetCtx.arc(10, -7, 15, Math.PI, Math.PI * 2);
+        targetCtx.lineTo(25, 2);
+        targetCtx.lineTo(-18, 2);
+        targetCtx.closePath();
+        targetCtx.fill();
+        targetCtx.fillStyle = '#4ade80';
+        targetCtx.beginPath();
+        targetCtx.arc(-6, -15, 7, Math.PI, Math.PI * 2);
+        targetCtx.arc(6, -11, 8, Math.PI, Math.PI * 2);
+        targetCtx.fill();
+        targetCtx.restore();
+
+        // Grass tufts anchoring base to the ground
         targetCtx.fillStyle = '#14532d';
-        targetCtx.beginPath();
-        targetCtx.arc(-22, -4, 18, Math.PI, Math.PI * 2);
-        targetCtx.arc(0, -10, 24, Math.PI, Math.PI * 2);
-        targetCtx.arc(22, -4, 18, Math.PI, Math.PI * 2);
-        targetCtx.closePath();
-        targetCtx.fill();
-        targetCtx.fillStyle = '#22c55e';
-        targetCtx.beginPath();
-        targetCtx.arc(-16, -2, 13, Math.PI, Math.PI * 2);
-        targetCtx.arc(4, -6, 17, Math.PI, Math.PI * 2);
-        targetCtx.arc(20, -2, 12, Math.PI, Math.PI * 2);
-        targetCtx.closePath();
-        targetCtx.fill();
+        [-30, -18, 18, 30].forEach(function (gx) {
+          targetCtx.beginPath();
+          targetCtx.moveTo(gx - 4, 2);
+          targetCtx.lineTo(gx, -7);
+          targetCtx.lineTo(gx + 4, 2);
+          targetCtx.closePath();
+          targetCtx.fill();
+        });
+
         targetCtx.restore();
       }
 
@@ -4416,16 +4538,17 @@
           ctx.fillRect(0, bh - 12, width, 12);
         }
 
-        drawStoryBush(ctx, width * 0.78, bh - 12, story.bushShakeTimer > 0 ? 1 : 0);
+        const bushPartAmt = (story.enemy && story.enemy.visible) ? Math.min(1, story.enemy.spawnAnim * 1.15) : 0;
+        drawStoryBush(ctx, width * 0.78, bh - 2, story.bushShakeTimer > 0 ? 1 : 0, bushPartAmt);
 
         drawStoryHero(ctx, width * 0.2, bh - 36, t, story.heroState);
         if (story.enemy && story.enemy.visible) {
           const e = story.enemy;
           const baseCol = e.customColor || THEMES.ladybug.tiers[Math.min(e.tier, 5)].body;
-          const popY = (1 - e.spawnAnim) * 28;
-          const popScale = 0.25 + 0.75 * e.spawnAnim;
+          const popY = (1 - e.spawnAnim) * 24;
+          const popScale = 0.32 + 0.68 * e.spawnAnim;
           const ex = width * 0.78 + (e.state === 'attack' ? -18 : (e.state === 'hurt' ? 10 : 0));
-          const ey = bh - 30 + popY;
+          const ey = bh - 28 + popY;
           ctx.save();
           ctx.translate(ex, ey);
           ctx.scale(popScale, popScale);
@@ -4446,7 +4569,7 @@
           }
           ctx.restore();
 
-          // Enemy HP & Stage-Hit Shield Bar (compact width so it never crowds the screen)
+          // Enemy HP & Stage-Hit Shield Bar
           const ew = Math.min(92, width * 0.24);
           const eh = 8;
           const exb = Math.max(10, Math.min(width - ew - 10, ex - ew * 0.5));
@@ -5106,6 +5229,8 @@
           if (hasGolden) advanceQuest('golden');
 
           if (playMode === 'time') {
+            const hiddenPts = Math.round((t === maxTier ? 400 : (UNIFIED_SCORES[t + 1] || 20)) * feverMult * goldenMult);
+            totalScore += hiddenPts;
             if (t === maxTier) {
               const bonus = Math.round(12 * feverMult);
               timeLeft += bonus;
@@ -5377,6 +5502,7 @@
         titleModal.classList.add('hidden');
         dexModal.classList.add('hidden');
         skinModal.classList.add('hidden');
+        if (shopModal) shopModal.classList.add('hidden');
         tutorialModal.classList.add('hidden');
         pauseModal.classList.add('hidden');
         stageClearModal.classList.add('hidden');
@@ -5434,14 +5560,27 @@
         audio.playTone(783.99, 0.34, 0.09, 'sine');
       }
 
-      function triggerEndGame(showSaveForm) {
+      function triggerEndGame(showSaveForm, awardCoins) {
         gameState = 'END';
         audio.stopBgm();
+        const shouldAward = Boolean(showSaveForm || awardCoins);
+        const earnedCoins = shouldAward ? Math.floor(Math.max(0, totalScore || 0) / 10) : 0;
+        if (shouldAward && earnedCoins > 0) {
+          addCoins(earnedCoins);
+        }
         if (showSaveForm) {
           clearGameProgress();
           if (playMode === 'time') {
             stats.totalTimeModeSec = (stats.totalTimeModeSec || 0) + Math.floor(survivalTime);
             saveStats();
+          }
+        }
+        if (endCoinsBadge) {
+          if (shouldAward) {
+            endCoinsBadge.textContent = '🪙 本場獲得 +' + earnedCoins + ' 金幣';
+            endCoinsBadge.classList.remove('hidden');
+          } else {
+            endCoinsBadge.classList.add('hidden');
           }
         }
         freezeVignette.classList.add('hidden');
@@ -5553,6 +5692,16 @@
       });
       bindTap(closeSkinBtn, function () {
         skinModal.classList.add('hidden');
+        titleModal.classList.remove('hidden');
+      });
+
+      bindTap(openShopBtn, function () {
+        updateCoinsUI();
+        titleModal.classList.add('hidden');
+        if (shopModal) shopModal.classList.remove('hidden');
+      });
+      bindTap(closeShopBtn, function () {
+        if (shopModal) shopModal.classList.add('hidden');
         titleModal.classList.remove('hidden');
       });
 
@@ -5703,11 +5852,6 @@
             const cv = document.createElement('canvas');
             cv.width = 72; cv.height = 64;
             cv.className = 'w-14 h-12';
-            const cctx = cv.getContext('2d');
-            cctx.save();
-            cctx.translate(36, 36);
-            drawLadybug(cctx, e.isBoss ? 22 : 16, { body: e.color, spot: '#0f172a', multiSpot: e.tier === 5 }, 0, true);
-            cctx.restore();
             const shTxt = (e.shieldTier !== null && e.shieldHits > 0) ? ('🛡 ' + THEMES.ladybug.tiers[Math.min(e.shieldTier, 5)].name + '×' + e.shieldHits + ' (第5關起)') : '🛡 無護盾';
             card.innerHTML =
               '<div class="text-[11px] font-black text-white mt-0.5">' + (e.isBoss ? '👑 ' : '') + e.name + '</div>' +
@@ -5716,6 +5860,7 @@
               '<div class="text-[9px] text-emerald-200 text-center mt-0.5">' + (e.skillDesc || e.skill) + '</div>';
             card.insertBefore(cv, card.firstChild);
             dexGridEl.appendChild(card);
+            dexCanvasEntries.push({ cv: cv, ctx: cv.getContext('2d'), isEnemy: true, enemy: e });
           });
           if (dexProgressText) dexProgressText.textContent = '故事模式敵人圖鑑（共 ' + Object.keys(ENEMY_DB).length + ' 種）';
           return;
@@ -5964,9 +6109,19 @@
           for (let i = 0; i < dexCanvasEntries.length; i++) {
             const entry = dexCanvasEntries[i];
             entry.ctx.clearRect(0, 0, entry.cv.width, entry.cv.height);
-            const tVal = entry.unlocked ? (animTime + i * 0.45) : 0;
-            const sc = entry.themeId === 'digimon' ? 1.0 : 0.92;
-            drawEntityByTheme(entry.themeId, entry.ctx, entry.cv.width * 0.5, entry.cv.height * 0.56, -Math.PI * 0.5, entry.tier, tVal, sc, false, 0);
+            if (entry.isEnemy && entry.enemy) {
+              const e = entry.enemy;
+              entry.ctx.save();
+              entry.ctx.translate(entry.cv.width * 0.5, entry.cv.height * 0.55);
+              if (!drawStoryEnemySprite(entry.ctx, { id: e.id, state: 'idle', isBoss: e.isBoss }, animTime + i * 0.4, 72)) {
+                drawLadybug(entry.ctx, e.isBoss ? 22 : 16, { body: e.color, spot: '#0f172a', multiSpot: e.tier === 5 }, animTime + i * 0.4, true);
+              }
+              entry.ctx.restore();
+            } else {
+              const tVal = entry.unlocked ? (animTime + i * 0.45) : 0;
+              const sc = entry.themeId === 'digimon' ? 1.0 : 0.92;
+              drawEntityByTheme(entry.themeId, entry.ctx, entry.cv.width * 0.5, entry.cv.height * 0.56, -Math.PI * 0.5, entry.tier, tVal, sc, false, 0);
+            }
           }
         }
         const entityScale = getEntityScaleFactor();
@@ -6072,6 +6227,7 @@
         resizeCanvas();
         initAmbientDots();
         initAssetPreload();
+        updateCoinsUI();
         if (!restoreGameProgress()) {
           initEntities();
         }
