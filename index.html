@@ -886,6 +886,95 @@
       };
 
       // ============================================================
+      // 2b. Unified Asset Manifest & Auto-Loader (2x1 Targets, 5x5 Enemies, 3-Layer Parallax, Custom Shield Icon)
+      // ============================================================
+      const ASSET_MANIFEST = {
+        hero: './hero.png',
+        shieldIcon: './icon_shield.png',
+        enemies: {
+          scout:        './enemy_scout.png',
+          amber_shell:  './enemy_amber_shell.png',
+          venom_mote:   './enemy_venom_mote.png',
+          leaf_healer:  './enemy_leaf_healer.png',
+          frost_guard:  './enemy_frost_guard.png',
+          shadow_stalk: './enemy_shadow_stalk.png',
+          ruby_queen:   './enemy_ruby_queen.png',
+          iron_titan:   './enemy_iron_titan.png',
+          void_emperor: './enemy_void_emperor.png'
+        },
+        storyBgLayers: {
+          1: {
+            far:       './bg_story_1_far.png',
+            mid:       './bg_story_1_mid.png',
+            near:      './bg_story_1_near.png',
+            boss_far:  './bg_story_1_boss_far.png',
+            boss_mid:  './bg_story_1_boss_mid.png',
+            boss_near: './bg_story_1_boss_near.png'
+          },
+          2: {
+            far:       './bg_story_2_far.png',
+            mid:       './bg_story_2_mid.png',
+            near:      './bg_story_2_near.png',
+            boss_far:  './bg_story_2_boss_far.png',
+            boss_mid:  './bg_story_2_boss_mid.png',
+            boss_near: './bg_story_2_boss_near.png'
+          },
+          3: {
+            far:       './bg_story_3_far.png',
+            mid:       './bg_story_3_mid.png',
+            near:      './bg_story_3_near.png',
+            boss_far:  './bg_story_3_boss_far.png',
+            boss_mid:  './bg_story_3_boss_mid.png',
+            boss_near: './bg_story_3_boss_near.png'
+          }
+        }
+      };
+
+      const loadedAssets = {};
+      function loadAsset(key, url) {
+        if (!url || loadedAssets[key]) return;
+        const img = new Image();
+        const rec = { img: img, ready: false };
+        img.onload = function () { rec.ready = true; };
+        img.onerror = function () { rec.ready = false; };
+        img.src = url;
+        loadedAssets[key] = rec;
+      }
+
+      function initAssetPreload() {
+        if (ASSET_MANIFEST.shieldIcon) {
+          loadAsset('icon_shield', ASSET_MANIFEST.shieldIcon);
+        }
+        Object.keys(ASSET_MANIFEST.enemies).forEach(function (id) {
+          loadAsset('enemy_' + id, ASSET_MANIFEST.enemies[id]);
+        });
+        Object.keys(ASSET_MANIFEST.storyBgLayers).forEach(function (zone) {
+          const layers = ASSET_MANIFEST.storyBgLayers[zone];
+          Object.keys(layers).forEach(function (layerName) {
+            loadAsset('bg_story_' + zone + '_' + layerName, layers[layerName]);
+          });
+        });
+        THEME_ORDER.forEach(function (tid) {
+          const th = THEMES[tid];
+          if (!th) return;
+          for (let i = 0; i < th.tiers.length; i++) {
+            loadAsset('target_' + tid + '_' + i, './target_' + tid + '_' + i + '.png');
+          }
+        });
+      }
+
+      function getStoryBgZone(level) {
+        if (level <= 3) return 1;
+        if (level <= 6) return 2;
+        return 3;
+      }
+
+      function getLoadedAsset(key) {
+        const rec = loadedAssets[key];
+        return (rec && rec.ready && rec.img.naturalWidth > 0) ? rec.img : null;
+      }
+
+      // ============================================================
       // 3. Achievement Skins (16 Unlockable + Default)
       // ============================================================
       let secretAllSkinsUnlocked = false;
@@ -1086,10 +1175,8 @@
         const roster = STORY_STAGE_ROSTER[level] || STORY_STAGE_ROSTER[1];
         const key = roster[Math.min(enemyIdx, roster.length - 1)] || 'scout';
         const spec = ENEMY_DB[key] || ENEMY_DB.scout;
-        // Gentle scaling designed for a 100-stage progression
         const scale = 1 + (level - 1) * 0.04;
         const hp = Math.round(spec.hp * scale);
-        // Shields only appear starting from Stage 5
         const hasShield = level >= 5 && spec.shieldTier !== null && spec.shieldHits > 0;
         return {
           idx: enemyIdx,
@@ -1125,6 +1212,7 @@
         story = {
           level: lv,
           bgScroll: 0,
+          bossBgAlpha: 0,
           phase: 'walk',
           phaseTimer: 1.5,
           heroHp: 180 + (lv - 1) * 20,
@@ -1636,6 +1724,7 @@
       }
 
       function updateEntities(dt) {
+        if (width > height) return; // 橫屏時凍結所有目標位置，轉回直屏後保持原位
         if (freezeRemaining > 0 || isStoryLassoLocked()) return;
         const speedMult = getStageSpeedMultiplier(currentStage);
         const step = dt * 60 * speedMult;
@@ -3102,7 +3191,6 @@
           return;
         }
 
-        // Golden rare species: pure outer aura drawn BEHIND entity
         if (opts && opts.isGolden) {
           const gPulse = 0.5 + 0.5 * Math.sin(phase * 7.5);
           const auraR = r * (1.3 + gPulse * 0.14);
@@ -3115,7 +3203,6 @@
           targetCtx.arc(0, 0, auraR * 1.25, 0, Math.PI * 2);
           targetCtx.fill();
         }
-        // Story mode enemy skill: purple poisoned outer edge
         if (opts && opts.isPoisoned) {
           const pPulse = 0.55 + 0.45 * Math.sin(phase * 9);
           const pR = r * (1.26 + pPulse * 0.12);
@@ -3128,6 +3215,29 @@
           targetCtx.arc(0, 0, pR * 1.25, 0, Math.PI * 2);
           targetCtx.fill();
         }
+
+        const customTargetImg = getLoadedAsset('target_' + themeId + '_' + tier);
+        if (customTargetImg) {
+          const isTwoFrame = customTargetImg.naturalWidth >= customTargetImg.naturalHeight * 1.6;
+          const cols = isTwoFrame ? 2 : 1;
+          const fw = customTargetImg.naturalWidth / cols;
+          const fh = customTargetImg.naturalHeight;
+          const frameIdx = isTwoFrame ? (Math.floor((phase || 0) * 5.5) % 2) : 0;
+          const drawH = r * 2.35;
+          const drawW = drawH * (fw / fh);
+          targetCtx.save();
+          if (!isCloseup && vx > 0.1) targetCtx.scale(-1, 1);
+          targetCtx.imageSmoothingEnabled = false;
+          targetCtx.drawImage(
+            customTargetImg,
+            frameIdx * fw, 0, fw, fh,
+            -drawW * 0.5, -drawH * 0.5, drawW, drawH
+          );
+          targetCtx.restore();
+          targetCtx.restore();
+          return;
+        }
+
         if (themeId === 'ladybug') {
           if (!isCloseup) targetCtx.rotate(angle + Math.PI * 0.5);
           drawLadybug(targetCtx, r, info, phase, isCloseup);
@@ -3153,7 +3263,7 @@
       function spawnStoryTrail(kind, startX, startY, endX, endY, value, opts) {
         if (!story) return;
         story.trails.push({
-          kind: kind, // 'hero_slash' | 'enemy_poison' | 'heal'
+          kind: kind,
           startX: startX,
           startY: startY,
           endX: endX,
@@ -3176,7 +3286,9 @@
         if (story.bushShakeTimer > 0) story.bushShakeTimer = Math.max(0, story.bushShakeTimer - dt);
         if (story.heroHealFlash > 0) story.heroHealFlash = Math.max(0, story.heroHealFlash - dt);
 
-        // Smoothly lag display HP bars so players see HP draining / recovering
+        const targetBossBg = (story.enemy && story.enemy.isBoss && story.enemy.visible) ? 1 : 0;
+        story.bossBgAlpha = (story.bossBgAlpha || 0) + (targetBossBg - (story.bossBgAlpha || 0)) * Math.min(1, dt * 1.6);
+
         story.heroDisplayHp += (story.heroHp - story.heroDisplayHp) * Math.min(1, dt * 6);
         if (Math.abs(story.heroDisplayHp - story.heroHp) < 0.25) story.heroDisplayHp = story.heroHp;
         if (story.enemy) {
@@ -3259,7 +3371,6 @@
           story.heroState = 'walk';
           story.phaseTimer -= dt;
           if (story.phaseTimer <= 0) {
-            // Arrived at destination! Reveal enemy popping out of the bush
             story.heroState = 'idle';
             if (story.enemy) {
               story.enemy.visible = true;
@@ -3368,7 +3479,6 @@
           }
         }
 
-        // Update luminous glowing trails (hero white slash / enemy poison / golden green heal)
         for (let i = story.trails.length - 1; i >= 0; i--) {
           const tr = story.trails[i];
           tr.progress = Math.min(1, tr.progress + dt * tr.speed);
@@ -3448,7 +3558,6 @@
           }
         }
 
-        // Enemy poison skill projectiles (from enemy to lasso-area targets)
         for (let i = story.skillProjectiles.length - 1; i >= 0; i--) {
           const sp = story.skillProjectiles[i];
           sp.progress = Math.min(1, sp.progress + dt * 2.4);
@@ -4098,7 +4207,6 @@
         const heroScale = Math.max(0.28, Math.min(0.42, (bh - 22) / 215));
         const footY = bh - 2;
 
-        // If the custom Sprite Sheet is loaded, slice and animate each row by state
         if (storyHeroImgReady && storyHeroImg.naturalWidth > 0) {
           const sheetCols = 5;
           const sheetRows = 5;
@@ -4120,24 +4228,20 @@
           targetCtx.save();
           targetCtx.translate(x, footY);
 
-          // Ground shadow
           targetCtx.fillStyle = 'rgba(15, 10, 8, 0.26)';
           targetCtx.beginPath();
           targetCtx.ellipse(0, -1, validState === 'dead' ? 28 : 18, 5, 0, 0, Math.PI * 2);
           targetCtx.fill();
 
-          // Slight hurt flash tint
           if (validState === 'hurt' && Math.floor(t * 16) % 2 === 0) {
             targetCtx.filter = 'brightness(1.45)';
           }
 
-          // Keep pixel art crisp and aligned to the ground
           targetCtx.imageSmoothingEnabled = false;
           const targetH = Math.max(52, Math.min(82, bh - 14));
           const drawH = targetH;
           const drawW = drawH * (frameW / frameH);
 
-          // Per-state downward offset to compensate for different transparent padding in each row
           const footOffset = drawH * (cfg.footOffsetRatio || 0.14);
           targetCtx.drawImage(
             storyHeroImg,
@@ -4148,13 +4252,11 @@
           return;
         }
 
-        // Fallback to original vector renderer if image hasn't loaded yet
         ChibiBoyV5Renderer.draw(targetCtx, x, footY, heroScale, validState, t);
       }
 
       // ============================================================
       // Custom Story Mode Hero Sprite Sheet (5x5 Grid)
-      // GitHub Pages 部署：請將圖檔命名為 hero.png 並與 index.html 放在同一資料夾
       // ============================================================
       const STORY_HERO_IMG_DATA_URL = './hero.png';
       const storyHeroImg = new Image();
@@ -4218,9 +4320,69 @@
         targetCtx.restore();
       }
 
+      function drawParallaxLayer(targetCtx, img, scrollPx, speed, bh, alpha) {
+        if (!img || !img.naturalWidth || !img.naturalHeight) return false;
+        const tileW = Math.max(width, bh * (img.naturalWidth / img.naturalHeight));
+        const offset = ((scrollPx * speed) % tileW + tileW) % tileW;
+        targetCtx.save();
+        targetCtx.globalAlpha = alpha !== undefined ? alpha : 1;
+        targetCtx.imageSmoothingEnabled = false;
+        for (let x = -offset; x < width; x += tileW) {
+          targetCtx.drawImage(img, x, 0, tileW, bh);
+        }
+        targetCtx.restore();
+        return true;
+      }
+
+      function drawStoryEnemySprite(targetCtx, e, t, bh) {
+        const customImg = getLoadedAsset('enemy_' + e.id);
+        if (!customImg) return false;
+        const isSheet = customImg.naturalWidth >= customImg.naturalHeight * 0.85 && customImg.naturalWidth >= 160;
+        if (isSheet) {
+          const sheetCols = 5, sheetRows = 5;
+          const fw = customImg.naturalWidth / sheetCols;
+          const fh = customImg.naturalHeight / sheetRows;
+          const animCfg = {
+            idle:   { row: 0, frames: 4, fps: 5,  loop: true },
+            walk:   { row: 1, frames: 5, fps: 10, loop: true },
+            attack: { row: 2, frames: 5, fps: 12, loop: true },
+            hurt:   { row: 3, frames: 3, fps: 8,  loop: true },
+            dead:   { row: 4, frames: 4, fps: 6,  loop: false }
+          };
+          const cfg = animCfg[e.state] || animCfg.idle;
+          const rawIdx = Math.floor(t * cfg.fps);
+          const col = cfg.loop ? (rawIdx % cfg.frames) : Math.min(cfg.frames - 1, rawIdx);
+          const drawH = e.isBoss ? Math.min(84, bh - 12) : Math.min(62, bh - 20);
+          const drawW = drawH * (fw / fh);
+          targetCtx.save();
+          targetCtx.imageSmoothingEnabled = false;
+          if (e.state === 'hurt' && Math.floor(t * 16) % 2 === 0) targetCtx.filter = 'brightness(1.45)';
+          targetCtx.drawImage(customImg, col * fw, cfg.row * fh, fw, fh, -drawW * 0.5, -drawH * 0.5, drawW, drawH);
+          targetCtx.restore();
+          return true;
+        }
+        const drawH = e.isBoss ? Math.min(72, bh - 16) : Math.min(52, bh - 24);
+        const drawW = drawH * (customImg.naturalWidth / customImg.naturalHeight);
+        targetCtx.save();
+        targetCtx.imageSmoothingEnabled = false;
+        if (e.state === 'hurt' && Math.floor(t * 16) % 2 === 0) targetCtx.filter = 'brightness(1.45)';
+        targetCtx.drawImage(customImg, -drawW * 0.5, -drawH * 0.5, drawW, drawH);
+        targetCtx.restore();
+        return true;
+      }
+
       function drawStoryBattleArea(t) {
         if (playMode !== 'story' || !story) return;
         const bh = getStoryBattleHeight();
+        const zone = getStoryBgZone(story.level);
+        const farImg = getLoadedAsset('bg_story_' + zone + '_far');
+        const midImg = getLoadedAsset('bg_story_' + zone + '_mid');
+        const nearImg = getLoadedAsset('bg_story_' + zone + '_near');
+        const bossFarImg = getLoadedAsset('bg_story_' + zone + '_boss_far');
+        const bossMidImg = getLoadedAsset('bg_story_' + zone + '_boss_mid');
+        const bossNearImg = getLoadedAsset('bg_story_' + zone + '_boss_near');
+        const bossAlpha = Math.max(0, Math.min(1, story.bossBgAlpha || 0));
+
         const darkRatio = Math.min(1, story.enemyIndex / 4);
         const g = ctx.createLinearGradient(0, 0, 0, bh);
         if (darkRatio < 0.4) { g.addColorStop(0, '#86efac'); g.addColorStop(1, '#15803d'); }
@@ -4231,18 +4393,29 @@
         ctx.fillStyle = g;
         ctx.fillRect(0, 0, width, bh);
 
-        const step = 64;
-        const offset = story.bgScroll % step;
-        ctx.fillStyle = 'rgba(0,0,0,0.18)';
-        for (let x = -step; x < width + step; x += step) {
-          const tx = x - offset;
-          ctx.fillRect(tx, bh * 0.25, 10, bh * 0.75);
-          ctx.beginPath(); ctx.arc(tx + 5, bh * 0.3, 22, 0, Math.PI * 2); ctx.fill();
-        }
-        ctx.fillStyle = '#14532d';
-        ctx.fillRect(0, bh - 12, width, 12);
+        const hasCustomFar = drawParallaxLayer(ctx, farImg, story.bgScroll, 0.2, bh, 1);
+        if (bossAlpha > 0.01 && bossFarImg) drawParallaxLayer(ctx, bossFarImg, story.bgScroll, 0.2, bh, bossAlpha);
 
-        // Draw bush on right side where beetle enemies emerge
+        const hasCustomMid = drawParallaxLayer(ctx, midImg, story.bgScroll, 0.5, bh, 1);
+        if (bossAlpha > 0.01 && bossMidImg) drawParallaxLayer(ctx, bossMidImg, story.bgScroll, 0.5, bh, bossAlpha);
+        if (!hasCustomFar && !hasCustomMid) {
+          const step = 64;
+          const offset = story.bgScroll % step;
+          ctx.fillStyle = 'rgba(0,0,0,0.18)';
+          for (let x = -step; x < width + step; x += step) {
+            const tx = x - offset;
+            ctx.fillRect(tx, bh * 0.25, 10, bh * 0.75);
+            ctx.beginPath(); ctx.arc(tx + 5, bh * 0.3, 22, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+
+        const hasCustomNear = drawParallaxLayer(ctx, nearImg, story.bgScroll, 1.0, bh, 1);
+        if (bossAlpha > 0.01 && bossNearImg) drawParallaxLayer(ctx, bossNearImg, story.bgScroll, 1.0, bh, bossAlpha);
+        if (!hasCustomNear) {
+          ctx.fillStyle = '#14532d';
+          ctx.fillRect(0, bh - 12, width, 12);
+        }
+
         drawStoryBush(ctx, width * 0.78, bh - 12, story.bushShakeTimer > 0 ? 1 : 0);
 
         drawStoryHero(ctx, width * 0.2, bh - 36, t, story.heroState);
@@ -4268,14 +4441,16 @@
             ctx.shadowColor = '#ef4444';
             ctx.shadowBlur = 18 + Math.sin(t * 10) * 6;
           }
-          drawLadybug(ctx, e.isBoss ? 29 : 19, { body: e.state === 'hurt' ? '#ef4444' : baseCol, spot: '#0f172a', multiSpot: e.tier === 5 }, t, true);
+          if (!drawStoryEnemySprite(ctx, e, t, bh)) {
+            drawLadybug(ctx, e.isBoss ? 29 : 19, { body: e.state === 'hurt' ? '#ef4444' : baseCol, spot: '#0f172a', multiSpot: e.tier === 5 }, t, true);
+          }
           ctx.restore();
 
-          // Enemy HP & Stage-Hit Shield Bar (placed directly above the enemy)
-          const ew = Math.min(132, width * 0.34);
+          // Enemy HP & Stage-Hit Shield Bar (compact width so it never crowds the screen)
+          const ew = Math.min(92, width * 0.24);
           const eh = 8;
           const exb = Math.max(10, Math.min(width - ew - 10, ex - ew * 0.5));
-          const eyb = Math.max(22, ey - (e.isBoss ? 44 : 34));
+          const eyb = Math.max(28, ey - (e.isBoss ? 44 : 34));
           ctx.fillStyle = 'rgba(15,23,42,0.82)';
           ctx.fillRect(exb, eyb, ew, eh);
           const dPct = Math.max(0, Math.min(1, (e.displayHp || e.hp) / Math.max(1, e.maxHp)));
@@ -4286,32 +4461,69 @@
           }
           ctx.fillStyle = e.healFlash > 0 ? '#4ade80' : (e.isBoss ? '#ef4444' : '#fb923c');
           ctx.fillRect(exb, eyb, ew * rPct, eh);
+
           if (e.shieldHits > 0 && e.maxShieldHits > 0) {
-            ctx.fillStyle = 'rgba(15,23,42,0.85)';
-            ctx.fillRect(exb, eyb - 5, ew, 4);
-            ctx.fillStyle = '#38bdf8';
-            ctx.fillRect(exb, eyb - 5, ew * Math.max(0, Math.min(1, e.shieldHits / Math.max(1, e.maxShieldHits))), 4);
-            // Glowing shield pill badge: clearly shows [Target Icon] × remaining count
-            const shInfo = THEMES.ladybug.tiers[Math.min(e.shieldTier, 5)];
-            ctx.save();
-            const bx = exb - 54, by = eyb - 14, bw = 48, bhBadge = 20;
+            const shBarY = eyb - 9;
+            const shBarH = 6;
+            const shCy = shBarY + shBarH * 0.5;
             ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
             ctx.strokeStyle = '#38bdf8';
+            ctx.lineWidth = 1.2;
+            ctx.fillRect(exb, shBarY, ew, shBarH);
+            ctx.fillStyle = '#38bdf8';
+            ctx.fillRect(exb, shBarY, ew * Math.max(0, Math.min(1, e.shieldHits / Math.max(1, e.maxShieldHits))), shBarH);
+            ctx.strokeRect(exb, shBarY, ew, shBarH);
+
+            const capW = 46;
+            const capH = 20;
+            const capX = exb - capW + 1;
+            const capY = shCy - capH * 0.5;
+            ctx.save();
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.94)';
+            ctx.strokeStyle = '#38bdf8';
             ctx.lineWidth = 1.6;
-            ctx.beginPath(); ctx.roundRect(bx, by, bw, bhBadge, 8); ctx.fill(); ctx.stroke();
-            ctx.translate(bx + 15, by + 10);
-            drawLadybug(ctx, 7.5, shInfo, t, true);
+            ctx.beginPath();
+            ctx.roundRect(capX, capY, capW, capH, [9, 2, 2, 9]);
+            ctx.fill();
+            ctx.stroke();
+            drawEntityByTheme('ladybug', ctx, capX + 12, shCy, -Math.PI * 0.5, Math.min(e.shieldTier, 5), t, 0.44, false, 0);
             ctx.restore();
             ctx.fillStyle = '#e0f2fe';
             ctx.font = '900 11px sans-serif';
             ctx.textAlign = 'left';
-            ctx.fillText('×' + e.shieldHits, bx + 26, by + 14);
+            ctx.textBaseline = 'middle';
+            ctx.fillText('×' + e.shieldHits, capX + 23, shCy + 0.5);
+
+            const rSize = 19;
+            const rX = exb + ew - 1;
+            const rY = shCy - rSize * 0.5;
+            ctx.save();
+            ctx.fillStyle = 'rgba(14, 116, 144, 0.95)';
+            ctx.strokeStyle = '#7dd3fc';
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.roundRect(rX, rY, rSize, rSize, [2, 8, 8, 2]);
+            ctx.fill();
+            ctx.stroke();
+            const customShieldImg = getLoadedAsset('icon_shield');
+            if (customShieldImg) {
+              const iconDraw = 14;
+              ctx.drawImage(customShieldImg, rX + (rSize - iconDraw) * 0.5, shCy - iconDraw * 0.5, iconDraw, iconDraw);
+            } else {
+              ctx.font = '11px sans-serif';
+              ctx.textAlign = 'center';
+              ctx.textBaseline = 'middle';
+              ctx.fillText('🛡', rX + rSize * 0.5, shCy + 0.5);
+            }
+            ctx.restore();
           }
+
           ctx.fillStyle = '#ffffff';
           ctx.font = 'bold 10px sans-serif';
           ctx.textAlign = 'center';
+          ctx.textBaseline = 'alphabetic';
           const labelTxt = (e.isBoss ? 'BOSS ' : '') + (e.name || ('敵人 ' + (story.enemyIndex + 1) + '/5')) + ' ' + Math.max(0, Math.round(e.hp)) + '/' + e.maxHp;
-          ctx.fillText(labelTxt, exb + ew * 0.5, eyb - (e.shieldHits > 0 ? 8 : 4));
+          ctx.fillText(labelTxt, exb + ew * 0.5, eyb - (e.shieldHits > 0 ? 15 : 4));
         }
         if (story.slashFxTimer > 0) {
           ctx.save();
@@ -4340,7 +4552,6 @@
         }
         ctx.restore();
 
-        // Hero HP Bar (aligned cleanly between battle area and lasso area, with drain & heal flash)
         const barTop = bh;
         ctx.fillStyle = '#0f172a';
         ctx.fillRect(0, barTop, width, 18);
@@ -4366,10 +4577,8 @@
         ctx.textAlign = 'center';
         ctx.fillText('HP ' + Math.max(0, Math.round(story.heroHp)) + '/' + story.heroMaxHp, width * 0.5, barTop + 12.5);
 
-        // Draw luminous trails across battle & lasso areas
         story.trails.forEach(function (tr) { drawStoryTrail(ctx, tr); });
 
-        // Draw enemy poison skill projectiles flying into the lasso area
         story.skillProjectiles.forEach(function (sp) {
           ctx.save();
           ctx.shadowColor = '#a855f7';
@@ -4865,7 +5074,6 @@
             }
           }
 
-          // Combo & Fever logic (all modes)
           comboCount += 1;
           if (comboHudBadge) {
             comboHudBadge.textContent = '🔥 ' + comboCount + ' 連擊';
@@ -5863,6 +6071,7 @@
       function initApp() {
         resizeCanvas();
         initAmbientDots();
+        initAssetPreload();
         if (!restoreGameProgress()) {
           initEntities();
         }
