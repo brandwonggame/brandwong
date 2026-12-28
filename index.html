@@ -1599,6 +1599,18 @@
       if (window.visualViewport) {
         window.visualViewport.addEventListener('resize', scheduleResize);
       }
+      // Prevent accidental/manual browser zoom via Ctrl/Cmd+Wheel, keyboard shortcuts, and pinch gestures
+      window.addEventListener('wheel', function (e) {
+        if (e.ctrlKey || e.metaKey) e.preventDefault();
+      }, { passive: false });
+      window.addEventListener('keydown', function (e) {
+        if ((e.ctrlKey || e.metaKey) && (e.key === '+' || e.key === '-' || e.key === '=' || e.key === '0')) {
+          e.preventDefault();
+        }
+      });
+      ['gesturestart', 'gesturechange', 'gestureend'].forEach(function (evName) {
+        document.addEventListener(evName, function (e) { e.preventDefault(); }, { passive: false });
+      });
       try { if (screen.orientation && screen.orientation.lock) screen.orientation.lock('portrait').catch(function () {}); } catch (e) {}
 
       // ============================================================
