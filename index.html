@@ -37,10 +37,9 @@
       height: 100%;
       display: block;
       touch-action: none;
-      -webkit-tap-highlight-color: transparent;
     }
 
-    /* Desktop Portrait Phone Frame: lock game to mobile portrait ratio on wide screens */
+    /* Always lock game to a single 9:16 mobile portrait aspect ratio on desktop/wide screens */
     @media screen and (min-width: 520px) and (min-height: 561px) {
       #gameCanvas,
       #hud,
@@ -49,21 +48,24 @@
       #freezeVignette,
       #feverVignette,
       #lowHpVignette {
+        top: 50% !important;
         left: 50% !important;
         right: auto !important;
-        transform: translateX(-50%) !important;
-        width: min(100vw, 480px, 56.25vh) !important;
-        max-width: 480px !important;
+        bottom: auto !important;
+        transform: translate(-50%, -50%) !important;
+        width: min(100vw, 56.25vh) !important;
+        height: min(100vh, 177.78vw) !important;
+        max-width: none !important;
       }
 
       #gameCanvas {
-        box-shadow: 0 0 60px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(255, 255, 255, 0.14);
+        box-shadow: 0 0 60px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 255, 255, 0.14);
       }
 
       #powerToast {
         left: 50% !important;
         transform: translateX(-50%) !important;
-        width: min(92vw, 440px, 52vh) !important;
+        width: min(92vw, 50vh) !important;
       }
     }
 
@@ -434,8 +436,8 @@
         </div>
       </div>
 
-      <!-- Mode Switcher: Rotating vs Time vs Custom vs Story Mode -->
-      <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 mt-4">
+      <!-- Mode Switcher: Always fixed 2x2 grid so it never squishes when window crosses 640px -->
+      <div class="grid grid-cols-2 gap-1.5 mt-4">
         <button id="modeRotateBtn" type="button" class="mode-tab-active py-2 px-1.5 rounded-2xl border text-[11px] sm:text-xs font-black transition active:scale-95">
           🎲 輪換闖關
         </button>
