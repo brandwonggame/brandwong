@@ -281,6 +281,24 @@
       100% { opacity: 1; filter: hue-rotate(45deg); }
     }
 
+    .gold-coin-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 16px;
+      height: 16px;
+      border-radius: 9999px;
+      background: linear-gradient(135deg, #fef08a 0%, #f59e0b 55%, #b45309 100%);
+      border: 1px solid #fef9c3;
+      box-shadow: 0 0 8px rgba(251, 191, 36, 0.8);
+      color: #78350f;
+      font-size: 9px;
+      font-weight: 900;
+      line-height: 1;
+      vertical-align: middle;
+      flex-shrink: 0;
+    }
+
     .hidden {
       display: none !important;
     }
@@ -431,7 +449,7 @@
       <div class="flex items-center justify-between gap-2">
         <div class="text-base sm:text-lg font-black text-amber-300 tracking-wide">⚔️ 奇幻套索合成物語</div>
         <div class="flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/50 shadow">
-          <span class="text-sm">🪙</span>
+          <span class="gold-coin-icon">$</span>
           <span id="titleCoinsText" class="text-xs sm:text-sm font-black text-amber-200 tabular-nums">0</span>
         </div>
       </div>
@@ -579,13 +597,26 @@
       <div class="flex items-center justify-between mb-3">
         <div>
           <h2 class="text-xl font-black text-amber-300">🛒 奇幻商店</h2>
-          <p class="text-[11px] text-amber-200 mt-0.5">目前持有：<span id="shopCoinsText" class="font-black">0</span> 🪙</p>
+          <p class="text-[11px] text-amber-200 mt-0.5 flex items-center gap-1">目前持有：<span id="shopCoinsText" class="font-black">0</span> <span class="gold-coin-icon">$</span></p>
         </div>
         <button id="closeShopBtn" type="button" class="py-1.5 px-3 rounded-xl bg-white/12 border border-white/25 text-white font-bold text-xs active:scale-95 transition">
           ✕ 關閉
         </button>
       </div>
       <div class="space-y-3 max-h-[58vh] overflow-y-auto pr-1 text-xs">
+        <div class="p-3.5 rounded-2xl bg-gradient-to-br from-indigo-950/90 via-slate-900/90 to-blue-950/90 border border-amber-300/45 shadow-lg">
+          <div class="flex items-center justify-between gap-2">
+            <div class="font-black text-amber-300 text-sm">🌙 月夜湖泊・祈願抽主角</div>
+            <span class="px-2 py-0.5 rounded-full bg-amber-400/20 border border-amber-300/40 text-[10px] font-black text-amber-200 inline-flex items-center gap-1">5,000 <span class="gold-coin-icon" style="width:13px;height:13px;font-size:8px;">$</span></span>
+          </div>
+          <div class="text-[11px] text-slate-200 mt-1 leading-relaxed">
+            穿越夜色叢林，在深藍湖畔用套索捕捉神秘剪影！<br/>
+            <span class="text-sky-300 font-bold">R 60%</span> · <span class="text-amber-300 font-bold">SR 25%</span> · <span class="text-rose-300 font-bold">SSR 12%</span> · <span class="text-fuchsia-300 font-bold">UR 3%</span>
+          </div>
+          <button id="openGachaConfirmBtn" type="button" class="w-full mt-2.5 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-black text-xs shadow active:scale-95 transition">
+            ✨ 祈願抽獎（消耗 5,000 金幣）
+          </button>
+        </div>
         <div class="p-3 rounded-2xl bg-white/10 border border-white/15">
           <div class="font-black text-amber-200 mb-1">✨ 新套索皮膚（即將開放）</div>
           <div class="text-[11px] text-slate-300">日後可用金幣購買限定特效套索，並直接在「皮膚」介面裝備。</div>
@@ -602,71 +633,111 @@
     </div>
   </div>
 
-  <!-- Lasso Skin Selection Modal -->
+  <!-- Gacha Confirm Modal -->
+  <div id="gachaConfirmModal" class="modal-overlay hidden">
+    <div class="modal-card bg-slate-900/94 text-white p-5 max-w-xs text-center">
+      <div class="text-3xl mb-1">🌙</div>
+      <h2 class="text-lg font-black text-amber-300">確認進行主角祈願？</h2>
+      <p id="gachaConfirmDesc" class="text-xs text-slate-200 mt-2 leading-relaxed">
+        本次抽獎將消耗 <span class="text-amber-300 font-black">5,000 金幣</span>，進入月夜湖泊捕捉神秘剪影！
+      </p>
+      <div class="flex gap-2 mt-4">
+        <button id="gachaCancelBtn" type="button" class="flex-1 py-2.5 rounded-2xl bg-white/12 border border-white/25 text-white font-bold text-xs active:scale-95 transition">
+          取消
+        </button>
+        <button id="gachaStartBtn" type="button" class="flex-1 py-2.5 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-black text-xs shadow active:scale-95 transition">
+          確認抽獎
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Full-Screen First-Person Gacha Overlay -->
+  <div id="gachaOverlay" class="hidden fixed inset-0 z-50 bg-slate-950 flex flex-col items-center justify-center">
+    <canvas id="gachaCanvas" class="w-full h-full block touch-none"></canvas>
+    <div id="gachaHint" class="hidden fixed top-12 left-1/2 -translate-x-1/2 px-4 py-2 rounded-full bg-slate-900/80 border border-amber-300/60 text-amber-200 text-xs sm:text-sm font-black shadow-2xl pointer-events-none whitespace-nowrap">
+      ✨ 用套索圈住黑色剪影！
+    </div>
+    <div id="gachaResultCard" class="hidden fixed inset-0 z-60 flex items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4">
+      <div class="w-full max-w-xs rounded-3xl bg-slate-900/94 border border-amber-300/50 p-5 text-center shadow-2xl">
+        <div id="gachaResultRarity" class="inline-block px-3 py-0.5 rounded-full text-xs font-black tracking-widest mb-2">R</div>
+        <canvas id="gachaResultCanvas" width="140" height="140" class="w-28 h-28 mx-auto block"></canvas>
+        <div id="gachaResultName" class="text-xl font-black text-white mt-1">角色名稱</div>
+        <div id="gachaResultTitle" class="text-xs text-amber-200 font-bold mt-0.5">角色稱號</div>
+        <div id="gachaResultDup" class="text-[11px] text-emerald-300 mt-1.5 hidden">已解鎖並收入「圖鑑 → 🧑 主角圖鑑」</div>
+        <div class="flex gap-2 mt-4">
+          <button id="gachaResultAgainBtn" type="button" class="flex-1 py-2.5 rounded-2xl bg-gradient-to-r from-sky-400 to-blue-500 text-slate-950 font-black text-xs shadow active:scale-95 transition">
+            再來一次<br/><span class="text-[10px] font-bold">(5,000 金幣)</span>
+          </button>
+          <button id="gachaResultOkBtn" type="button" class="flex-1 py-2.5 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-black text-xs shadow active:scale-95 transition">
+            返回商店
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Skin Modal -->
   <div id="skinModal" class="modal-overlay hidden">
     <div class="modal-card bg-slate-900/92 text-white p-5 max-w-md">
       <div class="flex items-center justify-between mb-3">
         <div>
-          <h2 class="text-xl font-black text-amber-300">🎨 套索皮膚與特效</h2>
+          <h2 class="text-xl font-black text-amber-300">🎨 套索皮膚</h2>
           <p id="skinProgressText" class="text-[11px] text-slate-300 mt-0.5">已解鎖 1 / 17 款皮膚</p>
         </div>
         <button id="closeSkinBtn" type="button" class="py-1.5 px-3 rounded-xl bg-white/12 border border-white/25 text-white font-bold text-xs active:scale-95 transition">
           ✕ 關閉
         </button>
       </div>
-      <div id="skinGrid" class="space-y-2 max-h-[58vh] overflow-y-auto pr-1"></div>
+      <div id="skinGrid" class="space-y-2 max-h-[60vh] overflow-y-auto pr-1"></div>
     </div>
   </div>
 
-  <!-- Character Collection / Dex Modal -->
+  <!-- Dex Modal -->
   <div id="dexModal" class="modal-overlay hidden">
     <div class="modal-card bg-slate-900/92 text-white p-5 max-w-md">
-      <div class="flex items-center justify-between mb-3">
+      <div class="flex items-center justify-between mb-2">
         <div>
-          <h2 class="text-xl font-black text-amber-300">📖 角色與敵人圖鑑</h2>
-          <p id="dexProgressText" class="text-[11px] text-slate-300 mt-0.5">已解鎖 0 / 0 個角色</p>
+          <h2 class="text-xl font-black text-amber-300">📖 奇幻圖鑑</h2>
+          <p id="dexProgressText" class="text-[11px] text-slate-300 mt-0.5">已解鎖 0 / 36 個角色</p>
         </div>
         <button id="closeDexBtn" type="button" class="py-1.5 px-3 rounded-xl bg-white/12 border border-white/25 text-white font-bold text-xs active:scale-95 transition">
           ✕ 關閉
         </button>
       </div>
       <div id="dexTabs" class="flex gap-1.5 overflow-x-auto pb-2 mb-2"></div>
-      <div id="dexGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 max-h-[52vh] overflow-y-auto pr-1"></div>
+      <div id="dexGrid" class="grid grid-cols-3 gap-2 max-h-[55vh] overflow-y-auto pr-1"></div>
     </div>
   </div>
 
-  <!-- Custom Mode Locked Modal (Hold "明白" 5s for secret dev unlock) -->
+  <!-- Custom Mode Lock Modal -->
   <div id="customLockModal" class="modal-overlay hidden">
-    <div class="modal-card bg-slate-900/92 text-white p-5 max-w-xs text-center">
-      <div class="text-4xl mb-1">🔒</div>
-      <h2 class="text-lg font-black text-amber-300">尚未解鎖自選角色模式</h2>
+    <div class="modal-card bg-slate-900/94 text-white p-5 max-w-xs text-center">
+      <div class="text-3xl mb-1">🔒</div>
+      <h2 class="text-lg font-black text-amber-300">自選角色尚未解鎖</h2>
       <p id="customLockText" class="text-xs text-slate-200 mt-2 leading-relaxed">
         需要解鎖全部圖鑑角色，才可以進入「自選角色模式」喔！
       </p>
-      <button id="customLockOkBtn" type="button" class="w-full mt-4 py-2.5 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-black text-sm shadow-lg active:scale-95 transition select-none">
+      <button id="customLockOkBtn" type="button" class="w-full mt-4 py-2.5 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-black text-sm active:scale-95 transition">
         明白
       </button>
     </div>
   </div>
 
-  <!-- First-Time Interactive Tutorial Modal -->
+  <!-- Tutorial Modal -->
   <div id="tutorialModal" class="modal-overlay hidden">
-    <div class="modal-card bg-slate-900/90 text-white p-5 max-w-sm text-center">
-      <div class="text-xs font-bold text-amber-300 mb-1">新手教學</div>
-      <h2 class="text-xl font-black">圈出兩隻相同角色！</h2>
-      <div class="mt-3 rounded-2xl overflow-hidden border border-white/20 bg-slate-950/70">
-        <canvas id="tutorialCanvas" width="320" height="190" class="w-full h-auto block"></canvas>
-      </div>
-      <p class="text-xs text-slate-300 mt-3 leading-relaxed">
-        按住拖曳畫出<span class="text-amber-300 font-bold">金色套索</span>，剛好包住
-        <span class="text-emerald-300 font-bold">2 隻相同</span>的角色即可合成升級。圈錯或超過 2 隻會失效喔！
+    <div class="modal-card bg-slate-900/94 text-white p-5 max-w-xs text-center">
+      <h2 class="text-lg font-black text-amber-300 mb-2">✨ 套索合成教學</h2>
+      <canvas id="tutorialCanvas" width="260" height="160" class="w-full rounded-2xl border border-white/15 bg-slate-950 mx-auto block"></canvas>
+      <p class="text-xs text-slate-200 mt-3 leading-relaxed">
+        用手指或滑鼠畫圈<span class="text-amber-300 font-bold">一次圈住 2 隻相同角色</span>，就能合成升級並得分！
       </p>
-      <div class="flex gap-2.5 mt-4">
-        <button id="skipTutorialBtn" type="button" class="flex-1 py-2.5 rounded-2xl bg-white/12 border border-white/20 text-slate-200 font-bold text-sm active:scale-95 transition">
-          略過教學
+      <div class="flex gap-2 mt-4">
+        <button id="skipTutorialBtn" type="button" class="flex-1 py-2.5 rounded-2xl bg-white/12 border border-white/25 text-white font-bold text-xs active:scale-95 transition">
+          略過
         </button>
-        <button id="finishTutorialBtn" type="button" class="flex-1 py-2.5 rounded-2xl bg-gradient-to-r from-emerald-400 to-teal-500 text-slate-950 font-black text-sm shadow-lg active:scale-95 transition">
-          開始闖關
+        <button id="finishTutorialBtn" type="button" class="flex-1 py-2.5 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-black text-xs active:scale-95 transition">
+          開始遊玩 →
         </button>
       </div>
     </div>
@@ -719,7 +790,7 @@
         <h2 id="endTitle" class="text-xl font-black text-amber-300">挑戰結算</h2>
         <p id="endSummary" class="text-xs text-slate-300 mt-1">總分 0・到達第 1 關</p>
         <div id="endCoinsBadge" class="hidden inline-flex items-center gap-1 mt-2 px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/50 text-xs font-black text-amber-200">
-          🪙 本場獲得 +0 金幣
+          <span class="gold-coin-icon">$</span> 本場獲得 +0 金幣
         </div>
       </div>
 
@@ -824,6 +895,24 @@
       const shopModal = document.getElementById('shopModal');
       const shopCoinsText = document.getElementById('shopCoinsText');
       const closeShopBtn = document.getElementById('closeShopBtn');
+      const openGachaConfirmBtn = document.getElementById('openGachaConfirmBtn');
+      const gachaConfirmModal = document.getElementById('gachaConfirmModal');
+      const gachaConfirmDesc = document.getElementById('gachaConfirmDesc');
+      const gachaCancelBtn = document.getElementById('gachaCancelBtn');
+      const gachaStartBtn = document.getElementById('gachaStartBtn');
+      const gachaOverlay = document.getElementById('gachaOverlay');
+      const gachaCanvas = document.getElementById('gachaCanvas');
+      const gachaCtx = gachaCanvas ? gachaCanvas.getContext('2d') : null;
+      const gachaHint = document.getElementById('gachaHint');
+      const gachaResultCard = document.getElementById('gachaResultCard');
+      const gachaResultRarity = document.getElementById('gachaResultRarity');
+      const gachaResultCanvas = document.getElementById('gachaResultCanvas');
+      const gachaResultCtx = gachaResultCanvas ? gachaResultCanvas.getContext('2d') : null;
+      const gachaResultName = document.getElementById('gachaResultName');
+      const gachaResultTitle = document.getElementById('gachaResultTitle');
+      const gachaResultDup = document.getElementById('gachaResultDup');
+      const gachaResultAgainBtn = document.getElementById('gachaResultAgainBtn');
+      const gachaResultOkBtn = document.getElementById('gachaResultOkBtn');
       const skinModal = document.getElementById('skinModal');
       const skinProgressText = document.getElementById('skinProgressText');
       const skinGrid = document.getElementById('skinGrid');
@@ -1167,6 +1256,44 @@
       const STATS_KEY = 'sms_stats_v1';
       const STORY_UNLOCK_KEY = 'sms_story_unlocked_v1';
       const COINS_KEY = 'sms_coins_v1';
+      const HERO_UNLOCK_KEY = 'sms_hero_unlock_v1';
+      const HERO_SELECTED_KEY = 'sms_hero_selected_v1';
+      const GACHA_COST = 5000;
+      const HERO_ROSTER = [
+        { id: 'boy_default', name: '小智', title: '森林捕蟲少年', rarity: 'R', capRed: '#E63946', capShade: '#B4202D', capLight: '#FF7D87', sweater: '#3D9956', sweaterShade: '#266E39', sweaterRim: '#75C98B', stripe: '#E63946', shorts: '#3E5C76', shortsShade: '#283D50', hair: '#6B4226', hairShade: '#472814', hairLight: '#A8734A' },
+        { id: 'boy_aqua',    name: '海風阿澄', title: '蔚藍溪畔旅人', rarity: 'R', capRed: '#0284C7', capShade: '#0369A1', capLight: '#7DD3FC', sweater: '#0EA5E9', sweaterShade: '#0369A1', sweaterRim: '#BAE6FD', stripe: '#FDE047', shorts: '#1E293B', shortsShade: '#0F172A', hair: '#334155', hairShade: '#1E293B', hairLight: '#64748B' },
+        { id: 'boy_amber',   name: '琥珀阿陽', title: '金秋巡林者',   rarity: 'SR', capRed: '#D97706', capShade: '#92400E', capLight: '#FCD34D', sweater: '#F59E0B', sweaterShade: '#B45309', sweaterRim: '#FEF08A', stripe: '#FFFFFF', shorts: '#451A03', shortsShade: '#290E02', hair: '#78350F', hairShade: '#451A03', hairLight: '#B45309' },
+        { id: 'boy_sakura',  name: '緋影楓',   title: '紅蓮捕蟲大師', rarity: 'SSR', capRed: '#E11D48', capShade: '#9F1239', capLight: '#FDA4AF', sweater: '#BE123C', sweaterShade: '#881337', sweaterRim: '#FECDD3', stripe: '#FACC15', shorts: '#1F2937', shortsShade: '#111827', hair: '#4C0519', hairShade: '#2D030F', hairLight: '#9F1239' },
+        { id: 'boy_aurora',  name: '極光星夜', title: '月湖傳說勇者', rarity: 'UR', capRed: '#A855F7', capShade: '#6B21A8', capLight: '#F5D0FE', sweater: '#FACC15', sweaterShade: '#CA8A04', sweaterRim: '#FEF9C3', stripe: '#38BDF8', shorts: '#312E81', shortsShade: '#1E1B4B', hair: '#FDE047', hairShade: '#CA8A04', hairLight: '#FFFFFF' }
+      ];
+      let unlockedHeroes = { boy_default: true };
+      let selectedHeroId = 'boy_default';
+      try {
+        const savedH = JSON.parse(localStorage.getItem(HERO_UNLOCK_KEY) || '{}');
+        if (savedH && typeof savedH === 'object') unlockedHeroes = Object.assign({ boy_default: true }, savedH);
+      } catch (e) {}
+      try {
+        const selH = localStorage.getItem(HERO_SELECTED_KEY);
+        if (selH && HERO_ROSTER.some(function (h) { return h.id === selH; })) selectedHeroId = selH;
+      } catch (e) {}
+      function saveHeroState() {
+        try { localStorage.setItem(HERO_UNLOCK_KEY, JSON.stringify(unlockedHeroes)); } catch (e) {}
+        try { localStorage.setItem(HERO_SELECTED_KEY, selectedHeroId); } catch (e) {}
+      }
+      function getSelectedHeroSpec() {
+        for (let i = 0; i < HERO_ROSTER.length; i++) {
+          if (HERO_ROSTER[i].id === selectedHeroId) return HERO_ROSTER[i];
+        }
+        return HERO_ROSTER[0];
+      }
+      function applyHeroPalette(spec) {
+        if (!spec || !ChibiBoyV5Renderer || !ChibiBoyV5Renderer.palette) return;
+        const p = ChibiBoyV5Renderer.palette;
+        p.capRed = spec.capRed; p.capShade = spec.capShade; p.capLight = spec.capLight;
+        p.sweater = spec.sweater; p.sweaterShade = spec.sweaterShade; p.sweaterRim = spec.sweaterRim;
+        p.stripe = spec.stripe; p.shorts = spec.shorts; p.shortsShade = spec.shortsShade;
+        p.hair = spec.hair; p.hairShade = spec.hairShade; p.hairLight = spec.hairLight;
+      }
       let currentStage = 1;
       let currentThemeId = 'ladybug';
       let selectedSkinId = 'default';
@@ -1599,7 +1726,6 @@
       if (window.visualViewport) {
         window.visualViewport.addEventListener('resize', scheduleResize);
       }
-      // Prevent accidental/manual browser zoom via Ctrl/Cmd+Wheel, keyboard shortcuts, and pinch gestures
       window.addEventListener('wheel', function (e) {
         if (e.ctrlKey || e.metaKey) e.preventDefault();
       }, { passive: false });
@@ -3167,7 +3293,7 @@
         { w: 44, h: 37, pal: { K:'#141722', W:'#f4f8ff', L:'#ced9ec', G:'#8d9db8', D:'#526282', B:'#3f68b8', M:'#5b84d4', N:'#263c75', Y:'#e0a846', O:'#a86e28', R:'#6e3e22' }, frames: [['............................................','..........B.................................','.........MB...........B.....................','.........LB.........MBB.....................','........BLB.......MBMBB........B............','........LLBLLGB..WWWWB.......BBN............','........LLGLBLBLWWGGW..BB...BBB.........MB..','........LBLBLLBLWGWW..BBB..MBB.........BBBB.','.......LLLLLLLWWWWWW.MBBB.WWW...BBB...MBB...','......WBLLLBBLLWWWWG.BBBBWWWW..BBBB....BB...','......WBLBBLBBBWWWWWWW.Y.WWW.WWWB.....BB....','.....WBBBBKKKKBWWWWW..BBWWW.WWW.......BBB...','.....WBLLBKWYKBWWWWWBBOLWBWWBBBBB.....BBB...','.....BBLLBKKYWBWWWWWWBBBBWBWWBBB........BB..','....BMLLLLOYYBBWWWWWWBBBBBBWW............BW.','...BLLLLWWWWWWWWWWWWBBBBBBBBWWWBWWW......BW.','..KKDLLLWWWWWWWWWWWWBBBBLBBBWBWBWWBB.....BW.','..KKKDLWWWWWKKWWWWWWWLWBWWBBWBWWWWBBB..BBB..','.WWWWWWWWWWKKWWWWWWWWWWBWWBWWBBWWWBWWBBBB...','.WWWWWWWWKKWWWWWWWWWWWWWWWBWWBWWWWWWWBB.....','..WWWWWKKWWWLWWWWWWBBWWWWWWBWWWWBWWWWWB.....','...WWKKWWLLLLLLWWBBWWWWWWLLLWWWWBWWWWWW.....','....WWWWLLGGLLLLWWLLWWWWWKWWWWWWBBBWWWW.....','...........GGLLWLLLWWWWWWKWWWWWWBBBWWWB.....','............GLLWWLLWWWBBWKLLLLLBBWWWBB......','.............LLWWLLLBBBLWKLGGGGLLWWWWL......','.............LLLLGG.WWWWLK...GGLLLWWWL......','.............LLLG...WWWWLL...GGG..LBBBL.....','.............BBL....BWWLLB...GGG....LLLL....','............LLLL....BBWLL....GGG.....LLLL...','...........WLLG.....BWWWL....GGG.....WWWL...','..........WWWLG.....WWWWL..GGGGG....WWWWL...','........LWWWWWG....LWWWWL.GGRGG....LWWWWL...','.......YWWLWWL....WWWWWWL........LWWWWWWL...','.......ORRRWWG...LWLWWWWL........YKOKRWL....','.................OKORKOLG...................','............................................'],['............................................','..........B.................................','.........MB...........B.....................','.........LB.........MBB.....................','........BLB.......MBMBB........B............','........LLBLLGB..WWWWB.......BBN............','........LLGLBLBLWWGGW..BB...BBB.........MB..','........LBLBLLBLWGWW..BBB..MBB.........BBBB.','.......LLLLLLLWWWWWW.MBBB.WWW...BBB...MBB...','......WBLLLBBLLWWWWG.BBBBWWWW..BBBB....BB...','......WBLBBLBBBWWWWWWW.Y.WWW.WWWB.....BB....','.....WBBBBKKKKBWWWWW..BBWWW.WWW.......BBB...','.....WBLLBKWYKBWWWWWBBOLWBWWBBBBB.....BBB...','.....BBLLBKKYWBWWWWWWBBBBWBWWBBB........BB..','....BMLLLLOYYBBWWWWWWBBBBBBWW............BW.','...BLLLLWWWWWWWWWWWWBBBBBBBBWWWBWWW......BW.','..KKDLLLWWWWWWWWWWWWBBBBLBBBWBWBWWBB.....BW.','..KKKDLWWWWWKKWWWWWWWLWBWWBBWBWWWWBBB..BBB..','.WWWWWWWWWWKKWWWWWWWWWWBWWBWWBBWWWBWWBBBB...','.WWWWWWWWKKWWWWWWWWWWWWWWWBWWBWWWWWWWBB.....','..WWWWWKKWWWLWWWWWWBBWWWWWWBWWWWBWWWWWB.....','...WWKKWWLLLLLLWWBBWWWWWWLLLWWWWBWWWWWW.....','....WWWWLLGGLLLLWWLLWWWWWKWWWWWWBBBWWWW.....','...........GGLLWLLLWWWWWWKWWWWWWBBBWWWB.....','............GLLWWLLWWWBBWKLLLLLBBWWWBB......','.............LLWWLLLBBBLWKLGGGGLLWWWWL......','.............LLLLGG.WWWWLK...GGLLLWWWL......','..............LLLG..WWWWLL..GGG..LBBBL......','..............BBL...BWWLLB..GGG...LLLL......','.............LLLL...BBWLL..GGG....LLLL......','............WLLG...BWWWL...GGG....WWWL......','...........WWWLG..WWWWL...GGGGG..WWWWL......','.........LWWWWWG..LWWWWL..GGRGG.LWWWWL......','........YWWLWWL..WWWWWWL.......LWWWWWWL.....','........ORRRWWG..LWLWWWWL......YKOKRWL......','.................OKORKOLG...................','............................................']] },
         { w: 38, h: 44, pal: { K:'#0d0f16', W:'#ffffff', L:'#ebf2fc', S:'#c7d7ed', G:'#8fa7cf', A:'#8daae0', B:'#4a6db8', D:'#2c488c', P:'#d9a46c', R:'#a16638', M:'#6e3f21', N:'#422312', J:'#567eb5', U:'#3b5e91', V:'#27416b', I:'#192a47', Y:'#fae078', O:'#d68f24', T:'#f0e4cc', C:'#c9ae82' }, frames: [['.............KBAK........KBDK.........','............KABBBK......KBBBK.........','...........KASLKK...K..KWWBBBK........','...........KABBBK..KAKKWWABYK.........','...........KABSLKKALSKKWLBOYK.........','...........KABSLKKSLSSKWBBKOYK........','...........KSBLLLLLLLLKWBLSKK.........','..........KWLAGLSWWWWWWWLSAK..........','.........KWWLALALWWWLWWWLGGK..........','.........KWLABALBBDSWWWWLSGK....KBBK..','........KWWABASDBDKDWWWWWWSSK..KWWBK..','........KWLABSBKWWKBWWWWWWLK..KWWWBK..','.......KWWBASLBKOWKBWWWWWWK..KWWLSK...','.......KKBBASLBKOOBBWWWWWSLK.KLLLSBBK.','......KWKKKLLSGAGWWWWWWWSKKKLLLSBBBK..','......KWKKGWWWWWWBWWWWWWLSMMKLLSSGK...','......KWLSWWWWWWLSWWWWWWMPPMRKLLSK....','.......KWWWWWWKKKWWWWWWMPPPNRKLSGK....','.......KWWWWWKKKKWWWWWWMRRRNRKLLSK....','........KBBBBKKWWLLWWMNMMMMNRKLLSK....','.........KWWWWKLBDBWMNNNMMNNKKKK......','............KSABBDLMNMKNNNNNKBBK......','.KWWKWK...KSABDSBDWMNKKSSWK.KBBBK.....','KWABWLSK..KABDSWWWMNMKSLWWK.KBBWWBBK..','KWWWWWSK.KKABLAWWMPNKKSLWWWK.KBWWWWMBK','KWWBBWLSKMRKABWMNMKLSABWWWRK.KBWWLWMNK','KSSWWGLSKMRKLWMPNKKSLABWWWRK.KBWWLSMNK','.KGLSGLSKNRKLMNMKSLWWWWWWMRK.KBWWLSMNK','..KWWKKKKNNRKNNMNNMMMMMNK..KBWWSRMRBK.','.....KKKK.KNNMPNNMPNMNNK...KKSSRMRBBK.','...........KVUJJJJUUUVK.....KKRRKKKK..','..........KVUJJJJUUUVVK....KGGGGK.....','..........KVUJUUVUUUVVK..KGGSSWKWWK...','.........KVVUUUKVUJJVVK..KGGSLWWWWK...','........KWTCUUVKKVUUUVK..KGSLWWWSK....','........KCCCVVK..KVVTCCVK.KGGSSSLK....','.........KCCVVK...KVCCCVK..KGGGGK.....','..........KVVIK....KVVUUK...KKKK......','.........KSVVIK.....KVVUUK............','........KSSWWWK.....KVVUWWLK..........','......KWWLSWWLK.....KSLWWWWLK.........','.....KWWBWWLSLK....KSLWKWKWWLK........','....KRRPRRWLKK.....KSWWKWKWWLK........','....KKKKKKKKK......KRRKRRKRRKK........'],['......................................','.............KBAK........KBDK.........','............KABBBK......KBBBK.........','...........KASLKK...K..KWWBBBK........','...........KABBBK..KAKKWWABYK.........','...........KABSLKKALSKKWLBOYK.........','...........KABSLKKSLSSKWBBKOYK........','...........KSBLLLLLLLLKWBLSKK.........','..........KWLAGLSWWWWWWWLSAK..........','.........KWWLALALWWWLWWWLGGK..........','.........KWLABALBBDSWWWWLSGK....KBBK..','........KWWABASDBDKDWWWWWWSSK..KWWBK..','........KWLABSBKWWKBWWWWWWLK..KWWWBK..','.......KWWBASLBKOWKBWWWWWWK..KWWLSK...','.......KKBBASLBKOOBBWWWWWSLK.KLLLSBBK.','......KWKKKLLSGAGWWWWWWWSKKKLLLSBBBK..','......KWKKGWWWWWWBWWWWWWLSMMKLLSSGK...','......KWLSWWWWWWLSWWWWWWMPPMRKLLSK....','.......KWWWWWWKKKWWWWWWMPPPNRKLSGK....','.......KWWWWWKKKKWWWWWWMRRRNRKLLSK....','........KBBBBKKWWLLWWMNMMMMNRKLLSK....','.........KWWWWKLBDBWMNNNMMNNKKKK......','............KSABBDLMNMKNNNNNKBBK......','.KWWKWK...KSABDSBDWMNKKSSWK.KBBBK.....','KWABWLSK..KABDSWWWMNMKSLWWK.KBBWWBBK..','KWWWWWSK.KKABLAWWMPNKKSLWWWK.KBWWWWMBK','KWWBBWLSKMRKABWMNMKLSABWWWRK.KBWWLWMNK','KSSWWGLSKMRKLWMPNKKSLABWWWRK.KBWWLSMNK','.KGLSGLSKNRKLMNMKSLWWWWWWMRK.KBWWLSMNK','..KWWKKKKNNRKNNMNNMMMMMNK..KBWWSRMRBK.','.....KKKK.KNNMPNNMPNMNNK...KKSSRMRBBK.','...........KVUJJJJUUUVK.....KKRRKKKK..','..........KVUJJJJUUUVVK....KGGGGK.....','..........KVUJUUVUUUVVK..KGGSSWKWWK...','.........KVVUUUKVUJJVVK..KGGSLWWWWK...','........KWTCUUVKKVUUUVK..KGSLWWWSK....','........KCCCVVK..KVVTCCVK.KGGSSSLK....','..........KCCVVK.KVCCCVK...KGGGGK.....','...........KVVIK..KVVUUK....KKKK......','..........KSVVIK...KVVUUK.............','.........KSSWWWK...KVVUWWLK...........','.......KWWLSWWLK...KSLWWWWLK..........','......KWWBWWLSLK..KSLWKWKWWLK.........','.....KRRPRRWLKK...KSWWKWKWWLK.........']] },
         { w: 44, h: 39, pal: { K:'#0c0f18', D:'#222c4a', B:'#384e82', M:'#5672b0', L:'#7f9cd6', S:'#b5c9eb', W:'#edf4ff', C:'#1cb8d9', E:'#5ceeff', F:'#b8ffff', G:'#a67a28', Y:'#d9aa38', H:'#ffe066', P:'#fff3a8', R:'#992e26', O:'#d94b34', T:'#ff7a52' }, frames: [['............................................','.............E..............................','.............EF.......................CEEECC','............LEFE..................LSWEEEECC.','............MLFWC................BLSWEFEEC..','..........M.BMLWEC..............BLWFFEEEC...','.........ML.BMMLWEC.F..........DLWFFEEEC....','........MLBDMLLSWECFE.........KSWEFFEEC.....','........BMLSMMLSKCEFC........SWEEFFEEC......','.......BMLSSLMMBSKWE........SWEEFEECC.......','......SLLSMMBDMLK.FE.......SWEC.CEEC........','.....WSLMSWMMBMLBKEFC.....SWEC..............','.....WSMMLSSLMLLMBKFE....WSC.............HY.','.....LMBMLWSKKKMLMBD.K..K...............HHY.','....BMLSLMKKYHKKLSMBKKYYYYHHYG.........HHY..','...BMLSSLMKYYKMLSBDDKKWKWKKHYG........HHY...','..OTRSWSLMLLSBDBMLBDKKKKKKKKYG..BM...YHYG...','.MROSLSWSMMBBMLSMBDKYYHHHHYGG.BBMLB.GGYG....','.MLSLWSLMBSKSWLSMBDGYHHPPYGGKBMMLBMBLMB.....','.BMLSKBKKKSSLSMBDKGGYHHPPYGKBWSLBMBWWLMB....','..KWSLSWSLMBBMLDKGYYHHPPHYGKBWSLBMBMLMMB....','...KSLLSLMBDMLLKGGYHHPPPHYGKBWSLBMDOTLMB....','....KLLLLB.BMLKGYYHHPPPPHYGKBWSLBMDOTLMB....','...........BMLGYYHHPPHHHYGGKBWSLBMDORLMB....','...........BMGGYHHHHHYYGGGKBBMLBBMDORLMB....','...........BMDKGGYYYYGGGKK.BMLLBMDBMLLMBK...','..........BMLMDKKKKKKKKK..BBMLLBMD.BMLLMBK..','.........BMLLMB...........BMLSLBMD..BMLLMBK.','........BMLSLMB..........BMLSWLBMD...BMLLMB.','.......BMLSWLMB.........BMLWWLLBMD...BMLSLMB','......BMLWWLLMB........BMLSLMLLBMD...BMLWWLB','.....BMLSLMLLMB.......BMLWWLLLLBMD..BMLSLMLB','....BMLWWLLLLB.......BMLSLMLLLLBMK.BMLWWLLMB','....BWSWWSLLB.......BMLWWLLLLLBK..BWSWWSLLB.','...KHYGYGWSLB......BWSWWWSLLLB....KHYGYGWSLB','...KKKKKKKKK......BWSWWWWWLLB.....KKKKKKKKK.','..................KHYKHYGYGLB...............','..................KKKKKKKKKK................','............................................'],['............................................','.............E..............................','.............EF.......................CEEECC','............LEFE..................LSWEEEECC.','............MLFWC................BLSWEFEEC..','..........M.BMLWEC..............BLWFFEEEC...','.........ML.BMMLWEC.F..........DLWFFEEEC....','........MLBDMLLSWECFE.........KSWEFFEEC.....','........BMLSMMLSKCEFC........SWEEFFEEC......','.......BMLSSLMMBSKWE........SWEEFEECC.......','......SLLSMMBDMLK.FE.......SWEC.CEEC........','.....WSLMSWMMBMLBKEFC.....SWEC..............','.....WSMMLSSLMLLMBKFE....WSC.............HY.','.....LMBMLWSKKKMLMBD.K..K...............HHY.','....BMLSLMKKYHKKLSMBKKYYYYHHYG.........HHY..','...BMLSSLMKYYKMLSBDDKKWKWKKHYG........HHY...','..OTRSWSLMLLSBDBMLBDKKKKKKKKYG..BM...YHYG...','.MROSLSWSMMBBMLSMBDKYYHHHHYGG.BBMLB.GGYG....','.MLSLWSLMBSKSWLSMBDGYHHPPYGGKBMMLBMBLMB.....','.BMLSKBKKKSSLSMBDKGGYHHPPYGKBWSLBMBWWLMB....','..KWSLSWSLMBBMLDKGYYHHPPHYGKBWSLBMBMLMMB....','...KSLLSLMBDMLLKGGYHHPPPHYGKBWSLBMDOTLMB....','....KLLLLB.BMLKGYYHHPPPPHYGKBWSLBMDOTLMB....','...........BMLGYYHHPPHHHYGGKBWSLBMDORLMB....','...........BMGGYHHHHHYYGGGKBBMLBBMDORLMB....','...........BMDKGGYYYYGGGKK.BMLLBMDBMLLMBK...','...........BMLMDKKKKKKKKK..BMLLBMD.BMLLMBK..','..........BMLLMB..........BMLSLBMD..BMLLMBK.','.........BMLSLMB.........BMLSWLBMD...BMLLMB.','........BMLSWLMB........BMLWWLLBMD...BMLSLMB','.......BMLWWLLMB.......BMLSLMLLBMD..BMLWWLB.','......BMLSLMLLMB......BMLWWLLLLBMD.BMLSLMLB.','.....BMLWWLLLLB......BMLSLMLLLLBMKBMLWWLLMB.','.....BWSWWSLLB......BMLWWLLLLLBK..BWSWWSLLB.','....KHYGYGWSLB.....BWSWWWSLLLB...KHYGYGWSLB.','....KKKKKKKKK.....BWSWWWWWLLB....KKKKKKKKK..','..................KHYKHYGYGLB...............','..................KKKKKKKKKK................','............................................']] },
-        { w: 24, h: 24, pal: { k:'#0f172a', d:'#1e293b', g:'#475569', s:'#94a3b8', w:'#f8fafc', b:'#2563eb', c:'#38bdf8', o:'#f97316', y:'#facc15', r:'#7f1d1d', m:'#dc2626' }, frames: [['.....kk...k.....kk......','.....ksk.kyk...kyk......','......kskykkk.kyk.......','......kddddddkyk........','.......gdddddykk........','.......kgdddddgk........','.......kdddcwddgkk......','......kgkkkckddkrrm.....','.....kskggggkddkrmyk....','....kbsskggdwkkyrmyyk...','....ksbbkddgkkyykryyk...','....kbbuggkkwkyyykrrm...','...kkuukdssssdgkkkkkk...','..ksbbkkswyssskrmkookkk.','..kssbkrkkkkkkrmkwdook..','.kskbkrkykkkkykrkoooook.','.ksbbkmkkddddkkrkookowwk','krskbkrkgkddkgkrrkoooook','krbkkrrkgkdkkwkmrrkgkok.','.kk.mrrkkkkkkdgkrrkwgk..','....mrrkdgkmrkdgkrrkwwk.','...krrrkdgkrrkdgkrrkkgwk','....kkkkdgk...dgkkkk.kwk','....kyyykgkkkkywywk...kk'],['........................','.....kk...k.....kk......','.....ksk.kyk...kyk......','......kskykkk.kyk.......','......kddddddkyk........','.......gdddddykk........','.......kgdddddgk........','.......kdddcwddgkk......','......kgkkkckddkrrm.....','.....kskggggkddkrmyk....','....kbsskggdwkkyrmyyk...','....ksbbkddgkkyykryyk...','....kbbuggkkwkyyykrrm...','...kkuukdssssdgkkkkkk...','..ksbbkkswyssskrmkookkk.','..kssbkrkkkkkkrmkwdook..','.kskbkrkykkkkykrkoooook.','.ksbbkmkkddddkkrkookowwk','krskbkrkgkddkgkrrkoooook','krbkkrrkgkdkkwkmrrkgkok.','.kk.mrrkkkkkkdgkrrkwgk..','...krrrkdgkmrkdgkrrkkgwk','...kkkk.dgkrrkdgkkkkkgwk','.....kyyykg..kkywywk.kwk']] }
+        { w: 24, h: 24, pal: { k:'#0f172a', d:'#1e293b', g:'#475569', s:'#94a3b8', w:'#f8fafc', b:'#2563eb', c:'#38bdf8', o:'#f97316', y:'#facc15', r:'#7f1d1d', m:'#dc2626' }, frames: [['.....kk...k.....kk......','.....ksk.kyk...kyk......','......kskykkk.kyk.......','......kddddddkyk........','.......gdddddykk........','.......kgdddddgk........','.......kdddcwddgkk......','......kgkkkckddkrrm.....','.....kskggggkddkrmyk....','....kbsskggdwkkyrmyyk...','....ksbbkddgkkyykryyk...','....kbbuggkkwkyyykrrm...','...kkuukdssssdgkkkkkk...','..ksbbkkswyssskrmkookkk.','..kssbkrkkkkkkrmkwdook..','.kskbkrkykkkkykrkoooook.','.ksbbkmkkddddkkrkookowwk','krskbkrkgkddkgkrrkoooook','krbkkrrkgkdkkwkmrrkgkok.','.kk.mrrkkkkkkdgkrrkwgk..','....mrrkdgkmrkdgkrrkwwk.','...krrrkdgkrrkdgkrrkkgwk','....kkkkdgk...dgkkkk.kwk','....kyyykgkkkkywywk...kk'],['........................','.....kk...k.....kk......','.....ksk.kyk...kyk......','......kskykkk.kyk.......','......kddddddkyk........','.......gdddddykk........','.......kgdddddgk........','.......kdddcwddgkk......','......kgkkkckddkrrm.....','.....kskggggkddkrmyk....','....kbsskggdwkkyrmyyk...','....ksbbkddgkkyykryyk...','....kbbuggkkwkyyykrrm...','...kkuukdssssdgkkkkkk...','..ksbbkkswyssskrmkookkk.','..kssbkrkkkkkkrmkwdook..','.kskbkrkykkkkykrkoooook.','.ksbbkmkkddddkkrkookowwk','krskbkrkgkddkgkrrkoooook','krbkkrrkgkdkkwkmrrkgkok.','.kk.mrrkkkkkkdgkrrkwgk..','...krrrkdgkrrkdgkrrkkgwk','...kkkk.dgkrrkdgkkkkkgwk','.....kyyykg..kkywywk.kwk']] }
       ];
 
       const gabumonSpriteCache = GABUMON_SPRITES.map(function (sp) {
@@ -3439,13 +3565,13 @@
               addCoins(earnedStoryCoins);
               playVictoryCelebration();
               clearTitle.textContent = 'Victory! 第 ' + story.level + ' 關通關！';
-              clearSubtitle.textContent = (story.level < 10 ? ('已解鎖第 ' + (story.level + 1) + ' 關森林深處') : '恭喜完成 10 關甲蟲冒險！') + ' ・ 獲得 +' + earnedStoryCoins + ' 🪙';
+              clearSubtitle.textContent = (story.level < 10 ? ('已解鎖第 ' + (story.level + 1) + ' 關森林深處') : '恭喜完成 10 關甲蟲冒險！') + ' ・ 獲得 +' + earnedStoryCoins + ' 金幣';
               if (clearStatLabel1) clearStatLabel1.textContent = '通關時間';
               if (clearStatLabel2) clearStatLabel2.textContent = '剩餘血量';
               if (clearStatLabel3) clearStatLabel3.textContent = '獲得金幣';
               clearStageScore.textContent = formatDuration(story.elapsedSec);
               clearTotalScore.textContent = Math.max(0, Math.round(story.heroHp)) + ' / ' + story.heroMaxHp;
-              clearNextTarget.textContent = '+' + earnedStoryCoins + ' 🪙';
+              clearNextTarget.textContent = '+' + earnedStoryCoins + ' 金幣';
               nextStageBtn.textContent = '返回關卡選擇目錄';
               stageClearModal.classList.remove('hidden');
               gameState = 'CLEAR';
@@ -4315,7 +4441,8 @@
         const heroScale = Math.max(0.28, Math.min(0.42, (bh - 22) / 215));
         const footY = bh - 2;
 
-        if (storyHeroImgReady && storyHeroImg.naturalWidth > 0) {
+        applyHeroPalette(getSelectedHeroSpec());
+        if (selectedHeroId === 'boy_default' && storyHeroImgReady && storyHeroImg.naturalWidth > 0) {
           const sheetCols = 5;
           const sheetRows = 5;
           const frameW = storyHeroImg.naturalWidth / sheetCols;
@@ -4378,7 +4505,6 @@
       };
       storyHeroImg.src = STORY_HERO_IMG_DATA_URL;
 
-      // Grounded multi-layered bush with parting animation (bushPart: 0 = closed, 1 = parted open)
       function drawStoryBush(targetCtx, x, groundY, shake, partAmount) {
         const part = Math.max(0, Math.min(1, partAmount || 0));
         const ox = shake ? Math.sin(animTime * 48) * 3.2 : 0;
@@ -4388,13 +4514,11 @@
         targetCtx.save();
         targetCtx.translate(x + ox, groundY);
 
-        // Ground shadow so bush sits firmly on the ground
         targetCtx.fillStyle = 'rgba(5, 46, 22, 0.52)';
         targetCtx.beginPath();
         targetCtx.ellipse(0, 1, 40 + spread * 0.5, 6, 0, 0, Math.PI * 2);
         targetCtx.fill();
 
-        // Dark back foliage
         targetCtx.fillStyle = '#0f3d21';
         targetCtx.beginPath();
         targetCtx.ellipse(-18 - spread * 0.4, -11, 20, 15, -0.1, 0, Math.PI * 2);
@@ -4402,7 +4526,6 @@
         targetCtx.ellipse(0, -17, 22, 16, 0, 0, Math.PI * 2);
         targetCtx.fill();
 
-        // Left parting cluster
         targetCtx.save();
         targetCtx.translate(-14 - spread, 0);
         targetCtx.rotate(-tilt);
@@ -4421,7 +4544,6 @@
         targetCtx.fill();
         targetCtx.restore();
 
-        // Right parting cluster
         targetCtx.save();
         targetCtx.translate(14 + spread, 0);
         targetCtx.rotate(tilt);
@@ -4440,7 +4562,6 @@
         targetCtx.fill();
         targetCtx.restore();
 
-        // Grass tufts anchoring base to the ground
         targetCtx.fillStyle = '#14532d';
         [-30, -18, 18, 30].forEach(function (gx) {
           targetCtx.beginPath();
@@ -5618,7 +5739,7 @@
         }
         if (endCoinsBadge) {
           if (shouldAward) {
-            endCoinsBadge.textContent = '🪙 本場獲得 +' + earnedCoins + ' 金幣';
+            endCoinsBadge.innerHTML = '<span class="gold-coin-icon">$</span> 本場獲得 +' + earnedCoins + ' 金幣';
             endCoinsBadge.classList.remove('hidden');
           } else {
             endCoinsBadge.classList.add('hidden');
@@ -5746,15 +5867,646 @@
         titleModal.classList.remove('hidden');
       });
 
-      bindTap(startBtn, function () {
-        audio.ensureContext();
-        if (!hasSeenTutorial()) {
-          titleModal.classList.add('hidden');
-          tutorialModal.classList.remove('hidden');
-          gameState = 'TUTORIAL';
-        } else {
-          startStage(1, false);
+      // ---- Gacha First-Person Night Jungle & Moonlit Lake Cutscene (Cross-Browser Silhouette) ----
+      let gachaState = null;
+      let gachaLasso = [];
+      let gachaDrawing = false;
+      let gachaSparkles = [];
+      let gachaLastTime = 0;
+
+      const gachaEnv = (function () {
+        const stars = [];
+        for (let i = 0; i < 100; i++) {
+          stars.push({ x: Math.random(), y: Math.random() * 0.54, r: 0.6 + Math.random() * 1.7, phase: Math.random() * Math.PI * 2, speed: 0.8 + Math.random() * 1.8 });
         }
+        const fireflies = [];
+        for (let i = 0; i < 32; i++) {
+          fireflies.push({ x: Math.random(), y: Math.random(), vx: (Math.random() - 0.5) * 0.022, vy: (Math.random() - 0.5) * 0.014 - 0.004, r: 1.2 + Math.random() * 2.4, phase: Math.random() * Math.PI * 2 });
+        }
+        const jungleLeaves = [];
+        for (let i = 0; i < 64; i++) {
+          jungleLeaves.push({
+            angle: (i / 64) * Math.PI * 2 + (Math.random() - 0.5) * 0.25,
+            dist: Math.random() * 0.48,
+            size: 105 + Math.random() * 135,
+            hue: 122 + Math.random() * 38,
+            light: 9 + Math.random() * 15,
+            rotOffset: (Math.random() - 0.5) * 0.9,
+            shapeType: i % 3
+          });
+        }
+        const risingOrbs = [];
+        for (let i = 0; i < 42; i++) {
+          risingOrbs.push({ x: Math.random(), y: 0.52 + Math.random() * 0.52, vy: 0.07 + Math.random() * 0.18, vx: (Math.random() - 0.5) * 0.025, r: 1.8 + Math.random() * 4.0, phase: Math.random() * Math.PI * 2 });
+        }
+        return { stars: stars, fireflies: fireflies, jungleLeaves: jungleLeaves, risingOrbs: risingOrbs };
+      })();
+
+      function drawIrregularLeaf(tCtx, size, hue, light, shapeType) {
+        tCtx.fillStyle = 'hsl(' + hue + ', 48%, ' + light + '%)';
+        tCtx.beginPath();
+        if (shapeType === 0) {
+          // 鋸齒不規則葉形
+          tCtx.moveTo(-size * 0.95, 0);
+          tCtx.quadraticCurveTo(-size * 0.48, -size * 0.52, -size * 0.12, -size * 0.38);
+          tCtx.quadraticCurveTo(size * 0.25, -size * 0.62, size * 0.62, -size * 0.28);
+          tCtx.lineTo(size * 0.98, 0);
+          tCtx.lineTo(size * 0.58, size * 0.32);
+          tCtx.quadraticCurveTo(size * 0.2, size * 0.58, -size * 0.18, size * 0.36);
+          tCtx.quadraticCurveTo(-size * 0.52, size * 0.54, -size * 0.95, 0);
+        } else if (shapeType === 1) {
+          // 裂葉/蕨類感寬葉
+          tCtx.moveTo(-size * 0.92, 0);
+          tCtx.bezierCurveTo(-size * 0.65, -size * 0.68, -size * 0.05, -size * 0.42, size * 0.12, -size * 0.58);
+          tCtx.bezierCurveTo(size * 0.42, -size * 0.48, size * 0.72, -size * 0.22, size * 0.96, 0);
+          tCtx.bezierCurveTo(size * 0.68, size * 0.26, size * 0.38, size * 0.54, size * 0.08, size * 0.46);
+          tCtx.bezierCurveTo(-size * 0.2, size * 0.64, -size * 0.62, size * 0.42, -size * 0.92, 0);
+        } else {
+          // 典雅尖長叢林葉
+          tCtx.moveTo(-size * 0.98, 0);
+          tCtx.quadraticCurveTo(-size * 0.22, -size * 0.6, size * 0.98, 0);
+          tCtx.quadraticCurveTo(-size * 0.22, size * 0.6, -size * 0.98, 0);
+        }
+        tCtx.closePath();
+        tCtx.fill();
+
+        // 主葉脈與側脈細節
+        tCtx.strokeStyle = 'hsla(' + hue + ', 55%, ' + Math.min(42, light + 16) + '%, 0.42)';
+        tCtx.lineWidth = 2;
+        tCtx.beginPath();
+        tCtx.moveTo(-size * 0.88, 0);
+        tCtx.lineTo(size * 0.9, 0);
+        for (let v = -2; v <= 2; v++) {
+          const vx = v * size * 0.26;
+          tCtx.moveTo(vx, 0);
+          tCtx.lineTo(vx + size * 0.18, -size * 0.24);
+          tCtx.moveTo(vx, 0);
+          tCtx.lineTo(vx + size * 0.18, size * 0.24);
+        }
+        tCtx.stroke();
+      }
+
+      function drawGachaBugNet(tCtx, W, H, raiseProgress, time) {
+        const swayY = Math.sin(time * 2.4) * 5;
+        const swayRot = Math.sin(time * 1.7) * 0.024 + (gachaDrawing ? 0.12 : 0);
+        const baseX = W * 0.82;
+        const baseY = H + 150 - raiseProgress * 205 + swayY;
+        const scale = Math.min(Math.max(Math.min(W, H) / 680, 0.78), 1.25);
+
+        tCtx.save();
+        tCtx.translate(baseX, baseY);
+        tCtx.rotate(-0.52 + swayRot);
+        tCtx.scale(scale, scale);
+
+        // (A) 多層次木紋漸層長柄
+        const woodGrad = tCtx.createLinearGradient(-8, 0, 8, 0);
+        woodGrad.addColorStop(0, '#451a03');
+        woodGrad.addColorStop(0.32, '#92400e');
+        woodGrad.addColorStop(0.55, '#b45309');
+        woodGrad.addColorStop(0.82, '#78350f');
+        woodGrad.addColorStop(1, '#290f02');
+        tCtx.fillStyle = woodGrad;
+        tCtx.beginPath();
+        tCtx.moveTo(-8, 165);
+        tCtx.lineTo(8, 165);
+        tCtx.lineTo(6.2, -135);
+        tCtx.lineTo(-6.2, -135);
+        tCtx.closePath();
+        tCtx.fill();
+
+        tCtx.strokeStyle = 'rgba(255, 215, 150, 0.22)';
+        tCtx.lineWidth = 1.1;
+        for (let i = -3; i <= 3; i += 2) {
+          tCtx.beginPath();
+          tCtx.moveTo(i, 155);
+          tCtx.quadraticCurveTo(i + Math.sin(i) * 1.5, 10, i * 0.7, -130);
+          tCtx.stroke();
+        }
+
+        // (B) 皮革綁繩握把
+        tCtx.strokeStyle = '#d6d3d1';
+        tCtx.lineWidth = 2.6;
+        for (let y = 14; y <= 62; y += 9) {
+          tCtx.beginPath();
+          tCtx.moveTo(-8.2, y);
+          tCtx.lineTo(8.2, y + 3.5);
+          tCtx.stroke();
+        }
+
+        // (C) 黃銅箍環與鉚釘
+        const brassGrad = tCtx.createLinearGradient(-10, 0, 10, 0);
+        brassGrad.addColorStop(0, '#713f12');
+        brassGrad.addColorStop(0.3, '#eab308');
+        brassGrad.addColorStop(0.54, '#fef08a');
+        brassGrad.addColorStop(0.76, '#ca8a04');
+        brassGrad.addColorStop(1, '#422006');
+        tCtx.fillStyle = brassGrad;
+        tCtx.fillRect(-9.5, -148, 19, 32);
+        tCtx.strokeStyle = '#451a03';
+        tCtx.lineWidth = 1;
+        tCtx.strokeRect(-9.5, -148, 19, 32);
+
+        tCtx.fillStyle = '#fef9c3';
+        tCtx.beginPath();
+        tCtx.arc(0, -138, 2.2, 0, Math.PI * 2);
+        tCtx.arc(0, -125, 2.2, 0, Math.PI * 2);
+        tCtx.fill();
+
+        // (D) 半透明立體網袋 + 細密菱形交叉網格
+        const cx = 0, cy = -196, rx = 48, ry = 56;
+        tCtx.save();
+        const meshGrad = tCtx.createRadialGradient(cx - 10, cy - 12, 8, cx + 18, cy + 24, 92);
+        meshGrad.addColorStop(0, 'rgba(224, 242, 254, 0.44)');
+        meshGrad.addColorStop(0.55, 'rgba(125, 211, 252, 0.24)');
+        meshGrad.addColorStop(1, 'rgba(56, 189, 248, 0.08)');
+        tCtx.fillStyle = meshGrad;
+
+        tCtx.beginPath();
+        tCtx.moveTo(cx - rx, cy);
+        tCtx.bezierCurveTo(cx - rx - 10, cy + 68, cx + 18, cy + 108, cx + 46, cy + 66);
+        tCtx.bezierCurveTo(cx + 66, cy + 34, cx + rx + 4, cy + 12, cx + rx, cy);
+        tCtx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI, true);
+        tCtx.closePath();
+        tCtx.fill();
+
+        tCtx.clip();
+        tCtx.strokeStyle = 'rgba(224, 242, 254, 0.38)';
+        tCtx.lineWidth = 1;
+        for (let d = -120; d <= 160; d += 12) {
+          tCtx.beginPath();
+          tCtx.moveTo(cx - 90, cy + d);
+          tCtx.lineTo(cx + 110, cy + d - 130);
+          tCtx.stroke();
+
+          tCtx.beginPath();
+          tCtx.moveTo(cx - 90, cy + d - 130);
+          tCtx.lineTo(cx + 110, cy + d);
+          tCtx.stroke();
+        }
+        tCtx.restore();
+
+        // (E) 發光金屬網框
+        tCtx.save();
+        tCtx.shadowColor = '#38bdf8';
+        tCtx.shadowBlur = 18;
+        const rimGrad = tCtx.createLinearGradient(cx - rx, cy - ry, cx + rx, cy + ry);
+        rimGrad.addColorStop(0, '#fef08a');
+        rimGrad.addColorStop(0.3, '#e0f2fe');
+        rimGrad.addColorStop(0.62, '#38bdf8');
+        rimGrad.addColorStop(1, '#facc15');
+        tCtx.strokeStyle = rimGrad;
+        tCtx.lineWidth = 6.5;
+        tCtx.beginPath();
+        tCtx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+        tCtx.stroke();
+
+        tCtx.shadowBlur = 0;
+        tCtx.strokeStyle = 'rgba(255, 255, 255, 0.8)';
+        tCtx.lineWidth = 1.6;
+        tCtx.beginPath();
+        tCtx.ellipse(cx, cy, rx - 2, ry - 2, 0, -Math.PI * 0.85, -Math.PI * 0.12);
+        tCtx.stroke();
+        tCtx.restore();
+
+        // (F) 環繞星塵
+        for (let s = 0; s < 5; s++) {
+          const a = time * 1.4 + (s * Math.PI * 2) / 5;
+          const sx = cx + Math.cos(a) * (rx + 10);
+          const sy = cy + Math.sin(a) * (ry + 10);
+          const sr = Math.max(0.6, 1.5 + 1.4 * Math.sin(time * 4 + s * 2));
+          tCtx.fillStyle = s % 2 === 0 ? '#fef08a' : '#bae6fd';
+          tCtx.beginPath();
+          tCtx.arc(sx, sy, sr, 0, Math.PI * 2);
+          tCtx.fill();
+        }
+
+        tCtx.restore();
+      }
+
+      function rollGachaHero() {
+        const r = Math.random() * 100;
+        const rarity = r < 60 ? 'R' : (r < 85 ? 'SR' : (r < 97 ? 'SSR' : 'UR'));
+        const pool = HERO_ROSTER.filter(function (h) { return h.rarity === rarity; });
+        return pool[Math.floor(Math.random() * pool.length)] || HERO_ROSTER[0];
+      }
+
+      function startGachaCutscene() {
+        if (playerCoins < GACHA_COST) return;
+        playerCoins -= GACHA_COST;
+        try { localStorage.setItem(COINS_KEY, String(playerCoins)); } catch (e) {}
+        updateCoinsUI();
+        const picked = rollGachaHero();
+        const isNew = !unlockedHeroes[picked.id];
+        unlockedHeroes[picked.id] = true;
+        saveHeroState();
+
+        if (shopModal) shopModal.classList.add('hidden');
+        if (gachaConfirmModal) gachaConfirmModal.classList.add('hidden');
+        if (gachaResultCard) gachaResultCard.classList.add('hidden');
+        if (gachaHint) gachaHint.classList.add('hidden');
+        if (gachaOverlay) gachaOverlay.classList.remove('hidden');
+
+        gachaLasso = [];
+        gachaSparkles = [];
+        gachaDrawing = false;
+        gachaLastTime = performance.now();
+        gachaState = {
+          phase: 'jungle', // 'jungle' -> 'lake_prompt' -> 'approach' -> 'whiteout' -> 'reveal'
+          t: 0,
+          totalT: 0,
+          hero: picked,
+          isNew: isNew,
+          resultShown: false
+        };
+        if (gachaCanvas) {
+          gachaCanvas.width = window.innerWidth;
+          gachaCanvas.height = window.innerHeight;
+        }
+        window.requestAnimationFrame(gachaLoop);
+      }
+
+      function showGachaResultCard() {
+        if (!gachaState || !gachaResultCard) return;
+        const h = gachaState.hero;
+        if (gachaResultRarity) {
+          const rStyle = h.rarity === 'UR'
+            ? 'bg-gradient-to-r from-fuchsia-500 via-amber-400 to-cyan-400 text-slate-950'
+            : (h.rarity === 'SSR' ? 'bg-rose-500 text-white' : (h.rarity === 'SR' ? 'bg-amber-400 text-slate-950' : 'bg-sky-400 text-slate-950'));
+          gachaResultRarity.className = 'inline-block px-3 py-0.5 rounded-full text-xs font-black tracking-widest mb-2 ' + rStyle;
+          gachaResultRarity.textContent = h.rarity;
+        }
+        if (gachaResultName) gachaResultName.textContent = h.name;
+        if (gachaResultTitle) gachaResultTitle.textContent = h.title;
+        if (gachaResultDup) {
+          gachaResultDup.textContent = gachaState.isNew ? '🎉 新主角已解鎖！可於「圖鑑 → 🧑 主角圖鑑」裝備' : '已擁有角色（重複抽中）';
+          gachaResultDup.classList.remove('hidden');
+        }
+        if (gachaResultAgainBtn) {
+          const canAgain = playerCoins >= GACHA_COST;
+          gachaResultAgainBtn.disabled = !canAgain;
+          gachaResultAgainBtn.className = 'flex-1 py-2.5 rounded-2xl font-black text-xs shadow active:scale-95 transition ' +
+            (canAgain ? 'bg-gradient-to-r from-sky-400 to-blue-500 text-slate-950' : 'bg-slate-700 text-slate-400 opacity-60 cursor-not-allowed');
+          gachaResultAgainBtn.innerHTML = canAgain
+            ? '再來一次<br/><span class="text-[10px] font-bold">(5,000 金幣)</span>'
+            : '金幣不足<br/><span class="text-[10px] font-bold">(需 5,000)</span>';
+        }
+        if (gachaResultCtx) {
+          gachaResultCtx.clearRect(0, 0, gachaResultCanvas.width, gachaResultCanvas.height);
+          applyHeroPalette(h);
+          ChibiBoyV5Renderer.draw(gachaResultCtx, 70, 126, 0.85, 'idle', animTime);
+          applyHeroPalette(getSelectedHeroSpec());
+        }
+        gachaResultCard.classList.remove('hidden');
+      }
+
+      function getGachaLakeMode(rarity) {
+        if (rarity === 'UR') return 'rainbow';
+        if (rarity === 'SSR') return 'red';
+        if (rarity === 'SR') return 'gold';
+        return 'blue';
+      }
+
+      function drawGachaSilhouette(tCtx, cx, cy, scale, glowColor, glowStrength) {
+        tCtx.save();
+        tCtx.translate(cx, cy);
+        tCtx.scale(scale, scale);
+        if (glowColor && glowStrength > 0) {
+          tCtx.shadowColor = glowColor;
+          tCtx.shadowBlur = 42 * glowStrength;
+          tCtx.fillStyle = glowColor;
+        } else {
+          tCtx.fillStyle = '#050812';
+        }
+        // 頭
+        tCtx.beginPath();
+        tCtx.arc(0, -48, 27, 0, Math.PI * 2);
+        tCtx.fill();
+        // 尖帽
+        tCtx.beginPath();
+        tCtx.ellipse(0, -64, 42, 10, -0.06, 0, Math.PI * 2);
+        tCtx.fill();
+        tCtx.beginPath();
+        tCtx.moveTo(-26, -64);
+        tCtx.quadraticCurveTo(-4, -118, 24, -100);
+        tCtx.quadraticCurveTo(34, -80, 26, -64);
+        tCtx.closePath();
+        tCtx.fill();
+        // 披風
+        tCtx.beginPath();
+        tCtx.moveTo(0, -24);
+        tCtx.bezierCurveTo(-34, 4, -46, 48, -50, 74);
+        tCtx.quadraticCurveTo(0, 86, 50, 74);
+        tCtx.bezierCurveTo(46, 48, 34, 4, 0, -24);
+        tCtx.fill();
+        // 雙靴
+        tCtx.fillRect(-16, 68, 12, 30);
+        tCtx.fillRect(4, 68, 12, 30);
+        tCtx.restore();
+      }
+
+      function gachaLoop(now) {
+        if (!gachaState || !gachaCtx || !gachaCanvas) return;
+        const dt = Math.min(((now || performance.now()) - gachaLastTime) / 1000, 0.05);
+        gachaLastTime = now || performance.now();
+        const st = gachaState;
+        st.t += dt;
+        st.totalT += dt;
+        const W = gachaCanvas.width;
+        const H = gachaCanvas.height;
+        const horizonY = H * 0.55;
+        const time = st.totalT;
+        const cx = W * 0.5;
+        const cy = H * 0.53;
+        const baseScale = Math.min(W, H) / 480;
+        const rarity = st.hero.rarity;
+        const lakeMode = (st.phase === 'approach' || st.phase === 'whiteout' || st.phase === 'reveal') ? getGachaLakeMode(rarity) : 'none';
+        const glowIntensity = st.phase === 'approach' ? Math.min(st.t / 1.9 * 1.5, 1) : (st.phase === 'whiteout' ? 1 : (st.phase === 'reveal' ? 0.92 : 0));
+
+        gachaCtx.clearRect(0, 0, W, H);
+
+        // 1. Night Sky & Moon
+        const skyGrad = gachaCtx.createLinearGradient(0, 0, 0, horizonY);
+        skyGrad.addColorStop(0, '#020512');
+        skyGrad.addColorStop(0.55, '#091638');
+        skyGrad.addColorStop(1, '#112858');
+        gachaCtx.fillStyle = skyGrad;
+        gachaCtx.fillRect(0, 0, W, horizonY + 2);
+
+        gachaEnv.stars.forEach(function (s) {
+          const twinkle = 0.35 + 0.65 * Math.sin(time * s.speed + s.phase);
+          gachaCtx.fillStyle = 'rgba(225, 240, 255, ' + twinkle + ')';
+          gachaCtx.beginPath();
+          gachaCtx.arc(s.x * W, s.y * H, s.r, 0, Math.PI * 2);
+          gachaCtx.fill();
+        });
+
+        const mx = W * 0.78, my = H * 0.17;
+        const moonGlow = gachaCtx.createRadialGradient(mx, my, 10, mx, my, 88);
+        moonGlow.addColorStop(0, 'rgba(248, 251, 255, 0.96)');
+        moonGlow.addColorStop(0.32, 'rgba(180, 215, 255, 0.35)');
+        moonGlow.addColorStop(1, 'rgba(100, 150, 255, 0)');
+        gachaCtx.fillStyle = moonGlow;
+        gachaCtx.beginPath();
+        gachaCtx.arc(mx, my, 88, 0, Math.PI * 2);
+        gachaCtx.fill();
+        gachaCtx.fillStyle = '#f8fbff';
+        gachaCtx.beginPath();
+        gachaCtx.arc(mx, my, 23, 0, Math.PI * 2);
+        gachaCtx.fill();
+
+        // Distant Forest Hills
+        gachaCtx.fillStyle = '#061024';
+        gachaCtx.beginPath();
+        gachaCtx.moveTo(0, horizonY + 2);
+        for (let x = 0; x <= W; x += 26) {
+          const hh = 18 + Math.abs(Math.sin(x * 0.017) * 20 + Math.cos(x * 0.043) * 11);
+          gachaCtx.lineTo(x, horizonY - hh);
+        }
+        gachaCtx.lineTo(W, horizonY + 2);
+        gachaCtx.closePath();
+        gachaCtx.fill();
+
+        // 2. Seamless Lake & Rarity Glow
+        const lakeGrad = gachaCtx.createLinearGradient(0, horizonY, 0, H);
+        if (lakeMode === 'blue' && glowIntensity > 0) {
+          lakeGrad.addColorStop(0, 'rgba(90, 200, 255, ' + (0.45 + glowIntensity * 0.45) + ')');
+          lakeGrad.addColorStop(0.38, 'rgba(29, 118, 235, ' + (0.7 + glowIntensity * 0.25) + ')');
+          lakeGrad.addColorStop(1, '#072268');
+        } else if (lakeMode === 'gold' && glowIntensity > 0) {
+          lakeGrad.addColorStop(0, 'rgba(255, 238, 150, ' + (0.48 + glowIntensity * 0.42) + ')');
+          lakeGrad.addColorStop(0.38, 'rgba(245, 158, 11, ' + (0.72 + glowIntensity * 0.25) + ')');
+          lakeGrad.addColorStop(1, '#5c3104');
+        } else if (lakeMode === 'red' && glowIntensity > 0) {
+          lakeGrad.addColorStop(0, 'rgba(255, 165, 175, ' + (0.46 + glowIntensity * 0.44) + ')');
+          lakeGrad.addColorStop(0.38, 'rgba(225, 29, 72, ' + (0.72 + glowIntensity * 0.25) + ')');
+          lakeGrad.addColorStop(1, '#4c0519');
+        } else if (lakeMode === 'rainbow' && glowIntensity > 0) {
+          const h1 = (time * 95) % 360;
+          lakeGrad.addColorStop(0, 'hsla(' + h1 + ', 100%, 74%, ' + (0.55 + glowIntensity * 0.35) + ')');
+          lakeGrad.addColorStop(0.4, 'hsla(' + ((h1 + 95) % 360) + ', 95%, 56%, 0.85)');
+          lakeGrad.addColorStop(1, 'hsla(' + ((h1 + 210) % 360) + ', 88%, 26%, 0.96)');
+        } else {
+          lakeGrad.addColorStop(0, '#0f2c63');
+          lakeGrad.addColorStop(0.5, '#091b40');
+          lakeGrad.addColorStop(1, '#040a1e');
+        }
+        gachaCtx.fillStyle = lakeGrad;
+        gachaCtx.fillRect(0, horizonY, W, H - horizonY);
+
+        // 湖泊上的淡淡流動迷霧
+        gachaCtx.save();
+        for (let m = 0; m < 4; m++) {
+          const fogX = ((time * (14 + m * 6) + m * W * 0.32) % (W + 280)) - 140;
+          const fogY = horizonY + 12 + m * ((H - horizonY) * 0.14);
+          const fogGrad = gachaCtx.createRadialGradient(fogX, fogY, 10, fogX, fogY, 150);
+          fogGrad.addColorStop(0, 'rgba(186, 230, 253, 0.22)');
+          fogGrad.addColorStop(0.55, 'rgba(148, 197, 255, 0.1)');
+          fogGrad.addColorStop(1, 'rgba(148, 197, 255, 0)');
+          gachaCtx.fillStyle = fogGrad;
+          gachaCtx.beginPath();
+          gachaCtx.ellipse(fogX, fogY, 150, 48, 0, 0, Math.PI * 2);
+          gachaCtx.fill();
+        }
+        gachaCtx.restore();
+
+        if (lakeMode !== 'none' && glowIntensity > 0) {
+          gachaCtx.save();
+          gachaCtx.globalCompositeOperation = 'screen';
+          const auraR = Math.max(W, H) * 0.85;
+          const auraGrad = gachaCtx.createRadialGradient(W * 0.5, horizonY + H * 0.1, 14, W * 0.5, horizonY + H * 0.08, auraR);
+          if (lakeMode === 'blue') {
+            auraGrad.addColorStop(0, 'rgba(195, 242, 255, ' + (0.78 * glowIntensity) + ')');
+            auraGrad.addColorStop(0.32, 'rgba(56, 189, 248, ' + (0.42 * glowIntensity) + ')');
+            auraGrad.addColorStop(1, 'rgba(29, 78, 216, 0)');
+          } else if (lakeMode === 'gold') {
+            auraGrad.addColorStop(0, 'rgba(255, 252, 205, ' + (0.82 * glowIntensity) + ')');
+            auraGrad.addColorStop(0.32, 'rgba(251, 191, 36, ' + (0.46 * glowIntensity) + ')');
+            auraGrad.addColorStop(1, 'rgba(180, 83, 9, 0)');
+          } else if (lakeMode === 'red') {
+            auraGrad.addColorStop(0, 'rgba(255, 212, 218, ' + (0.8 * glowIntensity) + ')');
+            auraGrad.addColorStop(0.32, 'rgba(244, 63, 94, ' + (0.44 * glowIntensity) + ')');
+            auraGrad.addColorStop(1, 'rgba(136, 19, 55, 0)');
+          } else {
+            const rh = (time * 110) % 360;
+            auraGrad.addColorStop(0, 'rgba(255, 255, 255, ' + (0.86 * glowIntensity) + ')');
+            auraGrad.addColorStop(0.3, 'hsla(' + rh + ', 100%, 72%, ' + (0.48 * glowIntensity) + ')');
+            auraGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          }
+          gachaCtx.fillStyle = auraGrad;
+          gachaCtx.fillRect(0, 0, W, H);
+
+          gachaEnv.risingOrbs.forEach(function (orb) {
+            orb.y -= orb.vy * dt * (0.7 + glowIntensity * 0.8);
+            if (orb.y < -0.05) { orb.y = 0.95 + Math.random() * 0.1; orb.x = Math.random(); }
+            const pulse = 0.45 + 0.55 * Math.sin(time * 3.2 + orb.phase);
+            gachaCtx.fillStyle = 'rgba(255,255,255,' + (pulse * glowIntensity * 0.85) + ')';
+            gachaCtx.beginPath();
+            gachaCtx.arc(orb.x * W, orb.y * H, orb.r, 0, Math.PI * 2);
+            gachaCtx.fill();
+          });
+          gachaCtx.restore();
+        }
+
+        // Fireflies
+        gachaEnv.fireflies.forEach(function (f) {
+          f.x = (f.x + f.vx * dt + 1) % 1;
+          f.y = (f.y + f.vy * dt + 1) % 1;
+          gachaCtx.fillStyle = 'rgba(195, 255, 175, ' + (0.3 + 0.7 * Math.sin(time * 2.5 + f.phase)) + ')';
+          gachaCtx.beginPath();
+          gachaCtx.arc(f.x * W, f.y * H, f.r, 0, Math.PI * 2);
+          gachaCtx.fill();
+        });
+
+        // 3. Hero / Silhouette (iOS Safari 100% 支援：湖泊前純黑剪影 -> 套索後發白光 -> 全畫面一變純白即切換成抽中角色，淡化時不再看到白色剪影)
+        const showRevealedHero = (st.phase === 'reveal') || (st.phase === 'whiteout' && st.t >= 0.6);
+        const rushZoom = st.phase === 'approach' ? (1 + Math.pow(Math.min(st.t / 1.9, 1), 2) * 1.9) : (st.phase === 'whiteout' && st.t < 0.6 ? (2.9 + (st.t / 0.6) * 0.6) : 1.0);
+        gachaCtx.save();
+        if (showRevealedHero) {
+          applyHeroPalette(st.hero);
+          ChibiBoyV5Renderer.draw(gachaCtx, cx, cy + 48, baseScale * 1.12, 'idle', time);
+          applyHeroPalette(getSelectedHeroSpec());
+        } else {
+          const silGlow = (st.phase === 'approach' || st.phase === 'whiteout') ? (rarity === 'UR' ? '#ffd700' : '#ffffff') : null;
+          const silStrength = st.phase === 'approach' ? Math.min(st.t / 1.9 * 1.4, 1) : (st.phase === 'whiteout' ? 1 : 0);
+          drawGachaSilhouette(gachaCtx, cx, cy + 8, baseScale * 1.02 * rushZoom, silGlow, silStrength);
+        }
+        gachaCtx.restore();
+
+        // 4. Phase Logic
+        if (st.phase === 'jungle') {
+          const progress = Math.min(st.t / 2.6, 1);
+          const walkPhase = Math.min(progress / 0.58, 1);
+          const partPhase = progress > 0.58 ? (progress - 0.58) / 0.42 : 0;
+          const partEase = 1 - Math.pow(1 - partPhase, 3);
+
+          // 開始時全畫面暗青叢林底霧，隨撥開淡出
+          const jungleBgAlpha = Math.max(0, 1 - partEase * 1.15);
+          if (jungleBgAlpha > 0.01) {
+            gachaCtx.fillStyle = 'rgba(4, 20, 16, ' + (0.88 * jungleBgAlpha) + ')';
+            gachaCtx.fillRect(0, 0, W, H);
+          }
+
+          gachaEnv.jungleLeaves.forEach(function (leaf, idx) {
+            const localZ = (walkPhase * 1.25 + (idx * 0.11) % 1) % 1.12;
+            const spread = (leaf.dist * (1 - partEase * 0.2) + localZ * 0.85) * Math.max(W, H) * 0.62 + partEase * Math.max(W, H) * 0.62;
+            const alpha = Math.max(0, Math.min(1, (1.2 - localZ) * 1.2)) * (1 - partEase * 0.96);
+            if (alpha <= 0.02) return;
+            gachaCtx.save();
+            gachaCtx.globalAlpha = alpha;
+            gachaCtx.translate(W * 0.5 + Math.cos(leaf.angle) * spread, H * 0.5 + Math.sin(leaf.angle) * spread);
+            gachaCtx.rotate(leaf.angle + leaf.rotOffset + Math.sin(time * 1.8 + idx) * 0.06);
+            gachaCtx.scale(0.65 + localZ * 1.5, 0.65 + localZ * 1.5);
+            drawIrregularLeaf(gachaCtx, leaf.size, leaf.hue, leaf.light, leaf.shapeType);
+            gachaCtx.restore();
+          });
+          if (progress >= 1) {
+            st.phase = 'lake_prompt';
+            st.t = 0;
+            if (gachaHint) gachaHint.classList.remove('hidden');
+          }
+        } else if (st.phase === 'lake_prompt') {
+          gachaCtx.save();
+          gachaCtx.setLineDash([8, 8]);
+          gachaCtx.strokeStyle = 'rgba(125, 211, 252, ' + (0.38 + 0.25 * Math.sin(time * 3)) + ')';
+          gachaCtx.lineWidth = 2;
+          gachaCtx.beginPath();
+          gachaCtx.arc(cx, cy, baseScale * 110, 0, Math.PI * 2);
+          gachaCtx.stroke();
+          gachaCtx.restore();
+
+          if (gachaLasso.length > 1) {
+            gachaCtx.save();
+            gachaCtx.strokeStyle = '#bae6fd';
+            gachaCtx.lineWidth = 5;
+            gachaCtx.lineCap = 'round';
+            gachaCtx.lineJoin = 'round';
+            gachaCtx.shadowColor = '#38bdf8';
+            gachaCtx.shadowBlur = 16;
+            gachaCtx.beginPath();
+            gachaCtx.moveTo(gachaLasso[0].x, gachaLasso[0].y);
+            for (let i = 1; i < gachaLasso.length; i++) gachaCtx.lineTo(gachaLasso[i].x, gachaLasso[i].y);
+            gachaCtx.stroke();
+            gachaCtx.restore();
+          }
+
+          // 右下方第一人稱舉起精緻捕蟲網
+          drawGachaBugNet(gachaCtx, W, H, Math.min(st.t * 2.2, 1), time);
+        } else if (st.phase === 'approach') {
+          if (st.t >= 1.9) { st.phase = 'whiteout'; st.t = 0; }
+        } else if (st.phase === 'whiteout') {
+          let whiteAlpha = 1;
+          if (st.t < 0.6) whiteAlpha = st.t / 0.6;
+          else if (st.t < 2.0) whiteAlpha = 1;
+          else whiteAlpha = 1 - Math.pow((st.t - 2.0) / 1.6, 1.35);
+          gachaCtx.fillStyle = 'rgba(255, 255, 255, ' + Math.max(0, Math.min(1, whiteAlpha)) + ')';
+          gachaCtx.fillRect(0, 0, W, H);
+          if (st.t >= 3.6) {
+            st.phase = 'reveal';
+            st.t = 0;
+            st.resultShown = false;
+          }
+        } else if (st.phase === 'reveal') {
+          // 白光淡化後即時顯示抽中的角色，隔 2 秒後才彈出結算卡片
+          if (!st.resultShown && st.t >= 2.0) {
+            st.resultShown = true;
+            showGachaResultCard();
+          }
+        }
+
+        window.requestAnimationFrame(gachaLoop);
+      }
+
+      if (gachaCanvas) {
+        gachaCanvas.addEventListener('pointerdown', function (e) {
+          if (!gachaState || gachaState.phase !== 'lake_prompt') return;
+          const r = gachaCanvas.getBoundingClientRect();
+          gachaDrawing = true;
+          gachaLasso = [{ x: e.clientX - r.left, y: e.clientY - r.top }];
+        });
+        gachaCanvas.addEventListener('pointermove', function (e) {
+          if (!gachaDrawing || !gachaState || gachaState.phase !== 'lake_prompt') return;
+          const r = gachaCanvas.getBoundingClientRect();
+          gachaLasso.push({ x: e.clientX - r.left, y: e.clientY - r.top });
+        });
+        gachaCanvas.addEventListener('pointerup', function () {
+          if (!gachaDrawing || !gachaState || gachaState.phase !== 'lake_prompt') return;
+          gachaDrawing = false;
+          if (gachaLasso.length >= 6 && pointInPolygon(gachaCanvas.width * 0.5, gachaCanvas.height * 0.53, gachaLasso)) {
+            gachaState.phase = 'approach';
+            gachaState.t = 0;
+            if (gachaHint) gachaHint.classList.add('hidden');
+            audio.playTone(783.99, 0.25, 0.1, 'triangle');
+          }
+          gachaLasso = [];
+        });
+      }
+
+      bindTap(openGachaConfirmBtn, function () {
+        if (gachaConfirmDesc) {
+          if (playerCoins < GACHA_COST) {
+            gachaConfirmDesc.innerHTML = '金幣不足！需要 <span class="text-amber-300 font-black">5,000 金幣</span>（目前 ' + playerCoins + ' <span class="gold-coin-icon" style="width:13px;height:13px;font-size:8px;">$</span>）';
+            if (gachaStartBtn) gachaStartBtn.disabled = true;
+          } else {
+            gachaConfirmDesc.innerHTML = '本次抽獎將消耗 <span class="text-amber-300 font-black">5,000 金幣</span>，進入月夜湖泊捕捉神秘剪影！';
+            if (gachaStartBtn) gachaStartBtn.disabled = false;
+          }
+        }
+        if (gachaConfirmModal) gachaConfirmModal.classList.remove('hidden');
+      });
+      bindTap(gachaCancelBtn, function () {
+        if (gachaConfirmModal) gachaConfirmModal.classList.add('hidden');
+      });
+      bindTap(gachaStartBtn, startGachaCutscene);
+      bindTap(gachaResultAgainBtn, function () {
+        if (playerCoins < GACHA_COST) return;
+        startGachaCutscene();
+      });
+      bindTap(gachaResultOkBtn, function () {
+        if (gachaResultCard) gachaResultCard.classList.add('hidden');
+        if (gachaOverlay) gachaOverlay.classList.add('hidden');
+        gachaState = null;
+        updateCoinsUI();
+        if (shopModal) shopModal.classList.remove('hidden');
       });
 
       function setPlayMode(mode) {
@@ -5814,11 +6566,12 @@
             secretAllSkinsUnlocked = true;
             storyUnlockedLevel = 10;
             saveStoryUnlocked();
+            addCoins(999999);
             customLockModal.classList.add('hidden');
             setPlayMode('custom');
             renderSkinModal();
             renderStoryStageGrid();
-            showPowerToast('🔓 測試模式已開啟', '已解鎖自選角色、全部皮膚與全 10 關故事模式！');
+            showPowerToast('🔓 測試模式已開啟', '已解鎖自選角色、全部皮膚、全 10 關，並獲得 +999,999 金幣！');
           }, 5000);
         };
         const cancelHold = function () {
@@ -5857,6 +6610,16 @@
         triggerEndGame(false);
       });
 
+      bindTap(startBtn, function () {
+        if (playMode !== 'story' && !hasSeenTutorial()) {
+          titleModal.classList.add('hidden');
+          tutorialModal.classList.remove('hidden');
+          gameState = 'TUTORIAL';
+          return;
+        }
+        startStage(playMode === 'story' ? selectedStoryLevel : 1, false);
+      });
+
       let dexCurrentTheme = 'ladybug';
       let dexCanvasEntries = [];
 
@@ -5883,27 +6646,44 @@
         bindTap(enemyTabBtn, function () { renderDex('story_enemies'); });
         dexTabsEl.appendChild(enemyTabBtn);
 
-        if (themeId === 'story_enemies') {
+        const heroTabBtn = document.createElement('button');
+        heroTabBtn.type = 'button';
+        heroTabBtn.textContent = '🧑 主角圖鑑';
+        heroTabBtn.className = (themeId === 'story_heroes' ? 'dex-tab-active' : 'dex-tab-idle') + ' px-2.5 py-1.5 rounded-xl border text-[11px] font-extrabold whitespace-nowrap active:scale-95 transition';
+        bindTap(heroTabBtn, function () { renderDex('story_heroes'); });
+        dexTabsEl.appendChild(heroTabBtn);
+
+        if (themeId === 'story_heroes') {
           dexGridEl.innerHTML = '';
           dexCanvasEntries = [];
-          Object.keys(ENEMY_DB).forEach(function (k) {
-            const e = ENEMY_DB[k];
-            const card = document.createElement('div');
-            card.className = 'rounded-2xl p-2 flex flex-col items-center border ' + (e.isBoss ? 'bg-rose-950/55 border-rose-400/50' : 'bg-white/10 border-emerald-300/35');
+          HERO_ROSTER.forEach(function (h) {
+            const owned = Boolean(unlockedHeroes[h.id]);
+            const equipped = h.id === selectedHeroId;
+            const card = document.createElement('button');
+            card.type = 'button';
+            card.className = 'rounded-2xl p-2 flex flex-col items-center border transition active:scale-95 ' +
+              (equipped ? 'bg-amber-400/20 border-amber-300' : (owned ? 'bg-white/10 border-white/20 hover:bg-white/15' : 'bg-slate-950/60 border-white/10 opacity-75'));
             const cv = document.createElement('canvas');
-            cv.width = 72; cv.height = 64;
-            cv.className = 'w-14 h-12';
-            const shTxt = (e.shieldTier !== null && e.shieldHits > 0) ? ('🛡 ' + THEMES.ladybug.tiers[Math.min(e.shieldTier, 5)].name + '×' + e.shieldHits + ' (第5關起)') : '🛡 無護盾';
-            card.innerHTML =
-              '<div class="text-[11px] font-black text-white mt-0.5">' + (e.isBoss ? '👑 ' : '') + e.name + '</div>' +
-              '<div class="text-[9.5px] text-amber-300 font-bold mt-0.5">HP ' + e.hp + ' · ATK ' + e.atk + '</div>' +
-              '<div class="text-[9px] text-sky-300 font-bold">' + shTxt + '</div>' +
-              '<div class="text-[9px] text-emerald-200 text-center mt-0.5">' + (e.skillDesc || e.skill) + '</div>';
-            card.insertBefore(cv, card.firstChild);
+            cv.width = 76; cv.height = 76;
+            cv.className = 'w-16 h-16' + (owned ? '' : ' dex-silhouette');
+            card.appendChild(cv);
+            const infoDiv = document.createElement('div');
+            infoDiv.className = 'text-center mt-0.5';
+            infoDiv.innerHTML =
+              '<div class="text-[11px] font-black ' + (owned ? 'text-white' : 'text-slate-400') + '">' + (owned ? h.name : '???') + '</div>' +
+              '<div class="text-[9.5px] font-bold ' + (h.rarity === 'UR' ? 'text-fuchsia-300' : (h.rarity === 'SSR' ? 'text-rose-300' : (h.rarity === 'SR' ? 'text-amber-300' : 'text-sky-300'))) + '">' + h.rarity + '</div>' +
+              '<div class="text-[9.5px] font-extrabold mt-0.5 ' + (equipped ? 'text-amber-300' : (owned ? 'text-emerald-300' : 'text-slate-500')) + '">' + (equipped ? '出戰中' : (owned ? '點此出戰' : '未解鎖')) + '</div>';
+            card.appendChild(infoDiv);
+            bindTap(card, function () {
+              if (!owned) return;
+              selectedHeroId = h.id;
+              saveHeroState();
+              renderDex('story_heroes');
+            });
             dexGridEl.appendChild(card);
-            dexCanvasEntries.push({ cv: cv, ctx: cv.getContext('2d'), isEnemy: true, enemy: e });
+            dexCanvasEntries.push({ cv: cv, ctx: cv.getContext('2d'), isHero: true, hero: h, owned: owned });
           });
-          if (dexProgressText) dexProgressText.textContent = '故事模式敵人圖鑑（共 ' + Object.keys(ENEMY_DB).length + ' 種）';
+          if (dexProgressText) dexProgressText.textContent = '主角圖鑑（點擊已擁有主角即可設為出戰）';
           return;
         }
 
@@ -6150,13 +6930,13 @@
           for (let i = 0; i < dexCanvasEntries.length; i++) {
             const entry = dexCanvasEntries[i];
             entry.ctx.clearRect(0, 0, entry.cv.width, entry.cv.height);
-            if (entry.isEnemy && entry.enemy) {
-              const e = entry.enemy;
+            if (entry.isHero && entry.hero) {
               entry.ctx.save();
-              entry.ctx.translate(entry.cv.width * 0.5, entry.cv.height * 0.55);
-              if (!drawStoryEnemySprite(entry.ctx, { id: e.id, state: 'idle', isBoss: e.isBoss }, animTime + i * 0.4, 72)) {
-                drawLadybug(entry.ctx, e.isBoss ? 22 : 16, { body: e.color, spot: '#0f172a', multiSpot: e.tier === 5 }, animTime + i * 0.4, true);
-              }
+              applyHeroPalette(entry.hero);
+              ChibiBoyV5Renderer.draw(entry.ctx, entry.cv.width * 0.5, entry.cv.height - 6, 0.42, 'idle', entry.owned ? (animTime + i * 0.4) : 0);
+              applyHeroPalette(getSelectedHeroSpec());
+              entry.ctx.restore();
+            } else if (entry.isEnemy && entry.enemy) {
               entry.ctx.restore();
             } else {
               const tVal = entry.unlocked ? (animTime + i * 0.45) : 0;
