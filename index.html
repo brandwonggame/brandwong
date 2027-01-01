@@ -752,7 +752,7 @@
         const cfgMap = {
           idle:   { row: 0, frames: 5, fps: 5,  loop: true },
           walk:   { row: 1, frames: 5, fps: 10, loop: true },
-          attack: { row: 2, frames: 5, fps: 12, loop: false },
+          attack: { row: 2, frames: 5, fps: 12, loop: true },
           hurt:   { row: 3, frames: 3, fps: 8,  loop: false },
           dead:   { row: 4, frames: 4, fps: 6,  loop: false }
         };
@@ -1383,7 +1383,7 @@
           vx: Math.cos(ang) * speed,
           vy: Math.sin(ang) * speed,
           tier: Math.max(0, Math.min(5, tier)),
-          r: 13 + tier * 2.5,
+          r: 18 + tier * 2.5,
           phase: Math.random() * Math.PI * 2,
           scaleAnim: 1
         };
@@ -2029,7 +2029,7 @@
 
         drawStoryBush(gCtx, W * 0.78, bh - 2, battle.bushShakeTimer > 0, battle.phase === 'walk' ? 0 : battle.enemySpawnAnim, battle.totalT);
 
-        drawHeroVisual(gCtx, battle.hero, W * 0.2, bh - 2, Math.max(0.45, Math.min(0.62, bh / 190)), Math.max(52, Math.min(82, bh - 14)), battle.heroAnim, battle.totalT);
+        drawHeroVisual(gCtx, battle.hero, W * 0.2, bh - 2, Math.max(0.45, Math.min(0.62, bh / 190)), Math.max(52, Math.min(120, bh - 14)), battle.heroAnim, battle.totalT);
 
         if (battle.displayAtk > 0) {
           gCtx.save();
@@ -2047,7 +2047,7 @@
 
         const ex = W * 0.78, ey = bh - 34;
         if (battle.phase !== 'walk') {
-          const drawnEnemySheet = draw5x5Sheet(gCtx, SPRITE_SHEETS['enemy_' + battle.enemy.spec.id], ex, bh - 2, battle.enemy.spec.isBoss ? Math.min(84, bh - 12) : Math.min(62, bh - 20), battle.enemyState, battle.totalT);
+          const drawnEnemySheet = draw5x5Sheet(gCtx, SPRITE_SHEETS['enemy_' + battle.enemy.spec.id], ex, bh - 2, battle.enemy.spec.isBoss ? Math.min(120, bh - 12) : Math.min(84, bh - 20), battle.enemyState, battle.totalT);
           if (!drawnEnemySheet) {
             if (battle.level <= 10) {
               gCtx.save(); gCtx.translate(ex, ey);
