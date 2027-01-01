@@ -137,18 +137,6 @@
       </video>
       <canvas id="coverBgCanvas" class="absolute inset-0 w-full h-full pointer-events-none"></canvas>
 
-      <div class="relative z-10 mt-16 text-center px-6 pointer-events-none">
-        <div class="inline-block px-3.5 py-1 rounded-full text-[10px] font-black tracking-[0.25em] uppercase bg-sky-500/20 border border-sky-300/40 text-sky-200 mb-3">
-          Turn-Based Lasso RPG
-        </div>
-        <h1 class="text-5xl font-black tracking-wider text-transparent bg-clip-text bg-gradient-to-b from-white via-amber-100 to-sky-300 drop-shadow-[0_0_28px_rgba(56,189,248,0.65)]">
-          NovaLasso
-        </h1>
-        <div class="text-base font-extrabold tracking-[0.35em] text-amber-300/95 mt-1.5 drop-shadow">
-          星耀套索
-        </div>
-      </div>
-
       <div id="coverStartPrompt" class="relative z-10 mb-20 text-center pointer-events-none transition-opacity duration-700 opacity-0">
         <div class="text-xl font-black tracking-[0.28em] text-white drop-shadow-[0_0_16px_rgba(255,255,255,0.85)] fade-start-pulse">
           GAME START
@@ -1303,12 +1291,11 @@
       });
       coverIntro.addEventListener('ended', showCoverLoop);
       coverIntro.addEventListener('error', showCoverLoop);
-      coverIntro.querySelectorAll('source').forEach(s => s.addEventListener('error', showCoverLoop));
       coverLoop.addEventListener('playing', () => coverLoop.classList.remove('hidden'));
 
       introFallbackTimer = setTimeout(() => {
         if (!isIntroPlaying) showCoverLoop();
-      }, 1500);
+      }, 6000);
       coverIntro.play().catch(() => {
         showCoverLoop();
       });
@@ -2453,7 +2440,6 @@
         el.addEventListener('loadeddata', () => el.classList.remove('hidden'));
         el.addEventListener('playing', () => el.classList.remove('hidden'));
         el.addEventListener('error', () => el.classList.add('hidden'));
-        el.querySelectorAll('source').forEach(s => s.addEventListener('error', () => el.classList.add('hidden')));
       }
       setupGachaVideo(gachaSkyVideo, true);
       setupGachaVideo(gachaLakeVideo, true);
