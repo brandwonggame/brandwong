@@ -97,6 +97,15 @@
     .banner-pop {
       animation: victoryPop 1.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
+    @keyframes enemySkillPulse {
+      0% { transform: scale(1); box-shadow: 0 0 0 rgba(251, 191, 36, 0); }
+      40% { transform: scale(1.32); box-shadow: 0 0 22px rgba(251, 191, 36, 0.95); }
+      100% { transform: scale(1); box-shadow: 0 0 0 rgba(251, 191, 36, 0); }
+    }
+    .enemy-skill-flash {
+      animation: enemySkillPulse 0.7s ease-out;
+      border-color: #fde047 !important;
+    }
     .combo-pill-prominent {
       background: linear-gradient(135deg, rgba(245, 158, 11, 0.96), rgba(234, 88, 12, 0.96));
       border: 1.5px solid #fef08a;
@@ -268,7 +277,7 @@
     <!-- 敵方技能說明彈窗 -->
     <div id="enemySkillModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 backdrop-blur-sm p-5">
       <div class="glass-panel rounded-3xl p-5 w-full max-w-xs text-center border-rose-400/50">
-        <div id="esModalIcon" class="text-4xl mb-1">⚡</div>
+        <div id="esModalIcon" class="text-4xl mb-1 flex items-center justify-center">⚡</div>
         <h3 id="esModalName" class="text-lg font-black text-amber-300">技能名稱</h3>
         <div id="esModalCd" class="text-[11px] font-bold text-sky-300 mt-1">冷卻：3 回合</div>
         <div id="esModalDesc" class="text-xs text-slate-200 mt-3 bg-white/10 rounded-2xl p-3 leading-relaxed">技能說明</div>
@@ -481,6 +490,11 @@
     (function () {
       'use strict';
 
+      // 可調音效與位置參數
+      const MERGE_SOUND_VOL = 0.16;      // 套索成功合成音量 (原本 0.045，可調 0.05 ~ 0.35)
+      const ENEMY_X_RATIO = 0.74;        // 敵人水平位置 (與草叢完全對齊)
+      const BUSH_X_RATIO = 0.74;         // 草叢水平位置 (頭 10 關顯示，可微調如 0.72 ~ 0.78)
+
       let errorToastShownAt = 0;
       function reportRuntimeError(label, err) {
         const now = Date.now();
@@ -612,7 +626,20 @@
             osc.stop(this.ctx.currentTime + (dur || 0.16) + 0.04);
           } catch (e) {}
         },
-        playTrailTransfer() { this.play(720 + Math.random() * 180, 0.09, 0.045, 'sine'); },
+        playTrailTransfer() {
+          this.play(720 + Math.random() * 180, 0.12, MERGE_SOUND_VOL, 'sine');
+          setTimeout(() => this.play(980 + Math.random() * 120, 0.12, MERGE_SOUND_VOL * 0.75, 'triangle'), 40);
+        },
+        playSkillCast() {
+          this.play(659.25, 0.1, 0.14, 'triangle');
+          setTimeout(() => this.play(987.77, 0.14, 0.14, 'sine'), 55);
+          setTimeout(() => this.play(1318.5, 0.2, 0.12, 'triangle'), 110);
+        },
+        playEnemySkill() {
+          this.play(320, 0.12, 0.14, 'sawtooth');
+          setTimeout(() => this.play(480, 0.16, 0.12, 'square'), 65);
+          setTimeout(() => this.play(260, 0.22, 0.12, 'sawtooth'), 130);
+        },
         playAtkTick() { this.play(540 + Math.random() * 140, 0.07, 0.055, 'triangle'); },
         playAttack() { this.play(420, 0.08, 0.09, 'sawtooth'); setTimeout(() => this.play(680, 0.14, 0.09, 'triangle'), 45); },
         playHurt() { this.play(190, 0.16, 0.1, 'square'); setTimeout(() => this.play(140, 0.18, 0.09, 'sawtooth'), 60); },
@@ -695,26 +722,16 @@
         img.src = basePath + '.webp';
         loadedImgs[key] = img;
       }
-      function initBattleAssets() {
-        preloadSheet('hero', './hero');
-        [
-          'enemy_scout','enemy_amber','enemy_yellow','enemy_leaf','enemy_frost','enemy_shadow',
-          'boss_scout','boss_amber','boss_yellow','boss_leaf','boss_frost','boss_shadow','boss_void',
-          'enemy_rabit','enemy_time_bear','enemy_time_plush','enemy_broke_plush','enemy_time_souls'
-        ].forEach(id => {
-          preloadSheet('enemy_' + id, `./${id}`);
-        });
-        [1, 2, 3].forEach(z => {
-          ['far','mid','near','boss_far','boss_mid','boss_near'].forEach(l => {
-            preloadSheet(`bg_story_${z}_${l}`, `./bg_story_${z}_${l}`);
-          });
-        });
-        for (let i = 0; i < 6; i++) {
-          preloadImageWithFallback(`target_ladybug_${i}`, `./target_ladybug_${i}`);
-          preloadImageWithFallback(`target_orb_${i}`, `./target_orb_${i}`);
+
+      // 技能圖示小工具：若有上傳至 GitHub 則顯示圖片，否則自動顯示原本 Emoji
+      function getSkillIconHtml(sk, sizeClass) {
+        const sc = sizeClass || 'w-5 h-5';
+        const img = sk && loadedImgs['skill_' + sk.id];
+        if (img && img.naturalWidth > 0) {
+          return `<img src="${img.src}" alt="${sk.name}" class="${sc} inline-block object-contain rounded align-middle" />`;
         }
+        return `<span>${(sk && sk.icon) || '⚡'}</span>`;
       }
-      initBattleAssets();
 
       // 英雄技能表（依附件 Excel 完整同步，共 18 個）
       const HERO_SKILLS = {
@@ -754,6 +771,30 @@
         es_target_dark:      { id: 'es_target_dark',      name: '黑暗領域',   icon: '🌑', cd: 2, desc: '本回合套索區目標變成黑白色。' },
         es_target_downgrade: { id: 'es_target_downgrade', name: '森羅萬象',   icon: '⬇️', cd: 3, desc: '場上所有 Stage 2 以上的目標降 1 階。' }
       };
+
+      function initBattleAssets() {
+        preloadSheet('hero', './hero');
+        [
+          'enemy_scout','enemy_amber','enemy_yellow','enemy_leaf','enemy_frost','enemy_shadow',
+          'boss_scout','boss_amber','boss_yellow','boss_leaf','boss_frost','boss_shadow','boss_void',
+          'enemy_rabit','enemy_time_bear','enemy_time_plush','enemy_broke_plush','enemy_time_souls'
+        ].forEach(id => {
+          preloadSheet('enemy_' + id, `./${id}`);
+        });
+        [1, 2, 3].forEach(z => {
+          ['far','mid','near','boss_far','boss_mid','boss_near'].forEach(l => {
+            preloadSheet(`bg_story_${z}_${l}`, `./bg_story_${z}_${l}`);
+          });
+        });
+        for (let i = 0; i < 6; i++) {
+          preloadImageWithFallback(`target_ladybug_${i}`, `./target_ladybug_${i}`);
+          preloadImageWithFallback(`target_orb_${i}`, `./target_orb_${i}`);
+        }
+        // 自動預載全部 18 個英雄技能圖 + 13 個敵人技能圖（.webp 優先 / .png 退回）
+        Object.keys(HERO_SKILLS).forEach(id => preloadImageWithFallback('skill_' + id, `./${id}`));
+        Object.keys(ENEMY_SKILLS).forEach(id => preloadImageWithFallback('skill_' + id, `./${id}`));
+      }
+      initBattleAssets();
 
       function getHeroSkillsFromIds(ids) {
         return (ids || []).map(id => HERO_SKILLS[id]).filter(Boolean);
@@ -1399,7 +1440,7 @@
       btnRankBack.addEventListener('click', () => { if (!cheatFired) showScreen('home'); });
 
       // ============================================================
-      // 5. 回合制冒險戰鬥系統（含全新 Stage 護盾與敵方技能 CD）
+      // 5. 回合制冒險戰鬥系統（含 Stage 護盾、敵方技能 CD、特效與漸顯登場）
       // ============================================================
       const gameCanvas = document.getElementById('gameCanvas');
       const gCtx = gameCanvas.getContext('2d');
@@ -1425,7 +1466,7 @@
       window.addEventListener('orientationchange', syncOrientationPause);
 
       function openEnemySkillModal(skill, curCd) {
-        document.getElementById('esModalIcon').textContent = skill.icon || '⚡';
+        document.getElementById('esModalIcon').innerHTML = getSkillIconHtml(skill, 'w-11 h-11');
         document.getElementById('esModalName').textContent = skill.name || '敵方技能';
         document.getElementById('esModalCd').textContent = curCd > 0 ? `冷卻中：剩餘 ${curCd} 回合（總冷卻 ${skill.cd} 回合）` : `已就緒！（冷卻 ${skill.cd} 回合）`;
         document.getElementById('esModalDesc').textContent = skill.desc || '';
@@ -1435,7 +1476,7 @@
         document.getElementById('enemySkillModal').classList.add('hidden');
       });
 
-      function renderEnemySkillsUI() {
+      function renderEnemySkillsUI(flashSkillId) {
         const wrap = document.getElementById('enemySkillsContainer');
         if (!wrap) return;
         if (!battle || !battle.enemy || !battle.enemy.skillStates || battle.enemy.skillStates.length === 0) {
@@ -1448,9 +1489,10 @@
           if (!sk) return;
           const btn = document.createElement('button');
           btn.type = 'button';
-          btn.className = 'relative w-9 h-9 rounded-xl glass-panel border border-rose-400/60 flex items-center justify-center text-base active:scale-95 transition';
+          btn.className = 'relative w-9 h-9 rounded-xl glass-panel border border-rose-400/60 flex items-center justify-center text-base active:scale-95 transition' +
+            (flashSkillId === sk.id ? ' enemy-skill-flash' : '');
           btn.title = sk.name;
-          btn.innerHTML = `<span>${sk.icon}</span>` + (st.cd > 0
+          btn.innerHTML = getSkillIconHtml(sk, 'w-6 h-6') + (st.cd > 0
             ? `<span class="absolute -bottom-1 -right-1 px-1 rounded bg-slate-900 border border-sky-400 text-[8px] font-black text-sky-300 leading-tight">${st.cd}</span>`
             : `<span class="absolute -bottom-1 -right-1 px-1 rounded bg-rose-500 text-[8px] font-black text-white leading-tight">!</span>`);
           btn.addEventListener('click', (e) => {
@@ -1486,7 +1528,7 @@
             y: topY + 60 + Math.random() * 80,
             vx: Math.cos(ang) * 0.75,
             vy: Math.sin(ang) * 0.75,
-            r: 15.5,
+            r: 16.5,
             cooldown: 0,
             maxCd: sk.cd || 3
           };
@@ -1517,11 +1559,10 @@
         };
       }
 
-      // 統一計算對敵人的傷害（有 Stage 護盾層數時阻擋傷害，破盾後才扣血）
       function applyDamageToEnemy(rawDmg, W, bh, labelColor) {
         if (!battle || !battle.enemy) return;
         const en = battle.enemy;
-        const ex = W * 0.78, ey = bh - 34;
+        const ex = W * ENEMY_X_RATIO, ey = bh - 34;
 
         if (en.shieldLayers > 0) {
           battle.floats.push({
@@ -1550,6 +1591,24 @@
         const rightStart = 18 + hpW;
         const slotW = (W - rightStart - 8) / 6;
         return { x: rightStart + tier * slotW + slotW * 0.42, y: bh + 17 };
+      }
+
+      function spawnBurstParticles(x, y, color, count) {
+        if (!battle) return;
+        battle.shockwaves.push({ x, y, r: 8, maxR: 52, color, life: 0.45, maxLife: 0.45 });
+        for (let i = 0; i < count; i++) {
+          const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.25;
+          const spd = 1.6 + Math.random() * 2.8;
+          battle.fxParticles.push({
+            x, y,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd,
+            r: 3 + Math.random() * 2.5,
+            color: i % 2 === 0 ? '#ffffff' : color,
+            life: 0.48 + Math.random() * 0.18,
+            maxLife: 0.66
+          });
+        }
       }
 
       function spawnSkinTrailParticle(x, y) {
@@ -1681,11 +1740,12 @@
 
         battle = {
           level, isOrb: level > 10, wave: 0, turn: 1, paused: false,
-          phase: 'walk', timer: 8.0, maxTimer: 8.0, nextTurnTimePenalty: 0, timerStarted: false,
+          phase: 'walk', timer: 8.0, maxTimer: 8.0, nextTurnTimePenalty: 0, nextTurnDarkMode: false, nextTurnSpeedMult: 1.0, timerStarted: false,
           targetSpeedMult: 1.0, targetDarkMode: false, atkEnhanceMult: 1.0, absorbRatio: 0,
           enemyStunned: false, bonusCombo: 0,
           phaseDelay: 1.5, bgScroll: 0, bossBgAlpha: 0,
-          bushShakeTimer: 0, enemySpawnAnim: 0, enemyState: 'idle', enemyStateStartT: 0,
+          bushShakeTimer: 0, enemySpawnAnim: 0, enemyEnterAnim: 0,
+          enemyState: 'idle', enemyStateStartT: 0,
           turnScore: 0, comboCount: 0, lastTurnCombo: 0, displayCombo: 0,
           colorCounts: [0, 0, 0, 0, 0, 0], displayCounts: [0, 0, 0, 0, 0, 0],
           gatherQueue: [], gatherIndex: 0, gatherTimer: 0,
@@ -1738,8 +1798,10 @@
           battle.floats.push({ x: W * 0.5, y: bh + 20, text: `⏳ 時間 -${penalty}s`, color: '#7dd3fc', life: 1.1 });
         }
         battle.timerStarted = false;
-        battle.targetSpeedMult = 1.0;
-        battle.targetDarkMode = false;
+        battle.targetSpeedMult = battle.nextTurnSpeedMult || 1.0;
+        battle.nextTurnSpeedMult = 1.0;
+        battle.targetDarkMode = Boolean(battle.nextTurnDarkMode);
+        battle.nextTurnDarkMode = false;
         battle.atkEnhanceMult = 1.0;
         battle.absorbRatio = 0;
         battle.enemyStunned = false;
@@ -1774,7 +1836,8 @@
         const bh = Math.round((gameCanvas.height || 780) / 6);
         const sk = tok.skill;
         tok.cooldown = tok.maxCd;
-        audio.play(783.99, 0.2, 0.1, 'sine');
+        audio.playSkillCast();
+        spawnBurstParticles(tok.x, tok.y, sk.color || '#fde047', 16);
 
         if (sk.id === 'hs_heal_15') {
           const add = Math.round(battle.heroMaxHp * 0.15);
@@ -1843,7 +1906,7 @@
         battle.trails = battle.trails.filter(t => t.kind !== 'hero_slash');
         battle.displayAtk = 0; battle.displayCombo = 0; battle.displayCounts = [0, 0, 0, 0, 0, 0];
         setHeroAnim('idle');
-        spawnEnemyDeathVfx(W * 0.78, bh - 34, battle.enemy.spec.color, battle.enemy.spec.isBoss);
+        spawnEnemyDeathVfx(W * ENEMY_X_RATIO, bh - 34, battle.enemy.spec.color, battle.enemy.spec.isBoss);
         audio.playDeath();
         if (battle.wave >= 4) {
           battle.phase = 'victory';
@@ -1882,7 +1945,22 @@
         } else {
           battle.wave += 1;
           battle.enemy = createEnemyForWave(battle.level, battle.wave);
-          battle.phase = 'walk'; battle.phaseDelay = 1.5; setEnemyState('idle'); battle.enemySpawnAnim = 0;
+          battle.phase = 'walk';
+          battle.phaseDelay = 1.5;
+          battle.timer = battle.maxTimer;
+          battle.timerStarted = false;
+          battle.comboCount = 0;
+          battle.displayCombo = 0;
+          battle.colorCounts = [0, 0, 0, 0, 0, 0];
+          battle.displayCounts = [0, 0, 0, 0, 0, 0];
+          battle.displayAtk = 0;
+          battle.nextTurnDarkMode = false;
+          battle.nextTurnSpeedMult = 1.0;
+          battle.targetDarkMode = false;
+          battle.targetSpeedMult = 1.0;
+          setEnemyState('idle');
+          battle.enemySpawnAnim = 0;
+          battle.enemyEnterAnim = 0;
           renderEnemySkillsUI();
           battle.floats.push({ x: W * 0.5, y: 80, text: `新敵人：${battle.enemy.spec.name}`, color: '#fde047', life: 1.2 });
         }
@@ -1918,7 +1996,6 @@
         const captured = battle.entities.filter(e => pointInPoly(e.x, e.y, pts));
         const W = gameCanvas.width, H = gameCanvas.height, bh = Math.round(H / 6);
 
-        // 若圈到帶毒目標，角色中毒且 Combo 歸零
         if (captured.some(e => e.poisoned)) {
           battle.heroPoisonTurns = 2;
           battle.heroPoisonDmg = Math.max(3, Math.round(battle.enemy.atk * 0.4));
@@ -1937,13 +2014,14 @@
           const ptsGain = UNIFIED_SCORES[Math.min(5, t)];
           battle.turnScore += ptsGain;
           audio.playTrailTransfer();
+          spawnBurstParticles(mx, my, COLOR_PALETTE[t].light, 14);
           battle.floats.push({ x: mx, y: my, text: `+${ptsGain}`, color: '#fde047', life: 0.9 });
 
-          // 破盾判定：圈中並配對護盾指定的 Stage（t + 1 === shieldStage）即可敲掉 1 層護盾
+          // 破盾判定
           const en = battle.enemy;
           if (en && en.shieldLayers > 0 && (t + 1) === en.shieldStage) {
             en.shieldLayers -= 1;
-            const ex = W * 0.78, ey = bh - 34;
+            const ex = W * ENEMY_X_RATIO, ey = bh - 34;
             battle.shockwaves.push({ x: ex, y: ey, r: 8, maxR: 54, color: '#38bdf8', life: 0.45, maxLife: 0.45 });
             if (en.shieldLayers <= 0) {
               battle.floats.push({ x: ex, y: ey - 24, text: '🛡️ 護盾完全破裂！', color: '#7dd3fc', life: 1.25 });
@@ -2014,14 +2092,14 @@
         audio.playAttack();
         const atkColor = battle.hero.atkColor || '#ffffff';
         const trailBattleRef = battle, targetEnemyRef = battle.enemy;
-        spawnBattleTrail('hero_slash', W * 0.24, bh - 34, W * 0.78, bh - 30, {
+        spawnBattleTrail('hero_slash', W * 0.24, bh - 34, W * ENEMY_X_RATIO, bh - 30, {
           color: atkColor, arc: -26, speed: 2.3,
           onArrive: () => {
             if (!battle || battle !== trailBattleRef || battle.enemy !== targetEnemyRef || battle.phase !== 'hero_attack') return;
             const dmg = Math.max(1, battle.finalAtk);
             setEnemyState('hurt'); battle.slashFxTimer = 0.28;
             for (let k = 0; k < 14; k++) {
-              battle.fxParticles.push({ x: W * 0.78, y: bh - 32, vx: (Math.random() - 0.5) * 4.5, vy: -1 - Math.random() * 2.8, r: 4, color: k % 2 ? '#ffffff' : atkColor, life: 0.45, maxLife: 0.45 });
+              battle.fxParticles.push({ x: W * ENEMY_X_RATIO, y: bh - 32, vx: (Math.random() - 0.5) * 4.5, vy: -1 - Math.random() * 2.8, r: 4, color: k % 2 ? '#ffffff' : atkColor, life: 0.45, maxLife: 0.45 });
             }
             applyDamageToEnemy(dmg, W, bh, atkColor);
             audio.playHurt();
@@ -2031,7 +2109,7 @@
 
       function fireEnemyAttack(W, bh) {
         if (battle.enemyStunned) {
-          battle.floats.push({ x: W * 0.78, y: bh - 44, text: '⛓️ 暈眩・無法攻擊！', color: '#cbd5e1', life: 1.1 });
+          battle.floats.push({ x: W * ENEMY_X_RATIO, y: bh - 44, text: '⛓️ 暈眩・無法攻擊！', color: '#cbd5e1', life: 1.1 });
           battle.phase = 'enemy_attack';
           battle.phaseDelay = 0.6;
           return;
@@ -2042,8 +2120,9 @@
         setEnemyState('attack');
         audio.playAttack();
 
-        const ex = W * 0.74, ey = bh - 34;
+        const ex = W * ENEMY_X_RATIO, ey = bh - 34;
         const hx = W * 0.22, hy = bh - 36;
+        const H = gameCanvas.height || 780;
 
         const hitHero = (dmgAmount, trailColor, isVenom) => {
           spawnBattleTrail('enemy_poison', ex, ey, hx, hy, {
@@ -2065,7 +2144,6 @@
           });
         };
 
-        // 檢查敵方是否有冷卻歸零的技能
         let triggered = null;
         for (const st of en.skillStates) {
           if (st.cd <= 0 && ENEMY_SKILLS[st.id]) {
@@ -2081,24 +2159,29 @@
 
         const sk = ENEMY_SKILLS[triggered.id];
         triggered.cd = sk.cd;
-        renderEnemySkillsUI();
-        battle.floats.push({ x: W * 0.76, y: bh - 56, text: `${sk.icon} ${sk.name}！`, color: '#fde047', life: 1.25 });
+        renderEnemySkillsUI(sk.id);
+        audio.playEnemySkill();
+        spawnBurstParticles(ex, ey, '#fde047', 18);
+        battle.floats.push({ x: ex, y: bh - 56, text: `${sk.icon} ${sk.name}！`, color: '#fde047', life: 1.25 });
 
         if (sk.id === 'es_toxic' || sk.id === 'es_toxicex') {
           const cnt = sk.id === 'es_toxicex' ? 20 : 5;
           battle.entities.slice(0, cnt).forEach(e => { e.poisoned = true; });
+          spawnBattleTrail('enemy_skill_fx', ex, ey, W * 0.5, bh + 180, { color: '#a855f7', isVenom: true, arc: -26, speed: 1.9 });
           hitHero(en.atk, '#a855f7', true);
         } else if (sk.id === 'es_shield_1' || sk.id === 'es_shield_2') {
           const add = sk.id === 'es_shield_2' ? 2 : 1;
-          en.shieldLayers = Math.min(Math.max(en.maxShieldLayers, en.shieldLayers + add), en.shieldLayers + add);
+          en.shieldLayers += add;
           if (!en.shieldStage) en.shieldStage = 3;
           audio.playShieldUp();
+          spawnBurstParticles(ex, ey, '#38bdf8', 18);
           hitHero(en.atk * 0.7, '#38bdf8', false);
         } else if (sk.id === 'es_heal_30' || sk.id === 'es_heal_60') {
           const ratio = sk.id === 'es_heal_60' ? 0.7 : 0.3;
           const heal = Math.round(en.maxHp * ratio);
           en.hp = Math.min(en.maxHp, en.hp + heal);
-          battle.floats.push({ x: W * 0.78, y: bh - 20, text: `💚 +${heal}`, color: '#4ade80', life: 1.2 });
+          spawnBurstParticles(ex, ey, '#4ade80', 18);
+          battle.floats.push({ x: ex, y: bh - 20, text: `💚 +${heal}`, color: '#4ade80', life: 1.2 });
           hitHero(en.atk * 0.7, '#4ade80', false);
         } else if (sk.id === 'es_double_hit') {
           battle.phaseDelay = 1.3;
@@ -2110,19 +2193,24 @@
           setTimeout(() => { if (battle && battle.phase === 'enemy_attack' && battle.heroHp > 0) hitHero(en.atk, '#a855f7', true); }, 320);
           setTimeout(() => { if (battle && battle.phase === 'enemy_attack' && battle.heroHp > 0) hitHero(en.atk, '#9333ea', true); }, 640);
         } else if (sk.id === 'es_speed') {
-          battle.targetSpeedMult = 1.8;
+          battle.nextTurnSpeedMult = 1.8;
+          spawnBattleTrail('enemy_skill_fx', ex, ey, W * 0.5, H * 0.6, { color: '#38bdf8', arc: -20, speed: 2.1 });
           hitHero(en.atk, '#38bdf8', false);
         } else if (sk.id === 'es_lowtime_2') {
           battle.nextTurnTimePenalty = 2;
+          spawnBattleTrail('enemy_skill_fx', ex, ey, W * 0.5, bh + 38, { color: '#7dd3fc', arc: -18, speed: 2.1 });
           hitHero(en.atk, '#7dd3fc', false);
         } else if (sk.id === 'es_lowtime_4') {
           battle.nextTurnTimePenalty = 4;
+          spawnBattleTrail('enemy_skill_fx', ex, ey, W * 0.5, bh + 38, { color: '#38bdf8', arc: -18, speed: 2.1 });
           hitHero(en.atk, '#38bdf8', false);
-        } else if (sk.id === 'es_target_dark') {
-          battle.targetDarkMode = true;
+       } else if (sk.id === 'es_target_dark') {
+          battle.nextTurnDarkMode = true;
+          spawnBattleTrail('enemy_skill_fx', ex, ey, W * 0.5, H * 0.62, { color: '#94a3b8', arc: -20, speed: 2.0 });
           hitHero(en.atk, '#64748b', false);
         } else if (sk.id === 'es_target_downgrade') {
           battle.entities.forEach(e => { if (e.tier >= 1) e.tier -= 1; });
+          spawnBattleTrail('enemy_skill_fx', ex, ey, W * 0.5, H * 0.62, { color: '#c084fc', arc: -20, speed: 2.0 });
           hitHero(en.atk, '#a855f7', false);
         } else {
           hitHero(en.atk, '#fb7185', false);
@@ -2195,10 +2283,19 @@
 
           if (battle.phase === 'walk') {
             battle.bgScroll += dt * 135; setHeroAnim('walk'); battle.phaseDelay -= dt;
+            if (battle.level > 10) {
+              battle.enemyEnterAnim = Math.min(1, (battle.enemyEnterAnim || 0) + dt * 0.9);
+            }
             if (battle.phaseDelay <= 0) {
-              setHeroAnim('idle'); battle.bushShakeTimer = 0.65; battle.enemySpawnAnim = 0.05;
-              for (let k = 0; k < 22; k++) {
-                battle.fxParticles.push({ x: W * 0.78 + (Math.random() - 0.5) * 44, y: bh - 12, vx: (Math.random() - 0.5) * 4.4, vy: -1.8 - Math.random() * 3.0, r: 3.5 + Math.random() * 2.5, color: k % 2 ? '#4ade80' : '#16a34a', life: 0.65, maxLife: 0.65 });
+              setHeroAnim('idle');
+              if (battle.level <= 10) {
+                battle.bushShakeTimer = 0.65;
+                battle.enemySpawnAnim = 0.05;
+                for (let k = 0; k < 22; k++) {
+                  battle.fxParticles.push({ x: W * BUSH_X_RATIO + (Math.random() - 0.5) * 44, y: bh - 12, vx: (Math.random() - 0.5) * 4.4, vy: -1.8 - Math.random() * 3.0, r: 3.5 + Math.random() * 2.5, color: k % 2 ? '#4ade80' : '#16a34a', life: 0.65, maxLife: 0.65 });
+                }
+              } else {
+                battle.enemyEnterAnim = 1;
               }
               if (battle.enemy.spec.isBoss) { battle.phase = 'boss_intro'; battle.phaseDelay = 1.4; audio.playBossWarn(); }
               else battle.phase = 'lasso';
@@ -2330,7 +2427,10 @@
         if (battle.bossBgAlpha > 0.01) drawStoryParallax(gCtx, SPRITE_SHEETS[`bg_story_${zone}_boss_near`], battle.bgScroll, 1.0, W, bh, battle.bossBgAlpha);
         if (!hasNear) { gCtx.fillStyle = '#14532d'; gCtx.fillRect(0, bh - 12, W, 12); }
 
-        drawStoryBush(gCtx, W * 0.78, bh - 2, battle.bushShakeTimer > 0, battle.phase === 'walk' ? 0 : battle.enemySpawnAnim, battle.totalT);
+        // 只在頭 10 關顯示草叢，且與敵人完全對齊
+        if (battle.level <= 10) {
+          drawStoryBush(gCtx, W * BUSH_X_RATIO, bh - 2, battle.bushShakeTimer > 0, battle.phase === 'walk' ? 0 : battle.enemySpawnAnim, battle.totalT);
+        }
 
         const heroElapsedT = Math.max(0, battle.totalT - (battle.heroAnimStartT || 0));
         drawHeroVisual(gCtx, battle.hero, W * 0.2, bh - 2, Math.max(0.45, Math.min(0.62, bh / 190)), Math.max(52, Math.min(120, bh - 14)), battle.heroAnim, heroElapsedT);
@@ -2349,54 +2449,67 @@
           gCtx.restore();
         }
 
-        const ex = W * 0.74, ey = bh - 34;
-        if (battle.phase !== 'walk') {
-          const enemyElapsedT = Math.max(0, battle.totalT - (battle.enemyStateStartT || 0));
-          const drawnEnemySheet = draw5x5Sheet(gCtx, SPRITE_SHEETS['enemy_' + battle.enemy.spec.id], ex, bh - 2, battle.enemy.spec.isBoss ? Math.min(120, bh - 12) : Math.min(84, bh - 20), battle.enemyState, enemyElapsedT);
+        const ex = W * ENEMY_X_RATIO, ey = bh - 34;
+        const showWalkingIn = (battle.level > 10 && battle.phase === 'walk');
+        if (battle.phase !== 'walk' || showWalkingIn) {
+          const drawX = showWalkingIn ? (W + 46) - (W + 46 - ex) * (battle.enemyEnterAnim || 0) : ex;
+          const enemyAlpha = showWalkingIn ? Math.min(1, battle.enemyEnterAnim || 0) : 1;
+          const drawState = showWalkingIn ? 'walk' : battle.enemyState;
+          const enemyElapsedT = showWalkingIn ? battle.totalT : Math.max(0, battle.totalT - (battle.enemyStateStartT || 0));
+
+          gCtx.save();
+          gCtx.globalAlpha = enemyAlpha;
+          const drawnEnemySheet = draw5x5Sheet(gCtx, SPRITE_SHEETS['enemy_' + battle.enemy.spec.id], drawX, bh - 2, battle.enemy.spec.isBoss ? Math.min(120, bh - 12) : Math.min(84, bh - 20), drawState, enemyElapsedT);
           if (!drawnEnemySheet) {
             if (battle.level <= 10) {
-              gCtx.save(); gCtx.translate(ex, ey);
+              gCtx.save(); gCtx.translate(drawX, ey);
               drawOriginalLadybug(gCtx, battle.enemy.spec.isBoss ? 26 : 19, { body: battle.enemy.spec.color, multiSpot: battle.enemy.spec.isBoss }, battle.totalT);
               gCtx.restore();
             } else {
               gCtx.fillStyle = battle.enemy.spec.color;
-              gCtx.beginPath(); gCtx.arc(ex, ey, battle.enemy.spec.isBoss ? 26 : 18, 0, Math.PI * 2); gCtx.fill();
+              gCtx.beginPath(); gCtx.arc(drawX, ey, battle.enemy.spec.isBoss ? 26 : 18, 0, Math.PI * 2); gCtx.fill();
               gCtx.strokeStyle = '#fff'; gCtx.lineWidth = 2; gCtx.stroke();
             }
           }
+          gCtx.restore();
 
-          // 敵人 Stage 護盾（左側顯示對應 Stage 目標小圖示 × 層數，連接護盾條）
-          if (battle.enemy.shieldLayers > 0) {
-            gCtx.save();
-            gCtx.strokeStyle = `rgba(56, 189, 248, ${0.55 + 0.3 * Math.sin(battle.totalT * 5)})`;
-            gCtx.lineWidth = 3;
-            gCtx.shadowColor = '#0ea5e9';
-            gCtx.shadowBlur = 14;
-            gCtx.beginPath();
-            gCtx.arc(ex, ey + 2, battle.enemy.spec.isBoss ? 34 : 26, Math.PI * 0.85, Math.PI * 2.15);
-            gCtx.stroke();
-            gCtx.restore();
+          if (!showWalkingIn) {
+            // 敵人 Stage 護盾（左側顯示對應 Stage 目標小圖示 × 層數，連接護盾條）
+            if (battle.enemy.shieldLayers > 0) {
+              gCtx.save();
+              gCtx.strokeStyle = `rgba(56, 189, 248, ${0.55 + 0.3 * Math.sin(battle.totalT * 5)})`;
+              gCtx.lineWidth = 3;
+              gCtx.shadowColor = '#0ea5e9';
+              gCtx.shadowBlur = 14;
+              gCtx.beginPath();
+              gCtx.arc(ex, ey + 2, battle.enemy.spec.isBoss ? 34 : 26, Math.PI * 0.85, Math.PI * 2.15);
+              gCtx.stroke();
+              gCtx.restore();
 
-            const barW = 88, barX = ex - barW * 0.5, barY = ey - 48;
-            const stageIdx = Math.max(0, Math.min(5, (battle.enemy.shieldStage || 3) - 1));
-            // 護盾條左邊：對應 Stage 小圖示 × 剩餘層數
-            drawTargetEntity(gCtx, battle.isOrb, barX - 24, barY + 2, stageIdx, 8.5, battle.totalT, 1, false, false);
-            gCtx.fillStyle = '#bae6fd';
-            gCtx.font = '900 10px sans-serif';
-            gCtx.textAlign = 'left';
-            gCtx.fillText(`×${battle.enemy.shieldLayers}`, barX - 13, barY + 5);
-            // 連接護盾條
-            gCtx.fillStyle = 'rgba(15, 23, 42, 0.88)';
-            gCtx.fillRect(barX, barY, barW, 5);
-            gCtx.fillStyle = '#38bdf8';
-            gCtx.fillRect(barX, barY, barW, 5);
+              const barW = 92, barX = ex - barW * 0.5, barY = ey - 50;
+              const stageIdx = Math.max(0, Math.min(5, (battle.enemy.shieldStage || 3) - 1));
+              drawTargetEntity(gCtx, battle.isOrb, barX - 24, barY + 2, stageIdx, 8.5, battle.totalT, 1, false, false);
+              gCtx.fillStyle = '#bae6fd';
+              gCtx.font = '900 10px sans-serif';
+              gCtx.textAlign = 'left';
+              gCtx.fillText(`×${battle.enemy.shieldLayers}`, barX - 13, barY + 5);
+              gCtx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+              gCtx.fillRect(barX, barY, barW, 5);
+              gCtx.fillStyle = '#38bdf8';
+              gCtx.fillRect(barX, barY, barW, 5);
+            }
+
+            // 敵人血條（含血量數值顯示）
+            const ew = 92, eh = 11;
+            const eBarY = ey - 42;
+            gCtx.fillStyle = 'rgba(0,0,0,0.78)'; gCtx.fillRect(ex - ew * 0.5, eBarY, ew, eh);
+            gCtx.fillStyle = battle.enemy.spec.isBoss ? '#f43f5e' : '#fb923c';
+            gCtx.fillRect(ex - ew * 0.5, eBarY, ew * Math.max(0, battle.enemy.hp / battle.enemy.maxHp), eh);
+            gCtx.fillStyle = '#ffffff';
+            gCtx.font = '900 8.5px sans-serif';
+            gCtx.textAlign = 'center';
+            gCtx.fillText(`${Math.max(0, Math.round(battle.enemy.hp))}/${battle.enemy.maxHp}`, ex, eBarY + 8.2);
           }
-
-          // 敵人血條
-          const ew = 88, eh = 7;
-          gCtx.fillStyle = 'rgba(0,0,0,0.72)'; gCtx.fillRect(ex - ew * 0.5, ey - 40, ew, eh);
-          gCtx.fillStyle = battle.enemy.spec.isBoss ? '#f43f5e' : '#fb923c';
-          gCtx.fillRect(ex - ew * 0.5, ey - 40, ew * Math.max(0, battle.enemy.hp / battle.enemy.maxHp), eh);
         }
 
         battle.fxParticles.forEach(fp => {
@@ -2433,14 +2546,25 @@
 
         gCtx.fillStyle = battle.isOrb ? '#0c1a3a' : '#0b2b1d'; gCtx.fillRect(0, topY, W, H - topY);
         battle.entities.forEach(e => drawTargetEntity(gCtx, battle.isOrb, e.x, e.y, e.tier, e.r, e.phase, e.scaleAnim, battle.targetDarkMode, e.poisoned));
+
         battle.skillTokens.forEach(tk => {
           gCtx.save(); gCtx.globalAlpha = tk.cooldown > 0 ? 0.42 : 1;
           gCtx.fillStyle = '#0f172a'; gCtx.strokeStyle = tk.skill.color; gCtx.lineWidth = 2.5;
           gCtx.beginPath(); gCtx.arc(tk.x, tk.y, tk.r, 0, Math.PI * 2); gCtx.fill(); gCtx.stroke();
-          gCtx.font = '15px sans-serif'; gCtx.textAlign = 'center'; gCtx.textBaseline = 'middle';
-          gCtx.fillText(tk.skill.icon, tk.x, tk.y + 0.5);
-          if (tk.cooldown > 0) { gCtx.fillStyle = '#fff'; gCtx.font = 'bold 9px sans-serif'; gCtx.fillText(`${tk.cooldown}T`, tk.x, tk.y + 15); }
+          const skImg = loadedImgs['skill_' + tk.skill.id];
+          if (skImg && skImg.naturalWidth > 0) {
+            gCtx.beginPath(); gCtx.arc(tk.x, tk.y, tk.r - 2.5, 0, Math.PI * 2); gCtx.clip();
+            gCtx.drawImage(skImg, tk.x - tk.r + 2, tk.y - tk.r + 2, (tk.r - 2) * 2, (tk.r - 2) * 2);
+          } else {
+            gCtx.font = '15px sans-serif'; gCtx.textAlign = 'center'; gCtx.textBaseline = 'middle';
+            gCtx.fillText(tk.skill.icon, tk.x, tk.y + 0.5);
+          }
           gCtx.restore();
+          if (tk.cooldown > 0) {
+            gCtx.save(); gCtx.fillStyle = '#fff'; gCtx.font = '900 9px sans-serif'; gCtx.textAlign = 'center';
+            gCtx.fillText(`${tk.cooldown}T`, tk.x, tk.y + 15);
+            gCtx.restore();
+          }
         });
 
         if (battle.lassoPts.length > 1) {
@@ -2587,7 +2711,7 @@
           document.getElementById('equipHeroLevel').textContent = `Lv.${st.level}`;
           document.getElementById('equipHeroAtk').innerHTML = formatStatHtml(st.baseAtk, st.atkBonus);
           document.getElementById('equipHeroHp').innerHTML = formatStatHtml(st.baseHp, st.hpBonus);
-          document.getElementById('equipHeroSkills').innerHTML = cur.skills.map(s => `<div class="bg-white/10 rounded-xl px-2.5 py-1.5">${s.icon} <span class="font-bold text-white">${s.name}</span> (CD:${s.cd}T)：${s.desc}</div>`).join('');
+          document.getElementById('equipHeroSkills').innerHTML = cur.skills.map(s => `<div class="bg-white/10 rounded-xl px-2.5 py-1.5 flex items-center gap-1.5">${getSkillIconHtml(s, 'w-5 h-5')} <div><span class="font-bold text-white">${s.name}</span> (CD:${s.cd}T)：${s.desc}</div></div>`).join('');
           const cv = document.getElementById('equipHeroCanvas');
           const c = cv.getContext('2d');
           c.clearRect(0, 0, cv.width, cv.height);
@@ -2681,7 +2805,7 @@
               card.addEventListener('click', () => openDexDetail(
                 h.name, `${h.rarity}・${h.title}`,
                 `<div>等級：<b>Lv.${st.level} / 10</b></div><div>攻擊力：<b>${formatStatHtml(st.baseAtk, st.atkBonus)}</b></div><div>血量：<b>${formatStatHtml(st.baseHp, st.hpBonus)}</b></div>` +
-                h.skills.map(s => `<div>${s.icon} ${s.name} (CD:${s.cd}T)：${s.desc}</div>`).join(''),
+                h.skills.map(s => `<div class="flex items-center gap-1 mt-1">${getSkillIconHtml(s, 'w-4 h-4')} <span>${s.name} (CD:${s.cd}T)：${s.desc}</span></div>`).join(''),
                 dc => drawHeroVisual(dc, h, 60, 110, 0.78, 96, 'idle', 0)
               ));
             }
@@ -2718,7 +2842,7 @@
             if (seen) {
               const skHtml = (e.skills || []).map(id => {
                 const sk = ENEMY_SKILLS[id];
-                return sk ? `<div>${sk.icon} <b>${sk.name}</b> (CD:${sk.cd}T)：${sk.desc}</div>` : '';
+                return sk ? `<div class="flex items-center gap-1 mt-1">${getSkillIconHtml(sk, 'w-4 h-4')} <span><b>${sk.name}</b> (CD:${sk.cd}T)：${sk.desc}</span></div>` : '';
               }).join('') || '<div>無特殊技能</div>';
               const shTxt = e.shieldLayers > 0 ? `Stage ${e.shieldStage} × ${e.shieldLayers} 層` : '無護盾';
               card.addEventListener('click', () => openDexDetail(
