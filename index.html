@@ -127,11 +127,11 @@
   <div id="appShell" class="app-shell">
     <!-- ==================== 1. 封面頁 (Cover Page) ==================== -->
     <div id="coverScreen" class="fixed inset-0 z-50 flex flex-col items-center justify-end overflow-hidden bg-black cursor-pointer">
-      <video id="coverIntroVideo" class="hidden absolute inset-0 w-full h-full object-cover" playsinline muted preload="auto">
+      <video id="coverIntroVideo" class="opacity-0 absolute inset-0 w-full h-full object-cover transition-opacity duration-300" playsinline muted autoplay preload="auto">
         <source src="./video_intro.webm" type="video/webm" />
         <source src="./video_intro.mp4" type="video/mp4" />
       </video>
-      <video id="coverLoopVideo" class="hidden absolute inset-0 w-full h-full object-cover" playsinline muted loop preload="auto">
+      <video id="coverLoopVideo" class="opacity-0 absolute inset-0 w-full h-full object-cover transition-opacity duration-300" playsinline muted loop preload="auto">
         <source src="./video_cover_loop.webm" type="video/webm" />
         <source src="./video_cover_loop.mp4" type="video/mp4" />
       </video>
@@ -1292,8 +1292,8 @@
         isIntroPlaying = false;
         if (introFallbackTimer) { clearTimeout(introFallbackTimer); introFallbackTimer = null; }
         try { coverIntro.pause(); coverIntro.currentTime = 0; } catch (e) {}
-        coverIntro.classList.add('hidden');
-        coverLoop.classList.remove('hidden');
+        coverIntro.classList.add('opacity-0', 'pointer-events-none');
+        coverLoop.classList.remove('opacity-0');
         coverLoop.play().catch(() => {});
         hideCoverLoading();
         coverStartPrompt.classList.remove('opacity-0');
@@ -1301,7 +1301,7 @@
 
       function tryPlayIntro() {
         if (coverResolved || isIntroPlaying) return;
-        coverIntro.classList.remove('hidden');
+        coverIntro.classList.remove('opacity-0');
         coverIntro.play().then(() => {
           isIntroPlaying = true;
           if (introFallbackTimer) { clearTimeout(introFallbackTimer); introFallbackTimer = null; }
@@ -1311,17 +1311,17 @@
         });
       }
 
-      coverIntro.addEventListener('canplaythrough', tryPlayIntro, { once: true });
+      coverIntro.addEventListener('loadeddata', tryPlayIntro, { once: true });
       coverIntro.addEventListener('playing', () => {
         isIntroPlaying = true;
         if (introFallbackTimer) { clearTimeout(introFallbackTimer); introFallbackTimer = null; }
-        coverIntro.classList.remove('hidden');
+        coverIntro.classList.remove('opacity-0');
         hideCoverLoading();
       });
       coverIntro.addEventListener('ended', showCoverLoop);
       coverIntro.addEventListener('error', showCoverLoop);
       coverLoop.addEventListener('playing', () => {
-        coverLoop.classList.remove('hidden');
+        coverLoop.classList.remove('opacity-0');
         hideCoverLoading();
         coverStartPrompt.classList.remove('opacity-0');
       });
@@ -1329,13 +1329,13 @@
       introFallbackTimer = setTimeout(() => {
         if (!isIntroPlaying) showCoverLoop();
       }, 6000);
-      coverIntro.load();
+      coverIntro.play().catch(() => {});
 
       document.getElementById('coverScreen').addEventListener('click', () => {
         if (coverLoadingOverlay && !coverLoadingOverlay.classList.contains('hidden')) return;
         audio.ensure();
         audio.play(587.33, 0.14);
-        if (isIntroPlaying && !coverIntro.classList.contains('hidden')) {
+        if (isIntroPlaying && !coverIntro.classList.contains('opacity-0')) {
           showCoverLoop();
           return;
         }
