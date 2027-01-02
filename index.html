@@ -1536,9 +1536,34 @@
       }
 
       function createEnemyForWave(level, waveIdx) {
-        const isBoss = waveIdx === 4;
-        const pool = isBoss ? ENEMY_DB.filter(e => e.isBoss) : ENEMY_DB.filter(e => !e.isBoss);
-        const spec = pool[(level + waveIdx) % pool.length];
+        const STAGE_WAVES = {
+          1: ['enemy_scout', 'enemy_scout', 'enemy_amber', 'enemy_amber', 'boss_scout'],
+          2: ['enemy_scout', 'enemy_yellow', 'enemy_amber', 'enemy_scout', 'boss_amber'],
+          3: ['enemy_amber', 'enemy_yellow', 'enemy_leaf', 'enemy_amber', 'boss_yellow'],
+          4: ['enemy_amber', 'enemy_yellow', 'enemy_leaf', 'enemy_leaf', 'boss_yellow'],
+          5: ['enemy_scout', 'enemy_scout', 'enemy_frost', 'enemy_yellow', 'boss_leaf'],
+          6: ['enemy_amber', 'enemy_amber', 'enemy_frost', 'enemy_frost', 'boss_leaf'],
+          7: ['enemy_scout', 'enemy_frost', 'enemy_frost', 'enemy_frost', 'boss_frost'],
+          8: ['enemy_shadow', 'enemy_amber', 'enemy_frost', 'enemy_leaf', 'boss_frost'],
+          9: ['enemy_leaf', 'enemy_frost', 'enemy_shadow', 'enemy_shadow', 'boss_shadow'],
+          10: ['boss_leaf', 'boss_yellow', 'boss_frost', 'boss_shadow', 'boss_void'],
+          11: ['enemy_rabit', 'enemy_rabit', 'enemy_rabit', 'enemy_time_bear', 'enemy_time_bear']
+          12: ['enemy_rabit', 'enemy_rabit', 'enemy_time_bear', 'enemy_time_bear', 'enemy_time_bear']
+          13: ['enemy_time_bear', 'enemy_time_bear', 'enemy_time_plush', 'enemy_time_plush', 'enemy_time_plush']
+          14: ['enemy_rabit', 'enemy_time_bear', 'enemy_time_plush', 'enemy_rabit', 'enemy_broke_plush']
+          15: ['enemy_time_plush', 'enemy_time_plush', 'enemy_broke_plush', 'enemy_broke_plush', 'enemy_time_souls']
+        };
+
+        let spec = null;
+        const customWave = STAGE_WAVES[level];
+        if (customWave && customWave[waveIdx]) {
+          spec = ENEMY_DB.find(e => e.id === customWave[waveIdx]);
+        }
+        if (!spec) {
+          const isBoss = waveIdx === 4;
+          const pool = isBoss ? ENEMY_DB.filter(e => e.isBoss) : ENEMY_DB.filter(e => !e.isBoss);
+          spec = pool[(level + waveIdx) % pool.length];
+        }
         saveData.seenEnemies[spec.id] = true;
         SaveManager.save(saveData);
         const scale = 1 + (level - 1) * 0.14;
@@ -2695,7 +2720,7 @@
             btn.className = 'relative shrink-0 w-16 h-16 rounded-2xl border flex items-center justify-center transition active:scale-95 ' +
               (previewHeroId === h.id ? 'bg-amber-400/25 border-amber-300' : 'bg-white/10 border-white/15');
             const cv = document.createElement('canvas'); cv.width = 64; cv.height = 64; cv.className = 'w-14 h-14';
-            drawHeroVisual(cv.getContext('2d'), h, 32, 60, 0.42, 54, 'idle', 0);
+            drawHeroVisual(cv.getContext('2d'), h, 32, 60, 0.42, 64, 'idle', 0);
             btn.appendChild(cv);
             if (isEquipped) {
               const eqBadge = document.createElement('span');
@@ -2722,7 +2747,7 @@
           const cv = document.getElementById('equipHeroCanvas');
           const c = cv.getContext('2d');
           c.clearRect(0, 0, cv.width, cv.height);
-          drawHeroVisual(c, cur, 80, 140, 0.95, 126, 'idle', performance.now() / 1000);
+          drawHeroVisual(c, cur, 80, 140, 0.95, 252, 'idle', performance.now() / 1000);
           document.getElementById('btnEquipHeroConfirm').onclick = () => {
             saveData.selectedHeroId = cur.id; SaveManager.save(saveData);
             renderEquipScreen('hero'); showToast(`已裝備出戰角色：${cur.name}`);
@@ -2795,7 +2820,7 @@
             card.type = 'button'; card.className = 'relative glass-panel rounded-2xl p-2 flex flex-col items-center';
             const cv = document.createElement('canvas'); cv.width = 76; cv.height = 76;
             cv.className = 'w-16 h-16' + (owned ? '' : ' sil-filter');
-            drawHeroVisual(cv.getContext('2d'), h, 38, 70, 0.48, 62, 'idle', 0);
+            drawHeroVisual(cv.getContext('2d'), h, 38, 70, 0.48, 72, 'idle', 0);
             card.appendChild(cv);
             if (owned && lv >= 2) {
               const badge = document.createElement('span');
@@ -2813,7 +2838,7 @@
                 h.name, `${h.rarity}・${h.title}`,
                 `<div>等級：<b>Lv.${st.level} / 10</b></div><div>攻擊力：<b>${formatStatHtml(st.baseAtk, st.atkBonus)}</b></div><div>血量：<b>${formatStatHtml(st.baseHp, st.hpBonus)}</b></div>` +
                 h.skills.map(s => `<div class="flex items-center gap-1 mt-1">${getSkillIconHtml(s, 'w-4 h-4')} <span>${s.name} (CD:${s.cd}T)：${s.desc}</span></div>`).join(''),
-                dc => drawHeroVisual(dc, h, 60, 110, 0.78, 96, 'idle', 0)
+                dc => drawHeroVisual(dc, h, 60, 110, 0.78, 106, 'idle', 0)
               ));
             }
             grid.appendChild(card);
@@ -3155,7 +3180,7 @@
           gachaCtx.save();
           gachaCtx.shadowColor = glowCol;
           gachaCtx.shadowBlur = 28 + Math.sin(time * 6) * 10;
-          drawHeroVisual(gachaCtx, st.hero, cx, cy + 48, baseScale * 1.12, baseScale * 150, 'idle', time);
+          drawHeroVisual(gachaCtx, st.hero, cx, cy + 48, baseScale * 1.12, baseScale * 190, 'idle', time);
           gachaCtx.restore();
         } else {
           const silGlow = (st.phase === 'approach' || st.phase === 'whiteout') ? (rarity === 'UR' ? '#ffd700' : '#ffffff') : null;
@@ -3211,7 +3236,7 @@
           lvB.textContent = `Lv.${st.lv}`; lvB.classList.toggle('hidden', st.lv < 2);
           const rc = document.getElementById('gachaResultCanvas').getContext('2d');
           rc.clearRect(0, 0, 140, 140);
-          drawHeroVisual(rc, st.hero, 70, 126, 0.85, 112, 'idle', 0);
+          drawHeroVisual(rc, st.hero, 70, 126, 0.85, 150, 'idle', 0);
           document.getElementById('gachaResultCard').classList.remove('hidden');
         }
         gachaRafId = requestAnimationFrame(gachaLoop);
