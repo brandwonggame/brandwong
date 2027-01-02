@@ -799,10 +799,39 @@
         return false;
       }
 
+      // 統一暫停某支影片
+      function pauseVideo(v) {
+        if (!v) return;
+        try { v.pause(); } catch (e) {}
+      }
+
       function showScreen(name) {
         Object.keys(screens).forEach(k => {
           if (screens[k]) screens[k].classList.toggle('hidden', k !== name);
         });
+
+        // 切換頁面時，確實暫停所有非目前頁面的影片，防止背景播放與聲音殘留
+        const cIntro = document.getElementById('coverIntroVideo');
+        const cLoop = document.getElementById('coverLoopVideo');
+        const hLoop = document.getElementById('homeLoopVideo');
+        if (name !== 'cover') {
+          pauseVideo(cIntro);
+          pauseVideo(cLoop);
+        }
+        if (name !== 'home') {
+          pauseVideo(hLoop);
+        } else if (hLoop) {
+          hLoop.play().catch(() => {});
+        }
+
+        // 若不是在抽獎頁，確保抽獎 3 支影片都暫停並隱藏
+        if (typeof gachaState !== 'undefined' && !gachaState) {
+          ['gachaSkyVideo', 'gachaLakeVideo', 'gachaLeavesVideo'].forEach(id => {
+            const gv = document.getElementById(id);
+            if (gv) { pauseVideo(gv); gv.classList.add('hidden'); }
+          });
+        }
+
         updateCoinsUI();
         if (name === 'cover') audio.startBgm('cover');
         else if (name === 'home') audio.startBgm('home');
@@ -1382,6 +1411,7 @@
         saveData.loggedIn = false;
         SaveManager.save(saveData);
         showScreen('cover');
+        if (coverStarted) showCoverLoop();
       });
 
       document.getElementById('btnNavAdventure').addEventListener('click', () => { renderStageSelect(); showScreen('stages'); });
