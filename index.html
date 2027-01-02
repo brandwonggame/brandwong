@@ -127,7 +127,7 @@
   <div id="appShell" class="app-shell">
     <!-- ==================== 1. 封面頁 (Cover Page) ==================== -->
     <div id="coverScreen" class="fixed inset-0 z-50 flex flex-col items-center justify-end overflow-hidden bg-black cursor-pointer">
-      <video id="coverIntroVideo" class="opacity-0 absolute inset-0 w-full h-full object-cover transition-opacity duration-300" playsinline muted autoplay preload="auto">
+      <video id="coverIntroVideo" class="opacity-0 absolute inset-0 w-full h-full object-cover transition-opacity duration-300" playsinline muted preload="auto">
         <source src="./video_intro.webm" type="video/webm" />
         <source src="./video_intro.mp4" type="video/mp4" />
       </video>
@@ -137,9 +137,9 @@
       </video>
       <canvas id="coverBgCanvas" class="absolute inset-0 w-full h-full pointer-events-none"></canvas>
 
-      <!-- 開場純黑 Loading 遮罩，避免影片載入前 0.幾秒露餡 -->
+      <!-- 開場純黑 Loading 遮罩，完成後變為「按一下」並藉此解除所有影片靜音 -->
       <div id="coverLoadingOverlay" class="absolute inset-0 z-30 bg-black flex items-end justify-end p-6 transition-opacity duration-500">
-        <div class="text-xs font-bold tracking-[0.22em] text-slate-200/90 animate-pulse">Loading...</div>
+        <div id="coverLoadingText" class="text-xs font-bold tracking-[0.22em] text-slate-200/90 animate-pulse">Loading...</div>
       </div>
 
       <!-- 影片已內嵌 Logo，保留下方點擊開始提示 -->
@@ -1272,14 +1272,39 @@
       runCosmosCanvas('coverBgCanvas');
       runCosmosCanvas('homeBgCanvas');
 
-      // 封面影片：純黑 Loading 遮罩 + 完全載入後才播放 + 失敗/超時自動切換循環 + 點一下跳過
+      // 封面影片：Loading... → 載入完成變成「按一下」→ 點擊解除所有影片靜音並播放 video_intro
       const coverIntro = document.getElementById('coverIntroVideo');
       const coverLoop = document.getElementById('coverLoopVideo');
+      const homeLoopVideo = document.getElementById('homeLoopVideo');
       const coverStartPrompt = document.getElementById('coverStartPrompt');
       const coverLoadingOverlay = document.getElementById('coverLoadingOverlay');
+      const coverLoadingText = document.getElementById('coverLoadingText');
       let isIntroPlaying = false;
+      let coverReadyToTap = false;
+      let coverStarted = false;
       let introFallbackTimer = null;
-      let coverResolved = false;
+      let audioUnlocked = false;
+
+      function unlockAllVideosAudio() {
+        if (audioUnlocked) return;
+        audioUnlocked = true;
+        const allVideos = [coverIntro, coverLoop, homeLoopVideo, gachaSkyVideo, gachaLakeVideo, gachaLeavesVideo];
+        allVideos.forEach(v => {
+          if (v) {
+            v.muted = false;
+            v.volume = 1.0;
+          }
+        });
+      }
+
+      function markCoverReady() {
+        if (coverReadyToTap) return;
+        coverReadyToTap = true;
+        if (coverLoadingText) {
+          coverLoadingText.textContent = '按一下';
+          coverLoadingText.className = 'text-sm font-black tracking-[0.28em] text-amber-300 animate-pulse drop-shadow-[0_0_12px_rgba(251,191,36,0.7)]';
+        }
+      }
 
       function hideCoverLoading() {
         if (!coverLoadingOverlay) return;
@@ -1288,7 +1313,6 @@
       }
 
       function showCoverLoop() {
-        coverResolved = true;
         isIntroPlaying = false;
         if (introFallbackTimer) { clearTimeout(introFallbackTimer); introFallbackTimer = null; }
         try { coverIntro.pause(); coverIntro.currentTime = 0; } catch (e) {}
@@ -1299,22 +1323,12 @@
         coverStartPrompt.classList.remove('opacity-0');
       }
 
-      function tryPlayIntro() {
-        if (coverResolved || isIntroPlaying) return;
-        coverIntro.classList.remove('opacity-0');
-        coverIntro.play().then(() => {
-          isIntroPlaying = true;
-          if (introFallbackTimer) { clearTimeout(introFallbackTimer); introFallbackTimer = null; }
-          hideCoverLoading();
-        }).catch(() => {
-          showCoverLoop();
-        });
-      }
+      coverIntro.addEventListener('loadeddata', markCoverReady, { once: true });
+      coverLoop.addEventListener('loadeddata', markCoverReady, { once: true });
+      setTimeout(markCoverReady, 3500);
 
-      coverIntro.addEventListener('loadeddata', tryPlayIntro, { once: true });
       coverIntro.addEventListener('playing', () => {
         isIntroPlaying = true;
-        if (introFallbackTimer) { clearTimeout(introFallbackTimer); introFallbackTimer = null; }
         coverIntro.classList.remove('opacity-0');
         hideCoverLoading();
       });
@@ -1326,14 +1340,24 @@
         coverStartPrompt.classList.remove('opacity-0');
       });
 
-      introFallbackTimer = setTimeout(() => {
-        if (!isIntroPlaying) showCoverLoop();
-      }, 6000);
-      coverIntro.play().catch(() => {});
-
       document.getElementById('coverScreen').addEventListener('click', () => {
-        if (coverLoadingOverlay && !coverLoadingOverlay.classList.contains('hidden')) return;
+        if (!coverReadyToTap) return;
         audio.ensure();
+        unlockAllVideosAudio();
+
+        // 第一次點擊：離開「按一下」黑幕，有聲播放開場影片
+        if (!coverStarted) {
+          coverStarted = true;
+          coverIntro.classList.remove('opacity-0');
+          hideCoverLoading();
+          coverIntro.play().then(() => {
+            isIntroPlaying = true;
+          }).catch(() => {
+            showCoverLoop();
+          });
+          return;
+        }
+
         audio.play(587.33, 0.14);
         if (isIntroPlaying && !coverIntro.classList.contains('opacity-0')) {
           showCoverLoop();
