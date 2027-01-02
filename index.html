@@ -953,7 +953,7 @@
         { id: 'enemy_time_souls',  name: '漏斗遊魂',   hp: 120, atk: 26, color: '#38bdf8', isBoss: false, shieldStage: 0, shieldLayers: 0, skills: ['es_lowtime_4'] }
       ];
 
-      const GACHA_COST = 5000;
+      const GACHA_COST = 3000;
       const DUPE_MAX_COINS = { R: 1000, SR: 2000, SSR: 3500, UR: 5000 };
 
       // 英雄角色表（依附件 Excel 完整同步，共 19 位）
@@ -2637,8 +2637,15 @@
           gCtx.fillStyle = '#fde047'; gCtx.fillText(battle.comboFly.label, battle.comboFly.x, battle.comboFly.y);
           gCtx.restore();
         }
-        gCtx.fillStyle = 'rgba(15,23,42,0.85)'; gCtx.fillRect(0, topY, W, 5);
-        gCtx.fillStyle = '#38bdf8'; gCtx.fillRect(0, topY, W * Math.max(0, Math.min(1, battle.timer / battle.maxTimer)), 5);
+       const barH = 14;
+          gCtx.fillStyle = 'rgba(15,23,42,0.85)'; gCtx.fillRect(0, topY, W, barH);
+          gCtx.fillStyle = battle.timer <= 2.5 ? '#ef4444' : '#38bdf8'; // 最後 2.5 秒自動變紅色警示
+          gCtx.fillRect(0, topY, W * Math.max(0, Math.min(1, battle.timer / battle.maxTimer)), barH);
+          gCtx.fillStyle = '#ffffff';
+          gCtx.font = '900 10px sans-serif';
+          gCtx.textAlign = 'center';
+          gCtx.textBaseline = 'middle';
+          gCtx.fillText(`${Math.max(0, battle.timer).toFixed(1)}s`, W * 0.5, topY + barH * 0.5 + 0.5);
 
         for (let i = battle.floats.length - 1; i >= 0; i--) {
           const f = battle.floats[i]; f.life -= dt; f.y -= dt * 36;
