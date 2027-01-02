@@ -137,12 +137,10 @@
       </video>
       <canvas id="coverBgCanvas" class="absolute inset-0 w-full h-full pointer-events-none"></canvas>
 
-      <!-- 開場純黑 Loading 遮罩，完成後變為「按一下」並藉此解除所有影片靜音 -->
       <div id="coverLoadingOverlay" class="absolute inset-0 z-30 bg-black flex items-end justify-end p-6 transition-opacity duration-500">
         <div id="coverLoadingText" class="text-xs font-bold tracking-[0.22em] text-slate-200/90 animate-pulse">Loading...</div>
       </div>
 
-      <!-- 影片已內嵌 Logo，保留下方點擊開始提示 -->
       <div id="coverStartPrompt" class="relative z-10 mb-20 text-center pointer-events-none transition-opacity duration-700 opacity-0">
         <div class="text-xl font-black tracking-[0.28em] text-white drop-shadow-[0_0_16px_rgba(255,255,255,0.85)] fade-start-pulse">
           GAME START
@@ -258,10 +256,23 @@
         </div>
       </div>
 
+      <div id="enemySkillsContainer" class="fixed right-2 top-11 z-20 flex flex-col gap-1.5 pointer-events-auto"></div>
+
       <div id="battleFlashBanner" class="hidden fixed inset-0 z-40 flex items-center justify-center pointer-events-none">
         <div id="battleFlashText" class="text-5xl font-black tracking-widest drop-shadow-[0_0_28px_rgba(0,0,0,0.95)] banner-pop">
           戰鬥勝利！
         </div>
+      </div>
+    </div>
+
+    <!-- 敵方技能說明彈窗 -->
+    <div id="enemySkillModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 backdrop-blur-sm p-5">
+      <div class="glass-panel rounded-3xl p-5 w-full max-w-xs text-center border-rose-400/50">
+        <div id="esModalIcon" class="text-4xl mb-1">⚡</div>
+        <h3 id="esModalName" class="text-lg font-black text-amber-300">技能名稱</h3>
+        <div id="esModalCd" class="text-[11px] font-bold text-sky-300 mt-1">冷卻：3 回合</div>
+        <div id="esModalDesc" class="text-xs text-slate-200 mt-3 bg-white/10 rounded-2xl p-3 leading-relaxed">技能說明</div>
+        <button id="esModalCloseBtn" type="button" class="w-full mt-4 py-2 rounded-2xl bg-amber-400 text-slate-950 font-black text-xs active:scale-95">關閉</button>
       </div>
     </div>
 
@@ -312,7 +323,7 @@
           <div class="text-center w-full">
             <div class="flex items-center justify-center gap-2">
               <span id="equipHeroRarity" class="px-2 py-0.5 rounded-full text-[10px] font-black bg-sky-400 text-slate-950">R</span>
-              <span id="equipHeroName" class="text-lg font-black text-white">小智</span>
+              <span id="equipHeroName" class="text-lg font-black text-white">拿素</span>
               <span id="equipHeroLevel" class="text-xs font-black text-amber-300">Lv.1</span>
             </div>
             <div class="grid grid-cols-2 gap-2 mt-3 text-xs">
@@ -506,7 +517,7 @@
             selectedSkinId: 'default',
             heroLevels: { boy_default: 1 },
             unlockedSkins: { default: true },
-            seenEnemies: { scout: true }
+            seenEnemies: { enemy_scout: true }
           };
         },
         getUid() {
@@ -522,7 +533,7 @@
             return Object.assign(this.getDefault(), parsed, {
               heroLevels: Object.assign({ boy_default: 1 }, parsed.heroLevels || {}),
               unlockedSkins: Object.assign({ default: true }, parsed.unlockedSkins || {}),
-              seenEnemies: Object.assign({ scout: true }, parsed.seenEnemies || {})
+              seenEnemies: Object.assign({ enemy_scout: true }, parsed.seenEnemies || {})
             });
           } catch (e) {
             return this.getDefault();
@@ -605,6 +616,7 @@
         playAtkTick() { this.play(540 + Math.random() * 140, 0.07, 0.055, 'triangle'); },
         playAttack() { this.play(420, 0.08, 0.09, 'sawtooth'); setTimeout(() => this.play(680, 0.14, 0.09, 'triangle'), 45); },
         playHurt() { this.play(190, 0.16, 0.1, 'square'); setTimeout(() => this.play(140, 0.18, 0.09, 'sawtooth'), 60); },
+        playShieldUp() { this.play(523.25, 0.1, 0.08, 'sine'); setTimeout(() => this.play(783.99, 0.18, 0.09, 'triangle'), 70); },
         playGlassShatter() {
           if (!this.enabled) return;
           try {
@@ -655,7 +667,6 @@
         }
       };
 
-      // GitHub 精靈表、3 層視差背景與目標圖預載（僅此一份，優先 .webp、失敗退回 .png）
       const SPRITE_SHEETS = {};
       function preloadSheet(key, basePath) {
         if (SPRITE_SHEETS[key]) return;
@@ -686,8 +697,12 @@
       }
       function initBattleAssets() {
         preloadSheet('hero', './hero');
-        ['scout','amber_shell','venom_mote','leaf_healer','frost_guard','shadow_stalk','ruby_queen','iron_titan','void_emperor'].forEach(id => {
-          preloadSheet('enemy_' + id, `./enemy_${id}`);
+        [
+          'enemy_scout','enemy_amber','enemy_yellow','enemy_leaf','enemy_frost','enemy_shadow',
+          'boss_scout','boss_amber','boss_yellow','boss_leaf','boss_frost','boss_shadow','boss_void',
+          'enemy_rabit','enemy_time_bear','enemy_time_plush','enemy_broke_plush','enemy_time_souls'
+        ].forEach(id => {
+          preloadSheet('enemy_' + id, `./${id}`);
         });
         [1, 2, 3].forEach(z => {
           ['far','mid','near','boss_far','boss_mid','boss_near'].forEach(l => {
@@ -700,6 +715,49 @@
         }
       }
       initBattleAssets();
+
+      // 英雄技能表（依附件 Excel 完整同步，共 18 個）
+      const HERO_SKILLS = {
+        hs_heal_15:         { id: 'hs_heal_15',         name: '森之微風', icon: '💚', cd: 3, color: '#4ade80', desc: '即時回復 15% 血量' },
+        hs_heal_50:         { id: 'hs_heal_50',         name: '森林祝福', icon: '🌿', cd: 4, color: '#22c55e', desc: '即時回復 50% 血量' },
+        hs_addtime_2s:      { id: 'hs_addtime_2s',      name: '潮汐延時', icon: '⏱', cd: 3, color: '#38bdf8', desc: '本回合套索時間 +2 秒' },
+        hs_addtime_4s:      { id: 'hs_addtime_4s',      name: '疾風延時', icon: '⏰', cd: 3, color: '#0ea5e9', desc: '本回合套索時間 +4 秒' },
+        hs_target_slow:     { id: 'hs_target_slow',     name: '冰霜凝時', icon: '❄️', cd: 3, color: '#7dd3fc', desc: '本回合所有目標減速至 50%' },
+        hs_target_freeze:   { id: 'hs_target_freeze',   name: '金身凝時', icon: '🧊', cd: 3, color: '#e0f2fe', desc: '本回合所有目標停止移動' },
+        hs_attack_enhance:  { id: 'hs_attack_enhance',  name: '強化攻勢', icon: '💪', cd: 3, color: '#f97316', desc: '本回合總攻擊力傷害 ×1.5 倍' },
+        hs_quick_hit:       { id: 'hs_quick_hit',       name: '速攻',     icon: '⚡', cd: 2, color: '#facc15', desc: '即時對敵人作出角色 2 倍攻擊力傷害' },
+        hs_power_attack:    { id: 'hs_power_attack',    name: '重擊',     icon: '💥', cd: 3, color: '#fb923c', desc: '即時對敵人作出角色 3 倍攻擊力傷害' },
+        hs_star_attack:     { id: 'hs_star_attack',     name: '星耀破曉', icon: '🌟', cd: 5, color: '#e879f9', desc: '即時對敵人作出角色 6 倍攻擊力傷害' },
+        hs_target_change_10:{ id: 'hs_target_change_10',name: '移形換影', icon: '🔄', cd: 3, color: '#a78bfa', desc: '套索區 10 個最低級目標變成 Stage 3' },
+        hs_target_change_20:{ id: 'hs_target_change_20',name: '變幻萬千', icon: '🌀', cd: 3, color: '#c084fc', desc: '套索區 20 個最低級目標變成 Stage 3' },
+        hs_target_upgrade_1:{ id: 'hs_target_upgrade_1',name: '萬象升華', icon: '⬆️', cd: 4, color: '#fde047', desc: '場上所有未滿級目標升 1 階' },
+        hs_absorb_50:       { id: 'hs_absorb_50',       name: '吸取套索', icon: '🩸', cd: 3, color: '#fb7185', desc: '本回合攻擊能吸取 50% 傷害' },
+        hs_absorb_100:      { id: 'hs_absorb_100',      name: '完全吸收', icon: '💖', cd: 4, color: '#f43f5e', desc: '本回合攻擊能吸取 100% 傷害' },
+        hs_stun:            { id: 'hs_stun',            name: '套索緊縛', icon: '⛓️', cd: 4, color: '#cbd5e1', desc: '本回合敵人無法攻擊' },
+        hs_addcombo_3:      { id: 'hs_addcombo_3',      name: '環環相扣', icon: '🔗', cd: 3, color: '#fbbf24', desc: '本回合的結算 Combo 數 +3' },
+        hs_esclear:         { id: 'hs_esclear',         name: '淨化',     icon: '✨', cd: 3, color: '#6ee7b7', desc: '消除敵人對套索區作出的所有效果' }
+      };
+
+      // 敵人技能表（依附件 Excel 完整同步，共 13 個）
+      const ENEMY_SKILLS = {
+        es_toxic:            { id: 'es_toxic',            name: '毒霧侵蝕',   icon: '☠️', cd: 3, desc: '本回合套索區隨機 5 個目標加上毒素，玩家圈中會讓角色中毒，Combo 數被歸零。' },
+        es_toxicex:          { id: 'es_toxicex',          name: '大範圍毒霧', icon: '☣️', cd: 4, desc: '本回合套索區隨機 20 個目標加上毒素，玩家圈中會讓角色中毒，Combo 數被歸零。' },
+        es_shield_1:         { id: 'es_shield_1',         name: '甲殼防禦',   icon: '🛡️', cd: 3, desc: '回復 1 層護盾。' },
+        es_shield_2:         { id: 'es_shield_2',         name: '完美護盾',   icon: '🔰', cd: 3, desc: '回復 2 層護盾。' },
+        es_heal_30:          { id: 'es_heal_30',          name: '回復生命',   icon: '💚', cd: 3, desc: '回復總血量的 30%。' },
+        es_heal_60:          { id: 'es_heal_60',          name: '完美復甦',   icon: '🌿', cd: 3, desc: '回復總血量的 70%。' },
+        es_double_hit:       { id: 'es_double_hit',       name: '狂暴連擊',   icon: '⚔️', cd: 3, desc: '再攻擊一次。' },
+        es_trible_hit:       { id: 'es_trible_hit',       name: '深淵咆哮',   icon: '🔥', cd: 4, desc: '再攻擊兩次。' },
+        es_speed:            { id: 'es_speed',            name: '疾風奔馳',   icon: '💨', cd: 2, desc: '本回合套索區目標的移動速度提升至 180%。' },
+        es_lowtime_2:        { id: 'es_lowtime_2',        name: '閃現',       icon: '⏳', cd: 3, desc: '本回合套索時間 -2 秒。' },
+        es_lowtime_4:        { id: 'es_lowtime_4',        name: '時間幻象',   icon: '⌛', cd: 3, desc: '本回合套索時間 -4 秒。' },
+        es_target_dark:      { id: 'es_target_dark',      name: '黑暗領域',   icon: '🌑', cd: 2, desc: '本回合套索區目標變成黑白色。' },
+        es_target_downgrade: { id: 'es_target_downgrade', name: '森羅萬象',   icon: '⬇️', cd: 3, desc: '場上所有 Stage 2 以上的目標降 1 階。' }
+      };
+
+      function getHeroSkillsFromIds(ids) {
+        return (ids || []).map(id => HERO_SKILLS[id]).filter(Boolean);
+      }
 
       function drawStoryParallax(c, imgRec, scrollPx, speed, W, bh, alpha) {
         if (!imgRec || !imgRec.ready || !imgRec.img.naturalWidth) return false;
@@ -739,7 +797,6 @@
         c.restore(); c.restore();
       }
 
-      // 動作狀態切換小工具：切換動作時自動重設該動作的開始時間
       function setHeroAnim(state) {
         if (!battle || battle.heroAnim === state) return;
         battle.heroAnim = state;
@@ -774,7 +831,6 @@
         return true;
       }
 
-      // 統一主角繪製：戰鬥、裝備頁、圖鑑頁、抽獎演出與結果卡皆同步使用 GitHub 新圖
       function getHeroSheetKey(heroSpec) {
         if (!heroSpec) return 'hero';
         return heroSpec.id === 'boy_default' ? 'hero' : ('hero_' + heroSpec.id);
@@ -789,7 +845,6 @@
         return false;
       }
 
-      // 統一敵人繪製：戰鬥與圖鑑頁皆同步使用 GitHub 新圖
       function drawEnemyVisual(c, enemySpec, x, footY, cy, fallbackR, sheetHeight, state, t) {
         if (enemySpec && draw5x5Sheet(c, SPRITE_SHEETS['enemy_' + enemySpec.id], x, footY, sheetHeight, state, t)) {
           return true;
@@ -799,7 +854,6 @@
         return false;
       }
 
-      // 統一暫停某支影片
       function pauseVideo(v) {
         if (!v) return;
         try { v.pause(); } catch (e) {}
@@ -810,7 +864,6 @@
           if (screens[k]) screens[k].classList.toggle('hidden', k !== name);
         });
 
-        // 切換頁面時，確實暫停所有非目前頁面的影片，防止背景播放與聲音殘留
         const cIntro = document.getElementById('coverIntroVideo');
         const cLoop = document.getElementById('coverLoopVideo');
         const hLoop = document.getElementById('homeLoopVideo');
@@ -824,7 +877,6 @@
           hLoop.play().catch(() => {});
         }
 
-        // 若不是在抽獎頁，確保抽獎 3 支影片都暫停並隱藏
         if (typeof gachaState !== 'undefined' && !gachaState) {
           ['gachaSkyVideo', 'gachaLakeVideo', 'gachaLeavesVideo'].forEach(id => {
             const gv = document.getElementById(id);
@@ -838,161 +890,52 @@
         else if (name === 'battle') audio.startBgm('battle');
       }
 
+      // 敵人角色表（依附件 Excel 完整同步，共 18 位）
       const ENEMY_DB = [
-        { id: 'scout',        name: '偵察紅蟲',   hp: 24,  atk: 8,  color: '#ef4444', isBoss: false, skillDesc: '毒霧侵蝕' },
-        { id: 'amber_shell',  name: '琥珀甲蟲',   hp: 30,  atk: 10, color: '#f97316', isBoss: false, skillDesc: '甲殼防禦' },
-        { id: 'venom_mote',   name: '劇毒金蟲',   hp: 34,  atk: 12, color: '#eab308', isBoss: false, skillDesc: '毒素噴射' },
-        { id: 'leaf_healer',  name: '翠葉靈蟲',   hp: 36,  atk: 10, color: '#22c55e', isBoss: false, skillDesc: '回復生命' },
-        { id: 'frost_guard',  name: '寒霜盾蟲',   hp: 44,  atk: 13, color: '#3b82f6', isBoss: false, skillDesc: '冰霜護盾' },
-        { id: 'shadow_stalk', name: '暗影刺蟲',   hp: 48,  atk: 15, color: '#a855f7', isBoss: false, skillDesc: '狂暴連擊' },
-        { id: 'ruby_queen',   name: '紅寶石蟲后', hp: 70,  atk: 16, color: '#e11d48', isBoss: true,  skillDesc: '大範圍毒霧' },
-        { id: 'iron_titan',   name: '鋼甲巨蟲',   hp: 95,  atk: 19, color: '#0ea5e9', isBoss: true,  skillDesc: '鋼鐵壁壘' },
-        { id: 'void_emperor', name: '深淵蟲帝',   hp: 120, atk: 22, color: '#9333ea', isBoss: true,  skillDesc: '深淵咆哮' }
+        { id: 'enemy_scout',       name: '偵察紅蟲',   hp: 24,  atk: 8,  color: '#ef4444', isBoss: false, shieldStage: 0, shieldLayers: 0, skills: [] },
+        { id: 'enemy_amber',       name: '琥珀甲蟲',   hp: 30,  atk: 10, color: '#f97316', isBoss: false, shieldStage: 0, shieldLayers: 0, skills: [] },
+        { id: 'enemy_yellow',      name: '敏捷甲蟲',   hp: 28,  atk: 13, color: '#eab308', isBoss: false, shieldStage: 0, shieldLayers: 0, skills: [] },
+        { id: 'enemy_leaf',        name: '翠葉靈蟲',   hp: 36,  atk: 10, color: '#22c55e', isBoss: false, shieldStage: 0, shieldLayers: 0, skills: ['es_heal_30'] },
+        { id: 'enemy_frost',       name: '寒霜盾蟲',   hp: 44,  atk: 13, color: '#3b82f6', isBoss: false, shieldStage: 3, shieldLayers: 1, skills: ['es_shield_1'] },
+        { id: 'enemy_shadow',      name: '暗影刺蟲',   hp: 48,  atk: 15, color: '#a855f7', isBoss: false, shieldStage: 0, shieldLayers: 0, skills: ['es_toxic'] },
+        { id: 'boss_scout',        name: '紅角蟲王',   hp: 70,  atk: 16, color: '#e11d48', isBoss: true,  shieldStage: 0, shieldLayers: 0, skills: ['es_double_hit'] },
+        { id: 'boss_amber',        name: '琥珀蟲后',   hp: 80,  atk: 18, color: '#ea580c', isBoss: true,  shieldStage: 0, shieldLayers: 0, skills: ['es_double_hit'] },
+        { id: 'boss_yellow',       name: '黃金神風仙', hp: 75,  atk: 19, color: '#ca8a04', isBoss: true,  shieldStage: 0, shieldLayers: 0, skills: ['es_speed'] },
+        { id: 'boss_leaf',         name: '古代靈仙',   hp: 95,  atk: 17, color: '#16a34a', isBoss: true,  shieldStage: 0, shieldLayers: 0, skills: ['es_heal_60'] },
+        { id: 'boss_frost',        name: '鋼甲冰蟲',   hp: 95,  atk: 19, color: '#0ea5e9', isBoss: true,  shieldStage: 3, shieldLayers: 2, skills: ['es_shield_1'] },
+        { id: 'boss_shadow',       name: '暗影蟲王',   hp: 100, atk: 20, color: '#7e22ce', isBoss: true,  shieldStage: 0, shieldLayers: 0, skills: ['es_toxicex'] },
+        { id: 'boss_void',         name: '深淵蟲帝',   hp: 120, atk: 22, color: '#9333ea', isBoss: true,  shieldStage: 4, shieldLayers: 1, skills: ['es_shield_1', 'es_trible_hit'] },
+        { id: 'enemy_rabit',       name: '奇諾比兔',   hp: 80,  atk: 16, color: '#f472b6', isBoss: false, shieldStage: 0, shieldLayers: 0, skills: ['es_speed'] },
+        { id: 'enemy_time_bear',   name: '時間小熊',   hp: 100, atk: 18, color: '#d97706', isBoss: false, shieldStage: 0, shieldLayers: 0, skills: ['es_lowtime_2'] },
+        { id: 'enemy_time_plush',  name: '時間玩具熊', hp: 120, atk: 20, color: '#b45309', isBoss: false, shieldStage: 0, shieldLayers: 0, skills: ['es_heal_30'] },
+        { id: 'enemy_broke_plush', name: '縫合奇怪熊', hp: 140, atk: 22, color: '#64748b', isBoss: false, shieldStage: 3, shieldLayers: 1, skills: ['es_target_dark'] },
+        { id: 'enemy_time_souls',  name: '漏斗遊魂',   hp: 120, atk: 26, color: '#38bdf8', isBoss: false, shieldStage: 0, shieldLayers: 0, skills: ['es_lowtime_4'] }
       ];
 
       const GACHA_COST = 5000;
       const DUPE_MAX_COINS = { R: 1000, SR: 2000, SSR: 3500, UR: 5000 };
 
+      // 英雄角色表（依附件 Excel 完整同步，共 19 位）
       const HERO_ROSTER = [
-        {
-          id: 'boy_default',
-          name: '拿素',
-          title: '森林捕蟲少年',
-          rarity: 'R',
-          sheet: './hero',
-          baseAtk: 24,
-          baseHp: 200,
-          atkColor: '#fde047',
-          capRed: '#E63946', capShade: '#B4202D', capLight: '#FF7D87',
-          sweater: '#3D9956', sweaterShade: '#266E39', sweaterRim: '#75C98B',
-          stripe: '#E63946', shorts: '#3E5C76', shortsShade: '#283D50',
-          hair: '#6B4226', hairShade: '#472814', hairLight: '#A8734A',
-          skills: [
-            { id: 'heal_s', icon: '💚', name: '森之微風', desc: '即時回復 30% 血量', color: '#4ade80' }
-          ]
-        },
-        {
-          id: 'hero_r_02_nova',
-          name: '露花',
-          title: '可愛捕蟲少女',
-          rarity: 'R',
-          sheet: './hero_r_02_nova',
-          baseAtk: 26,
-          baseHp: 190,
-          atkColor: '#38bdf8',
-          capRed: '#0284C7', capShade: '#0369A1', capLight: '#7DD3FC',
-          sweater: '#0EA5E9', sweaterShade: '#0369A1', sweaterRim: '#BAE6FD',
-          stripe: '#FDE047', shorts: '#1E293B', shortsShade: '#0F172A',
-          hair: '#334155', hairShade: '#1E293B', hairLight: '#64748B',
-          skills: [
-            { id: 'time_plus', icon: '⏱', name: '潮汐凝滯', desc: '本回合套索時間 +4 秒', color: '#38bdf8' }
-          ]
-        },
-        {
-          id: 'hero_r_03_chloe',
-          name: '克蘿伊',
-          title: '膽小美少女',
-          rarity: 'R',
-          sheet: './hero_r_03_chloe',
-          baseAtk: 30,
-          baseHp: 150,
-          atkColor: '#38bdf8',
-          capRed: '#0284C7', capShade: '#0369A1', capLight: '#7DD3FC',
-          sweater: '#0EA5E9', sweaterShade: '#0369A1', sweaterRim: '#BAE6FD',
-          stripe: '#FDE047', shorts: '#1E293B', shortsShade: '#0F172A',
-          hair: '#334155', hairShade: '#1E293B', hairLight: '#64748B',
-          skills: [
-            { id: 'time_plus', icon: '⏱', name: '潮汐凝滯', desc: '本回合套索時間 +4 秒', color: '#38bdf8' }
-          ]
-        },
-        {
-          id: 'hero_r_04_barnaby',
-          name: '巴納比',
-          title: '貪食小胖胖',
-          rarity: 'R',
-          sheet: './hero_r_04_barnaby',
-          baseAtk: 18,
-          baseHp: 300,
-          atkColor: '#38bdf8',
-          capRed: '#0284C7', capShade: '#0369A1', capLight: '#7DD3FC',
-          sweater: '#0EA5E9', sweaterShade: '#0369A1', sweaterRim: '#BAE6FD',
-          stripe: '#FDE047', shorts: '#1E293B', shortsShade: '#0F172A',
-          hair: '#334155', hairShade: '#1E293B', hairLight: '#64748B',
-          skills: [
-            { id: 'time_plus', icon: '⏱', name: '潮汐凝滯', desc: '本回合套索時間 +4 秒', color: '#38bdf8' }
-          ]
-        },
-        {
-          id: 'hero_r_05_rowen',
-          name: '羅文',
-          title: '眼鏡醒目仔',
-          rarity: 'R',
-          sheet: './hero_r_05_rowen',
-          baseAtk: 22,
-          baseHp: 180,
-          atkColor: '#38bdf8',
-          capRed: '#0284C7', capShade: '#0369A1', capLight: '#7DD3FC',
-          sweater: '#0EA5E9', sweaterShade: '#0369A1', sweaterRim: '#BAE6FD',
-          stripe: '#FDE047', shorts: '#1E293B', shortsShade: '#0F172A',
-          hair: '#334155', hairShade: '#1E293B', hairLight: '#64748B',
-          skills: [
-            { id: 'time_plus', icon: '⏱', name: '潮汐凝滯', desc: '本回合套索時間 +4 秒', color: '#38bdf8' }
-          ]
-        },
-        {
-          id: 'boy_amber',
-          name: '琥珀阿陽',
-          title: '金秋巡林者',
-          rarity: 'SR',
-          sheet: './hero_boy_amber',
-          baseAtk: 34,
-          baseHp: 260,
-          atkColor: '#fbbf24',
-          capRed: '#D97706', capShade: '#92400E', capLight: '#FCD34D',
-          sweater: '#F59E0B', sweaterShade: '#B45309', sweaterRim: '#FEF08A',
-          stripe: '#FFFFFF', shorts: '#451A03', shortsShade: '#290E02',
-          hair: '#78350F', hairShade: '#451A03', hairLight: '#B45309',
-          skills: [
-            { id: 'slash_burst', icon: '⚡', name: '烈陽斬擊', desc: '造成 2.5 倍攻擊力傷害', color: '#fbbf24' },
-            { id: 'upgrade_all', icon: '⬆️', name: '秋日豐收', desc: '全場目標提升 1 階', color: '#fde047' }
-          ]
-        },
-        {
-          id: 'boy_sakura',
-          name: '緋影楓',
-          title: '紅蓮捕蟲大師',
-          rarity: 'SSR',
-          sheet: './hero_boy_sakura',
-          baseAtk: 44,
-          baseHp: 320,
-          atkColor: '#fb7185',
-          capRed: '#E11D48', capShade: '#9F1239', capLight: '#FDA4AF',
-          sweater: '#BE123C', sweaterShade: '#881337', sweaterRim: '#FECDD3',
-          stripe: '#FACC15', shorts: '#1F2937', shortsShade: '#111827',
-          hair: '#4C0519', hairShade: '#2D030F', hairLight: '#9F1239',
-          skills: [
-            { id: 'slash_mega', icon: '🔥', name: '緋紅斬', desc: '造成 4 倍攻擊力傷害', color: '#fb7185' },
-            { id: 'heal_s', icon: '💚', name: '櫻吹雪', desc: '即時回復 30% 血量', color: '#4ade80' }
-          ]
-        },
-        {
-          id: 'boy_aurora',
-          name: '極光星夜',
-          title: '月湖傳說勇者',
-          rarity: 'UR',
-          sheet: './hero_boy_aurora',
-          baseAtk: 56,
-          baseHp: 400,
-          atkColor: '#e879f9',
-          capRed: '#A855F7', capShade: '#6B21A8', capLight: '#F5D0FE',
-          sweater: '#FACC15', sweaterShade: '#CA8A04', sweaterRim: '#FEF9C3',
-          stripe: '#38BDF8', shorts: '#312E81', shortsShade: '#1E1B4B',
-          hair: '#FDE047', hairShade: '#CA8A04', hairLight: '#FFFFFF',
-          skills: [
-            { id: 'aurora_nova', icon: '🌟', name: '星耀破曉', desc: '造成 5 倍傷害並回復 25% 血量', color: '#e879f9' },
-            { id: 'upgrade_all', icon: '⬆️', name: '極光昇華', desc: '全場目標提升 1 階', color: '#fde047' }
-          ]
-        }
+        { id: 'boy_default',          name: '拿素',       title: '森林捕蟲少年',   rarity: 'R',   sheet: './hero',                  baseAtk: 24, baseHp: 200, atkColor: '#fde047', capRed: '#E63946', capShade: '#B4202D', capLight: '#FF7D87', sweater: '#3D9956', sweaterShade: '#266E39', sweaterRim: '#75C98B', stripe: '#E63946', shorts: '#3E5C76', shortsShade: '#283D50', hair: '#6B4226', hairShade: '#472814', hairLight: '#A8734A', skills: getHeroSkillsFromIds(['hs_power_attack']) },
+        { id: 'hero_r_02_nova',       name: '露花',       title: '可愛捕蟲少女',   rarity: 'R',   sheet: './hero_r_02_nova',        baseAtk: 26, baseHp: 190, atkColor: '#4ade80', capRed: '#0284C7', capShade: '#0369A1', capLight: '#7DD3FC', sweater: '#0EA5E9', sweaterShade: '#0369A1', sweaterRim: '#BAE6FD', stripe: '#FDE047', shorts: '#1E293B', shortsShade: '#0F172A', hair: '#334155', hairShade: '#1E293B', hairLight: '#64748B', skills: getHeroSkillsFromIds(['hs_heal_15']) },
+        { id: 'hero_r_03_chloe',      name: '克蘿伊',     title: '膽小美少女',     rarity: 'R',   sheet: './hero_r_03_chloe',       baseAtk: 30, baseHp: 150, atkColor: '#38bdf8', capRed: '#DB2777', capShade: '#9D174D', capLight: '#F472B6', sweater: '#F472B6', sweaterShade: '#BE185D', sweaterRim: '#FBCFE8', stripe: '#FFFFFF', shorts: '#312E81', shortsShade: '#1E1B4B', hair: '#92400E', hairShade: '#451A03', hairLight: '#D97706', skills: getHeroSkillsFromIds(['hs_addtime_2s']) },
+        { id: 'hero_r_04_barnaby',    name: '巴納比',     title: '貪食小胖胖',     rarity: 'R',   sheet: './hero_r_04_barnaby',     baseAtk: 18, baseHp: 300, atkColor: '#fb7185', capRed: '#EA580C', capShade: '#9A3412', capLight: '#FDBA74', sweater: '#F97316', sweaterShade: '#C2410C', sweaterRim: '#FED7AA', stripe: '#FEF08A', shorts: '#334155', shortsShade: '#0F172A', hair: '#451A03', hairShade: '#290E02', hairLight: '#78350F', skills: getHeroSkillsFromIds(['hs_absorb_50']) },
+        { id: 'hero_r_05_rowen',      name: '羅文',       title: '眼鏡醒目仔',     rarity: 'R',   sheet: './hero_r_05_rowen',       baseAtk: 22, baseHp: 180, atkColor: '#a78bfa', capRed: '#4F46E5', capShade: '#3730A3', capLight: '#818CF8', sweater: '#6366F1', sweaterShade: '#4338CA', sweaterRim: '#C7D2FE', stripe: '#38BDF8', shorts: '#1E293B', shortsShade: '#0F172A', hair: '#1E293B', hairShade: '#0F172A', hairLight: '#475569', skills: getHeroSkillsFromIds(['hs_target_change_10']) },
+        { id: 'hero_sr_01_colt',      name: '柯爾特',     title: '左輪牛仔',       rarity: 'SR',  sheet: './hero_sr_01_colt',       baseAtk: 38, baseHp: 240, atkColor: '#facc15', capRed: '#92400E', capShade: '#451A03', capLight: '#D97706', sweater: '#B45309', sweaterShade: '#78350F', sweaterRim: '#FDE68A', stripe: '#EF4444', shorts: '#1E293B', shortsShade: '#0F172A', hair: '#451A03', hairShade: '#290E02', hairLight: '#92400E', skills: getHeroSkillsFromIds(['hs_quick_hit']) },
+        { id: 'hero_sr_02_aurelius',  name: '奧雷留斯',   title: '金色盔甲新手',   rarity: 'SR',  sheet: './hero_sr_02_Aurelius',   baseAtk: 32, baseHp: 300, atkColor: '#fbbf24', capRed: '#D97706', capShade: '#92400E', capLight: '#FCD34D', sweater: '#F59E0B', sweaterShade: '#B45309', sweaterRim: '#FEF08A', stripe: '#FFFFFF', shorts: '#451A03', shortsShade: '#290E02', hair: '#78350F', hairShade: '#451A03', hairLight: '#B45309', skills: getHeroSkillsFromIds(['hs_power_attack']) },
+        { id: 'hero_sr_03_mochi',     name: '麻糬',       title: '貓耳萌系少女',   rarity: 'SR',  sheet: './hero_sr_03_Mochi',      baseAtk: 36, baseHp: 260, atkColor: '#f9a8d4', capRed: '#EC4899', capShade: '#9D174D', capLight: '#F9A8D4', sweater: '#FDF2F8', sweaterShade: '#FBCFE8', sweaterRim: '#FFFFFF', stripe: '#F472B6', shorts: '#334155', shortsShade: '#0F172A', hair: '#475569', hairShade: '#1E293B', hairLight: '#94A3B8', skills: getHeroSkillsFromIds(['hs_heal_15']) },
+        { id: 'hero_sr_04_scarlett',  name: '史嘉蕾',     title: '紅髮海盜船長',   rarity: 'SR',  sheet: './hero_sr_04_scarlett',   baseAtk: 40, baseHp: 200, atkColor: '#f87171', capRed: '#991B1B', capShade: '#450A0A', capLight: '#EF4444', sweater: '#DC2626', sweaterShade: '#991B1B', sweaterRim: '#FCA5A5', stripe: '#FACC15', shorts: '#111827', shortsShade: '#030712', hair: '#B91C1C', hairShade: '#7F1D1D', hairLight: '#F87171', skills: getHeroSkillsFromIds(['hs_attack_enhance']) },
+        { id: 'hero_sr_05_quill',     name: '奎爾',       title: '隨性小鴨',       rarity: 'SR',  sheet: './hero_sr_05_quill',      baseAtk: 32, baseHp: 220, atkColor: '#38bdf8', capRed: '#EAB308', capShade: '#A16207', capLight: '#FEF08A', sweater: '#0EA5E9', sweaterShade: '#0369A1', sweaterRim: '#BAE6FD', stripe: '#FFFFFF', shorts: '#334155', shortsShade: '#0F172A', hair: '#FACC15', hairShade: '#CA8A04', hairLight: '#FEF9C3', skills: getHeroSkillsFromIds(['hs_addtime_4s']) },
+        { id: 'hero_sr_06_bolt',      name: '博爾特',     title: '背包機器人',     rarity: 'SR',  sheet: './hero_sr_06_bolt',       baseAtk: 34, baseHp: 280, atkColor: '#7dd3fc', capRed: '#0284C7', capShade: '#075985', capLight: '#7DD3FC', sweater: '#64748B', sweaterShade: '#334155', sweaterRim: '#CBD5E1', stripe: '#38BDF8', shorts: '#1E293B', shortsShade: '#0F172A', hair: '#38BDF8', hairShade: '#0284C7', hairLight: '#E0F2FE', skills: getHeroSkillsFromIds(['hs_target_slow']) },
+        { id: 'hero_ssr_01_seraphiel',name: '賽拉菲爾',   title: '聖鎧戰士',       rarity: 'SSR', sheet: './hero_ssr_01_Seraphiel', baseAtk: 40, baseHp: 360, atkColor: '#fde047', capRed: '#FACC15', capShade: '#CA8A04', capLight: '#FEF9C3', sweater: '#F8FAFC', sweaterShade: '#CBD5E1', sweaterRim: '#FFFFFF', stripe: '#38BDF8', shorts: '#1E3A8A', shortsShade: '#172554', hair: '#FEF08A', hairShade: '#EAB308', hairLight: '#FFFFFF', skills: getHeroSkillsFromIds(['hs_power_attack', 'hs_heal_50']) },
+        { id: 'hero_ssr_02_cipher',   name: '賽弗',       title: '冰藍長髮少女',   rarity: 'SSR', sheet: './hero_ssr_02_cipher',    baseAtk: 48, baseHp: 280, atkColor: '#38bdf8', capRed: '#0EA5E9', capShade: '#0369A1', capLight: '#BAE6FD', sweater: '#0C4A6E', sweaterShade: '#082F49', sweaterRim: '#7DD3FC', stripe: '#38BDF8', shorts: '#0F172A', shortsShade: '#020617', hair: '#7DD3FC', hairShade: '#0284C7', hairLight: '#E0F2FE', skills: getHeroSkillsFromIds(['hs_quick_hit', 'hs_target_slow']) },
+        { id: 'hero_ssr_03_kaelen',   name: '凱倫',       title: '雙刃少年',       rarity: 'SSR', sheet: './hero_ssr_03_kaelen',    baseAtk: 46, baseHp: 320, atkColor: '#fb7185', capRed: '#E11D48', capShade: '#9F1239', capLight: '#FDA4AF', sweater: '#1F2937', sweaterShade: '#111827', sweaterRim: '#F43F5E', stripe: '#FB7185', shorts: '#0F172A', shortsShade: '#020617', hair: '#1E293B', hairShade: '#0F172A', hairLight: '#64748B', skills: getHeroSkillsFromIds(['hs_quick_hit', 'hs_addtime_4s']) },
+        { id: 'hero_ssr_04_sylvara',  name: '希爾瓦拉',   title: '綠精靈與靈貓',   rarity: 'SSR', sheet: './hero_ssr_04_sylvara',   baseAtk: 42, baseHp: 300, atkColor: '#4ade80', capRed: '#15803D', capShade: '#14532D', capLight: '#4ADE80', sweater: '#16A34A', sweaterShade: '#166534', sweaterRim: '#BBF7D0', stripe: '#FDE047', shorts: '#064E3B', shortsShade: '#022C22', hair: '#86EFAC', hairShade: '#16A34A', hairLight: '#DCFCE7', skills: getHeroSkillsFromIds(['hs_power_attack', 'hs_absorb_50']) },
+        { id: 'hero_ssr_05_ignis',    name: '伊格妮絲',   title: '紫金裝甲少女',   rarity: 'SSR', sheet: './hero_ssr_05_ignis',     baseAtk: 38, baseHp: 340, atkColor: '#c084fc', capRed: '#7E22CE', capShade: '#581C87', capLight: '#D8B4FE', sweater: '#6B21A8', sweaterShade: '#3B0764', sweaterRim: '#FACC15', stripe: '#FACC15', shorts: '#1E1B4B', shortsShade: '#0F172A', hair: '#C084FC', hairShade: '#7E22CE', hairLight: '#F3E8FF', skills: getHeroSkillsFromIds(['hs_stun', 'hs_attack_enhance']) },
+        { id: 'hero_ur_01_draven',    name: '德雷文',     title: '金甲勇者與小暴龍', rarity: 'UR', sheet: './hero_ur_01_draven',    baseAtk: 54, baseHp: 400, atkColor: '#fbbf24', capRed: '#B45309', capShade: '#78350F', capLight: '#FDE047', sweater: '#F59E0B', sweaterShade: '#B45309', sweaterRim: '#FEF9C3', stripe: '#DC2626', shorts: '#451A03', shortsShade: '#290E02', hair: '#DC2626', hairShade: '#991B1B', hairLight: '#FCA5A5', skills: getHeroSkillsFromIds(['hs_star_attack', 'hs_target_upgrade_1']) },
+        { id: 'hero_ur_02_chrona',    name: '克蘿娜',     title: '時之女神',       rarity: 'UR',  sheet: './hero_ur_02_chrona',     baseAtk: 56, baseHp: 360, atkColor: '#e879f9', capRed: '#A855F7', capShade: '#6B21A8', capLight: '#F5D0FE', sweater: '#FACC15', sweaterShade: '#CA8A04', sweaterRim: '#FEF9C3', stripe: '#38BDF8', shorts: '#312E81', shortsShade: '#1E1B4B', hair: '#FDE047', hairShade: '#CA8A04', hairLight: '#FFFFFF', skills: getHeroSkillsFromIds(['hs_target_freeze', 'hs_absorb_100']) },
+        { id: 'hero_ur_03_vexia',     name: '薇克希亞',   title: '幻影電競少女',   rarity: 'UR',  sheet: './hero_ur_03_vexia',      baseAtk: 52, baseHp: 420, atkColor: '#38bdf8', capRed: '#06B6D4', capShade: '#0E7490', capLight: '#67E8F9', sweater: '#0F172A', sweaterShade: '#020617', sweaterRim: '#22D3EE', stripe: '#E879F9', shorts: '#1E1B4B', shortsShade: '#020617', hair: '#E879F9', hairShade: '#A21CAF', hairLight: '#F5D0FE', skills: getHeroSkillsFromIds(['hs_target_change_20', 'hs_addcombo_3']) }
       ];
 
       const ChibiBoyV5Renderer = {
@@ -1205,13 +1148,14 @@
         tCtx.restore();
       }
 
-      function drawTargetEntity(tCtx, isOrb, x, y, tier, r, phase, scale) {
+      function drawTargetEntity(tCtx, isOrb, x, y, tier, r, phase, scale, isDark, isPoison) {
         const col = COLOR_PALETTE[Math.min(5, tier)];
         const customKey = (isOrb ? 'target_orb_' : 'target_ladybug_') + tier;
         const img = loadedImgs[customKey];
         tCtx.save();
         tCtx.translate(x, y);
         tCtx.scale(scale, scale);
+        if (isDark) tCtx.filter = 'grayscale(100%) contrast(1.1)';
 
         if (img && img.naturalWidth > 0) {
           const is2 = img.naturalWidth >= img.naturalHeight * 1.6;
@@ -1220,11 +1164,7 @@
           const colIdx = is2 ? (Math.floor(phase * 5) % 2) : 0;
           const drawSize = r * 2.25;
           tCtx.drawImage(img, colIdx * fw, 0, fw, fh, -drawSize * 0.5, -drawSize * 0.5, drawSize, drawSize);
-          tCtx.restore();
-          return;
-        }
-
-        if (isOrb) {
+        } else if (isOrb) {
           const pulse = 0.85 + 0.15 * Math.sin(phase * 4);
           const g = tCtx.createRadialGradient(-r * 0.3, -r * 0.3, r * 0.12, 0, 0, r * pulse);
           g.addColorStop(0, '#ffffff');
@@ -1239,6 +1179,16 @@
           tCtx.beginPath(); tCtx.ellipse(-r * 0.3, -r * 0.32, r * 0.28, r * 0.15, -0.5, 0, Math.PI * 2); tCtx.fill();
         } else {
           drawOriginalLadybug(tCtx, r, { body: col.body, multiSpot: tier === 5 }, phase);
+        }
+
+        if (isPoison) {
+          tCtx.filter = 'none';
+          tCtx.strokeStyle = '#c084fc';
+          tCtx.lineWidth = 2.5;
+          tCtx.beginPath(); tCtx.arc(0, 0, r * 1.05, 0, Math.PI * 2); tCtx.stroke();
+          tCtx.font = 'bold 12px sans-serif';
+          tCtx.textAlign = 'center';
+          tCtx.fillText('☠️', r * 0.6, -r * 0.6);
         }
         tCtx.restore();
       }
@@ -1301,7 +1251,6 @@
       runCosmosCanvas('coverBgCanvas');
       runCosmosCanvas('homeBgCanvas');
 
-      // 封面影片：Loading... → 載入完成變成「按一下」→ 點擊解除所有影片靜音並播放 video_intro
       const coverIntro = document.getElementById('coverIntroVideo');
       const coverLoop = document.getElementById('coverLoopVideo');
       const homeLoopVideo = document.getElementById('homeLoopVideo');
@@ -1374,7 +1323,6 @@
         audio.ensure();
         unlockAllVideosAudio();
 
-        // 第一次點擊：離開「按一下」黑幕，有聲播放開場影片
         if (!coverStarted) {
           coverStarted = true;
           coverIntro.classList.remove('opacity-0');
@@ -1451,7 +1399,7 @@
       btnRankBack.addEventListener('click', () => { if (!cheatFired) showScreen('home'); });
 
       // ============================================================
-      // 5. 回合制冒險戰鬥系統
+      // 5. 回合制冒險戰鬥系統（含全新 Stage 護盾與敵方技能 CD）
       // ============================================================
       const gameCanvas = document.getElementById('gameCanvas');
       const gCtx = gameCanvas.getContext('2d');
@@ -1476,6 +1424,43 @@
       window.addEventListener('resize', syncOrientationPause);
       window.addEventListener('orientationchange', syncOrientationPause);
 
+      function openEnemySkillModal(skill, curCd) {
+        document.getElementById('esModalIcon').textContent = skill.icon || '⚡';
+        document.getElementById('esModalName').textContent = skill.name || '敵方技能';
+        document.getElementById('esModalCd').textContent = curCd > 0 ? `冷卻中：剩餘 ${curCd} 回合（總冷卻 ${skill.cd} 回合）` : `已就緒！（冷卻 ${skill.cd} 回合）`;
+        document.getElementById('esModalDesc').textContent = skill.desc || '';
+        document.getElementById('enemySkillModal').classList.remove('hidden');
+      }
+      document.getElementById('esModalCloseBtn').addEventListener('click', () => {
+        document.getElementById('enemySkillModal').classList.add('hidden');
+      });
+
+      function renderEnemySkillsUI() {
+        const wrap = document.getElementById('enemySkillsContainer');
+        if (!wrap) return;
+        if (!battle || !battle.enemy || !battle.enemy.skillStates || battle.enemy.skillStates.length === 0) {
+          wrap.innerHTML = '';
+          return;
+        }
+        wrap.innerHTML = '';
+        battle.enemy.skillStates.forEach(st => {
+          const sk = ENEMY_SKILLS[st.id];
+          if (!sk) return;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'relative w-9 h-9 rounded-xl glass-panel border border-rose-400/60 flex items-center justify-center text-base active:scale-95 transition';
+          btn.title = sk.name;
+          btn.innerHTML = `<span>${sk.icon}</span>` + (st.cd > 0
+            ? `<span class="absolute -bottom-1 -right-1 px-1 rounded bg-slate-900 border border-sky-400 text-[8px] font-black text-sky-300 leading-tight">${st.cd}</span>`
+            : `<span class="absolute -bottom-1 -right-1 px-1 rounded bg-rose-500 text-[8px] font-black text-white leading-tight">!</span>`);
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            openEnemySkillModal(sk, st.cd);
+          });
+          wrap.appendChild(btn);
+        });
+      }
+
       function createBattleEntity(tier, W, H, topY) {
         const speed = FIXED_TARGET_BASE_SPEED * (0.85 + Math.random() * 0.3);
         const ang = Math.random() * Math.PI * 2;
@@ -1487,7 +1472,8 @@
           tier: Math.max(0, Math.min(5, tier)),
           r: 18 + tier * 2.5,
           phase: Math.random() * Math.PI * 2,
-          scaleAnim: 1
+          scaleAnim: 1,
+          poisoned: false
         };
       }
 
@@ -1502,7 +1488,7 @@
             vy: Math.sin(ang) * 0.75,
             r: 15.5,
             cooldown: 0,
-            maxCd: 2
+            maxCd: sk.cd || 3
           };
         });
       }
@@ -1515,7 +1501,48 @@
         SaveManager.save(saveData);
         const scale = 1 + (level - 1) * 0.14;
         const maxHp = Math.round(spec.hp * scale);
-        return { spec, hp: maxHp, maxHp, atk: Math.round(spec.atk * (1 + (level - 1) * 0.09)) };
+        const skillStates = (spec.skills || []).map(id => ({
+          id,
+          cd: (ENEMY_SKILLS[id] ? ENEMY_SKILLS[id].cd : 3)
+        }));
+        return {
+          spec,
+          hp: maxHp,
+          maxHp,
+          shieldStage: spec.shieldStage || 0,
+          shieldLayers: spec.shieldLayers || 0,
+          maxShieldLayers: spec.shieldLayers || 0,
+          atk: Math.round(spec.atk * (1 + (level - 1) * 0.09)),
+          skillStates
+        };
+      }
+
+      // 統一計算對敵人的傷害（有 Stage 護盾層數時阻擋傷害，破盾後才扣血）
+      function applyDamageToEnemy(rawDmg, W, bh, labelColor) {
+        if (!battle || !battle.enemy) return;
+        const en = battle.enemy;
+        const ex = W * 0.78, ey = bh - 34;
+
+        if (en.shieldLayers > 0) {
+          battle.floats.push({
+            x: ex,
+            y: ey - 22,
+            text: `🛡️ 護盾未破！(需 Stage ${en.shieldStage})`,
+            color: '#38bdf8',
+            life: 1.15
+          });
+          audio.playShieldUp();
+          return;
+        }
+
+        const dmg = Math.max(1, Math.round(rawDmg));
+        en.hp = Math.max(0, en.hp - dmg);
+        if (battle.absorbRatio > 0) {
+          const heal = Math.max(1, Math.round(dmg * battle.absorbRatio));
+          battle.heroHp = Math.min(battle.heroMaxHp, battle.heroHp + heal);
+          battle.floats.push({ x: W * 0.2, y: bh - 54, text: `🩸 +${heal} HP`, color: '#fb7185', life: 1.0 });
+        }
+        battle.floats.push({ x: ex, y: ey - 6, text: `-${dmg}`, color: labelColor || '#fde047', life: 1.1 });
       }
 
       function getStageSlotCenter(W, bh, tier) {
@@ -1654,20 +1681,24 @@
 
         battle = {
           level, isOrb: level > 10, wave: 0, turn: 1, paused: false,
-          phase: 'walk', timer: 8.0, maxTimer: 8.0, timerStarted: false,
+          phase: 'walk', timer: 8.0, maxTimer: 8.0, nextTurnTimePenalty: 0, timerStarted: false,
+          targetSpeedMult: 1.0, targetDarkMode: false, atkEnhanceMult: 1.0, absorbRatio: 0,
+          enemyStunned: false, bonusCombo: 0,
           phaseDelay: 1.5, bgScroll: 0, bossBgAlpha: 0,
-          bushShakeTimer: 0, enemySpawnAnim: 0, enemyState: 'idle', enemyStateStartT: 0, enemyDeathTimer: 0, heroDeathTimer: 0,
+          bushShakeTimer: 0, enemySpawnAnim: 0, enemyState: 'idle', enemyStateStartT: 0,
           turnScore: 0, comboCount: 0, lastTurnCombo: 0, displayCombo: 0,
           colorCounts: [0, 0, 0, 0, 0, 0], displayCounts: [0, 0, 0, 0, 0, 0],
           gatherQueue: [], gatherIndex: 0, gatherTimer: 0,
           chargeAtk: 0, displayAtk: 0, finalAtk: 0, comboMult: 1.0,
           comboFly: null, comboMergeFlash: 0, slashFxTimer: 0, fxParticles: [],
           hero, heroHp: hStats.hp, heroMaxHp: hStats.hp, heroAtk: hStats.atk, heroAnim: 'walk', heroAnimStartT: 0,
+          heroPoisonTurns: 0, heroPoisonDmg: 0,
           enemy: createEnemyForWave(level, 0),
           entities, skillTokens: spawnSkillTokens(W, H, topY, hero),
           trails: [], skinParticles: [], shockwaves: [], lassoPts: [], isDrawing: false, floats: [], totalT: 0,
           sessionId: mySessionId
         };
+        renderEnemySkillsUI();
         battleLastT = performance.now();
         battleRafId = requestAnimationFrame(battleLoop);
       }
@@ -1682,10 +1713,37 @@
       }
 
       function resetTurnState() {
+        const W = gameCanvas.width || 390;
+        const bh = Math.round((gameCanvas.height || 780) / 6);
+
+        if (battle.heroPoisonTurns > 0 && battle.heroHp > 0) {
+          battle.heroPoisonTurns -= 1;
+          const pdmg = Math.max(1, battle.heroPoisonDmg);
+          battle.heroHp = Math.max(0, battle.heroHp - pdmg);
+          setHeroAnim('hurt');
+          battle.floats.push({ x: W * 0.2, y: bh - 50, text: `☠️ 中毒 -${pdmg}`, color: '#c084fc', life: 1.15 });
+          audio.playHurt();
+          if (battle.heroHp <= 0) {
+            handleHeroDefeated();
+            return;
+          }
+        }
+
         battle.turn += 1;
         battle.phase = 'lasso';
-        battle.timer = battle.maxTimer;
+        const penalty = battle.nextTurnTimePenalty || 0;
+        battle.nextTurnTimePenalty = 0;
+        battle.timer = Math.max(3.5, battle.maxTimer - penalty);
+        if (penalty > 0) {
+          battle.floats.push({ x: W * 0.5, y: bh + 20, text: `⏳ 時間 -${penalty}s`, color: '#7dd3fc', life: 1.1 });
+        }
         battle.timerStarted = false;
+        battle.targetSpeedMult = 1.0;
+        battle.targetDarkMode = false;
+        battle.atkEnhanceMult = 1.0;
+        battle.absorbRatio = 0;
+        battle.enemyStunned = false;
+        battle.bonusCombo = 0;
         battle.turnScore = 0;
         battle.comboCount = 0;
         battle.lastTurnCombo = 0;
@@ -1704,6 +1762,10 @@
         setEnemyState('idle');
         setHeroAnim('idle');
         battle.skillTokens.forEach(tk => { if (tk.cooldown > 0) tk.cooldown = Math.max(0, tk.cooldown - 1); });
+        if (battle.enemy && battle.enemy.skillStates) {
+          battle.enemy.skillStates.forEach(st => { if (st.cd > 0) st.cd = Math.max(0, st.cd - 1); });
+          renderEnemySkillsUI();
+        }
       }
 
       function triggerSkillToken(tok) {
@@ -1713,33 +1775,64 @@
         const sk = tok.skill;
         tok.cooldown = tok.maxCd;
         audio.play(783.99, 0.2, 0.1, 'sine');
-        if (sk.id === 'heal_s') {
-          const add = Math.round(battle.heroMaxHp * 0.3);
+
+        if (sk.id === 'hs_heal_15') {
+          const add = Math.round(battle.heroMaxHp * 0.15);
           battle.heroHp = Math.min(battle.heroMaxHp, battle.heroHp + add);
           battle.floats.push({ x: tok.x, y: tok.y, text: `+${add} HP`, color: '#4ade80', life: 1.1 });
-        } else if (sk.id === 'time_plus') {
-          battle.timer = Math.min(battle.maxTimer + 4, battle.timer + 4);
-          battle.floats.push({ x: tok.x, y: tok.y, text: '⏱ +4秒！', color: '#38bdf8', life: 1.1 });
-        } else if (sk.id === 'slash_burst') {
-          const dmg = Math.round(battle.heroAtk * 2.5);
-          battle.enemy.hp = Math.max(0, battle.enemy.hp - dmg);
-          setHeroAnim('attack');
-          battle.floats.push({ x: W * 0.78, y: Math.max(44, bh - 36), text: `技能 -${dmg}`, color: '#fbbf24', life: 1.1 });
-        } else if (sk.id === 'slash_mega') {
-          const dmg = Math.round(battle.heroAtk * 4);
-          battle.enemy.hp = Math.max(0, battle.enemy.hp - dmg);
-          setHeroAnim('attack');
-          battle.floats.push({ x: W * 0.78, y: Math.max(44, bh - 36), text: `緋紅斬 -${dmg}`, color: '#fb7185', life: 1.1 });
-        } else if (sk.id === 'aurora_nova') {
-          const dmg = Math.round(battle.heroAtk * 5);
-          const add = Math.round(battle.heroMaxHp * 0.25);
-          battle.enemy.hp = Math.max(0, battle.enemy.hp - dmg);
+        } else if (sk.id === 'hs_heal_50') {
+          const add = Math.round(battle.heroMaxHp * 0.5);
           battle.heroHp = Math.min(battle.heroMaxHp, battle.heroHp + add);
+          battle.floats.push({ x: tok.x, y: tok.y, text: `+${add} HP`, color: '#22c55e', life: 1.1 });
+        } else if (sk.id === 'hs_addtime_2s') {
+          battle.timer += 2;
+          battle.floats.push({ x: tok.x, y: tok.y, text: '⏱ +2秒！', color: '#38bdf8', life: 1.1 });
+        } else if (sk.id === 'hs_addtime_4s') {
+          battle.timer += 4;
+          battle.floats.push({ x: tok.x, y: tok.y, text: '⏰ +4秒！', color: '#0ea5e9', life: 1.1 });
+        } else if (sk.id === 'hs_target_slow') {
+          battle.targetSpeedMult = 0.5;
+          battle.floats.push({ x: tok.x, y: tok.y, text: '❄️ 減速 50%', color: '#7dd3fc', life: 1.1 });
+        } else if (sk.id === 'hs_target_freeze') {
+          battle.targetSpeedMult = 0;
+          battle.floats.push({ x: tok.x, y: tok.y, text: '🧊 靜止！', color: '#e0f2fe', life: 1.1 });
+        } else if (sk.id === 'hs_attack_enhance') {
+          battle.atkEnhanceMult = 1.5;
+          battle.floats.push({ x: tok.x, y: tok.y, text: '💪 攻擊 ×1.5', color: '#f97316', life: 1.1 });
+        } else if (sk.id === 'hs_quick_hit') {
           setHeroAnim('attack');
-          battle.floats.push({ x: W * 0.5, y: Math.max(44, bh - 36), text: `星耀破曉 -${dmg}`, color: '#e879f9', life: 1.2 });
-        } else if (sk.id === 'upgrade_all') {
+          applyDamageToEnemy(battle.heroAtk * 2, W, bh, '#facc15');
+        } else if (sk.id === 'hs_power_attack') {
+          setHeroAnim('attack');
+          applyDamageToEnemy(battle.heroAtk * 3, W, bh, '#fb923c');
+        } else if (sk.id === 'hs_star_attack') {
+          setHeroAnim('attack');
+          applyDamageToEnemy(battle.heroAtk * 6, W, bh, '#e879f9');
+        } else if (sk.id === 'hs_target_change_10' || sk.id === 'hs_target_change_20') {
+          const count = sk.id === 'hs_target_change_20' ? 20 : 10;
+          const sorted = [...battle.entities].sort((a, b) => a.tier - b.tier).slice(0, count);
+          sorted.forEach(e => { if (e.tier < 2) { e.tier = 2; e.scaleAnim = 0.5; } });
+          battle.floats.push({ x: tok.x, y: tok.y, text: `🔄 ${count}隻→Stage3`, color: '#c084fc', life: 1.2 });
+        } else if (sk.id === 'hs_target_upgrade_1') {
           battle.entities.forEach(e => { if (e.tier < 5) { e.tier += 1; e.scaleAnim = 0.6; } });
-          battle.floats.push({ x: tok.x, y: tok.y, text: '全場升級！', color: '#fde047', life: 1.2 });
+          battle.floats.push({ x: tok.x, y: tok.y, text: '⬆️ 全場升 1 階！', color: '#fde047', life: 1.2 });
+        } else if (sk.id === 'hs_absorb_50') {
+          battle.absorbRatio = 0.5;
+          battle.floats.push({ x: tok.x, y: tok.y, text: '🩸 吸血 50%', color: '#fb7185', life: 1.1 });
+        } else if (sk.id === 'hs_absorb_100') {
+          battle.absorbRatio = 1.0;
+          battle.floats.push({ x: tok.x, y: tok.y, text: '💖 吸血 100%', color: '#f43f5e', life: 1.1 });
+        } else if (sk.id === 'hs_stun') {
+          battle.enemyStunned = true;
+          battle.floats.push({ x: tok.x, y: tok.y, text: '⛓️ 敵人無法攻擊', color: '#cbd5e1', life: 1.2 });
+        } else if (sk.id === 'hs_addcombo_3') {
+          battle.bonusCombo += 3;
+          battle.floats.push({ x: tok.x, y: tok.y, text: '🔗 Combo +3', color: '#fbbf24', life: 1.2 });
+        } else if (sk.id === 'hs_esclear') {
+          battle.targetDarkMode = false;
+          battle.targetSpeedMult = 1.0;
+          battle.entities.forEach(e => { e.poisoned = false; });
+          battle.floats.push({ x: tok.x, y: tok.y, text: '✨ 淨化完成！', color: '#6ee7b7', life: 1.2 });
         }
         if (battle.enemy.hp <= 0) handleEnemyDefeated();
       }
@@ -1754,6 +1847,7 @@
         audio.playDeath();
         if (battle.wave >= 4) {
           battle.phase = 'victory';
+          renderEnemySkillsUI();
           const banner = document.getElementById('battleFlashBanner');
           const txt = document.getElementById('battleFlashText');
           txt.textContent = '戰鬥勝利！';
@@ -1789,6 +1883,7 @@
           battle.wave += 1;
           battle.enemy = createEnemyForWave(battle.level, battle.wave);
           battle.phase = 'walk'; battle.phaseDelay = 1.5; setEnemyState('idle'); battle.enemySpawnAnim = 0;
+          renderEnemySkillsUI();
           battle.floats.push({ x: W * 0.5, y: 80, text: `新敵人：${battle.enemy.spec.name}`, color: '#fde047', life: 1.2 });
         }
       }
@@ -1823,6 +1918,16 @@
         const captured = battle.entities.filter(e => pointInPoly(e.x, e.y, pts));
         const W = gameCanvas.width, H = gameCanvas.height, bh = Math.round(H / 6);
 
+        // 若圈到帶毒目標，角色中毒且 Combo 歸零
+        if (captured.some(e => e.poisoned)) {
+          battle.heroPoisonTurns = 2;
+          battle.heroPoisonDmg = Math.max(3, Math.round(battle.enemy.atk * 0.4));
+          battle.comboCount = 0;
+          battle.displayCombo = 0;
+          battle.floats.push({ x: W * 0.5, y: bh + 60, text: '☠️ 觸碰毒素！Combo 歸零', color: '#d8b4fe', life: 1.2 });
+          audio.playHurt();
+        }
+
         if (captured.length === 2 && captured[0].tier === captured[1].tier) {
           const [a, b] = captured;
           const t = a.tier, mx = (a.x + b.x) * 0.5, my = (a.y + b.y) * 0.5;
@@ -1833,6 +1938,21 @@
           battle.turnScore += ptsGain;
           audio.playTrailTransfer();
           battle.floats.push({ x: mx, y: my, text: `+${ptsGain}`, color: '#fde047', life: 0.9 });
+
+          // 破盾判定：圈中並配對護盾指定的 Stage（t + 1 === shieldStage）即可敲掉 1 層護盾
+          const en = battle.enemy;
+          if (en && en.shieldLayers > 0 && (t + 1) === en.shieldStage) {
+            en.shieldLayers -= 1;
+            const ex = W * 0.78, ey = bh - 34;
+            battle.shockwaves.push({ x: ex, y: ey, r: 8, maxR: 54, color: '#38bdf8', life: 0.45, maxLife: 0.45 });
+            if (en.shieldLayers <= 0) {
+              battle.floats.push({ x: ex, y: ey - 24, text: '🛡️ 護盾完全破裂！', color: '#7dd3fc', life: 1.25 });
+              audio.playGlassShatter();
+            } else {
+              battle.floats.push({ x: ex, y: ey - 24, text: `🛡️ 護盾 -1 (剩 ${en.shieldLayers} 層)`, color: '#38bdf8', life: 1.1 });
+              audio.playShieldUp();
+            }
+          }
 
           if (getActiveSkin().fx === 'pokeball') {
             for (let i = 0; i < 8; i++) {
@@ -1899,34 +2019,114 @@
           onArrive: () => {
             if (!battle || battle !== trailBattleRef || battle.enemy !== targetEnemyRef || battle.phase !== 'hero_attack') return;
             const dmg = Math.max(1, battle.finalAtk);
-            battle.enemy.hp = Math.max(0, battle.enemy.hp - dmg);
             setEnemyState('hurt'); battle.slashFxTimer = 0.28;
             for (let k = 0; k < 14; k++) {
               battle.fxParticles.push({ x: W * 0.78, y: bh - 32, vx: (Math.random() - 0.5) * 4.5, vy: -1 - Math.random() * 2.8, r: 4, color: k % 2 ? '#ffffff' : atkColor, life: 0.45, maxLife: 0.45 });
             }
-            battle.floats.push({ x: W * 0.78, y: bh - 34, text: `-${dmg}`, color: atkColor, life: 1.1 });
+            applyDamageToEnemy(dmg, W, bh, atkColor);
             audio.playHurt();
           }
         });
       }
 
       function fireEnemyAttack(W, bh) {
-        battle.phase = 'enemy_attack'; battle.phaseDelay = 0.95; setEnemyState('attack');
+        if (battle.enemyStunned) {
+          battle.floats.push({ x: W * 0.78, y: bh - 44, text: '⛓️ 暈眩・無法攻擊！', color: '#cbd5e1', life: 1.1 });
+          battle.phase = 'enemy_attack';
+          battle.phaseDelay = 0.6;
+          return;
+        }
+        const en = battle.enemy;
+        battle.phase = 'enemy_attack';
+        battle.phaseDelay = 1.05;
+        setEnemyState('attack');
         audio.playAttack();
-        spawnBattleTrail('enemy_poison', W * 0.74, bh - 34, W * 0.22, bh - 36, {
-          color: '#a855f7', isVenom: true, arc: -20, speed: 1.85,
-          onArrive: () => {
-            if (!battle || battle.phase !== 'enemy_attack') return;
-            const edmg = battle.enemy.atk;
-            battle.heroHp = Math.max(0, battle.heroHp - edmg);
-            setHeroAnim('hurt');
-            for (let k = 0; k < 10; k++) {
-              battle.fxParticles.push({ x: W * 0.22, y: bh - 34, vx: (Math.random() - 0.5) * 4, vy: -1 - Math.random() * 2.5, r: 4, color: '#c084fc', life: 0.45, maxLife: 0.45 });
+
+        const ex = W * 0.74, ey = bh - 34;
+        const hx = W * 0.22, hy = bh - 36;
+
+        const hitHero = (dmgAmount, trailColor, isVenom) => {
+          spawnBattleTrail('enemy_poison', ex, ey, hx, hy, {
+            color: trailColor || '#a855f7',
+            isVenom: Boolean(isVenom),
+            arc: -20,
+            speed: 1.85,
+            onArrive: () => {
+              if (!battle || battle.phase !== 'enemy_attack') return;
+              const edmg = Math.max(1, Math.round(dmgAmount));
+              battle.heroHp = Math.max(0, battle.heroHp - edmg);
+              setHeroAnim('hurt');
+              for (let k = 0; k < 10; k++) {
+                battle.fxParticles.push({ x: hx, y: bh - 34, vx: (Math.random() - 0.5) * 4, vy: -1 - Math.random() * 2.5, r: 4, color: trailColor || '#c084fc', life: 0.45, maxLife: 0.45 });
+              }
+              battle.floats.push({ x: W * 0.2, y: bh - 34, text: `-${edmg}`, color: '#f87171', life: 1.1 });
+              audio.playHurt();
             }
-            battle.floats.push({ x: W * 0.2, y: bh - 34, text: `-${edmg}`, color: '#f87171', life: 1.1 });
-            audio.playHurt();
+          });
+        };
+
+        // 檢查敵方是否有冷卻歸零的技能
+        let triggered = null;
+        for (const st of en.skillStates) {
+          if (st.cd <= 0 && ENEMY_SKILLS[st.id]) {
+            triggered = st;
+            break;
           }
-        });
+        }
+
+        if (!triggered) {
+          hitHero(en.atk, '#fb7185', false);
+          return;
+        }
+
+        const sk = ENEMY_SKILLS[triggered.id];
+        triggered.cd = sk.cd;
+        renderEnemySkillsUI();
+        battle.floats.push({ x: W * 0.76, y: bh - 56, text: `${sk.icon} ${sk.name}！`, color: '#fde047', life: 1.25 });
+
+        if (sk.id === 'es_toxic' || sk.id === 'es_toxicex') {
+          const cnt = sk.id === 'es_toxicex' ? 20 : 5;
+          battle.entities.slice(0, cnt).forEach(e => { e.poisoned = true; });
+          hitHero(en.atk, '#a855f7', true);
+        } else if (sk.id === 'es_shield_1' || sk.id === 'es_shield_2') {
+          const add = sk.id === 'es_shield_2' ? 2 : 1;
+          en.shieldLayers = Math.min(Math.max(en.maxShieldLayers, en.shieldLayers + add), en.shieldLayers + add);
+          if (!en.shieldStage) en.shieldStage = 3;
+          audio.playShieldUp();
+          hitHero(en.atk * 0.7, '#38bdf8', false);
+        } else if (sk.id === 'es_heal_30' || sk.id === 'es_heal_60') {
+          const ratio = sk.id === 'es_heal_60' ? 0.7 : 0.3;
+          const heal = Math.round(en.maxHp * ratio);
+          en.hp = Math.min(en.maxHp, en.hp + heal);
+          battle.floats.push({ x: W * 0.78, y: bh - 20, text: `💚 +${heal}`, color: '#4ade80', life: 1.2 });
+          hitHero(en.atk * 0.7, '#4ade80', false);
+        } else if (sk.id === 'es_double_hit') {
+          battle.phaseDelay = 1.3;
+          hitHero(en.atk, '#fb7185', false);
+          setTimeout(() => { if (battle && battle.phase === 'enemy_attack' && battle.heroHp > 0) hitHero(en.atk, '#f43f5e', false); }, 340);
+        } else if (sk.id === 'es_trible_hit') {
+          battle.phaseDelay = 1.65;
+          hitHero(en.atk, '#c084fc', true);
+          setTimeout(() => { if (battle && battle.phase === 'enemy_attack' && battle.heroHp > 0) hitHero(en.atk, '#a855f7', true); }, 320);
+          setTimeout(() => { if (battle && battle.phase === 'enemy_attack' && battle.heroHp > 0) hitHero(en.atk, '#9333ea', true); }, 640);
+        } else if (sk.id === 'es_speed') {
+          battle.targetSpeedMult = 1.8;
+          hitHero(en.atk, '#38bdf8', false);
+        } else if (sk.id === 'es_lowtime_2') {
+          battle.nextTurnTimePenalty = 2;
+          hitHero(en.atk, '#7dd3fc', false);
+        } else if (sk.id === 'es_lowtime_4') {
+          battle.nextTurnTimePenalty = 4;
+          hitHero(en.atk, '#38bdf8', false);
+        } else if (sk.id === 'es_target_dark') {
+          battle.targetDarkMode = true;
+          hitHero(en.atk, '#64748b', false);
+        } else if (sk.id === 'es_target_downgrade') {
+          battle.entities.forEach(e => { if (e.tier >= 1) e.tier -= 1; });
+          hitHero(en.atk, '#a855f7', false);
+        } else {
+          hitHero(en.atk, '#fb7185', false);
+        }
       }
 
       function startGatherPhase(W, bh) {
@@ -1936,7 +2136,7 @@
           for (let k = 0; k < cnt; k++) q.push({ tier: t, dmg: Math.max(4, Math.round(battle.heroAtk * (0.28 + t * 0.16))) });
         }
         battle.colorCounts = [0, 0, 0, 0, 0, 0];
-        const finalCombo = battle.comboCount;
+        const finalCombo = battle.comboCount + (battle.bonusCombo || 0);
         battle.lastTurnCombo = finalCombo;
         battle.comboCount = 0;
         if (q.length === 0) {
@@ -1949,7 +2149,7 @@
         battle.gatherQueue = q; battle.gatherIndex = 0; battle.gatherTimer = 0.05;
         battle.chargeAtk = 0; battle.displayAtk = 0;
         battle.comboMult = 1 + Math.max(0, finalCombo - 1) * 0.2;
-        battle.finalAtk = Math.round(q.reduce((sum, item) => sum + item.dmg, 0) * battle.comboMult);
+        battle.finalAtk = Math.round(q.reduce((sum, item) => sum + item.dmg, 0) * battle.comboMult * (battle.atkEnhanceMult || 1));
       }
 
       function getComboBadgeCenterInCanvas() {
@@ -2075,10 +2275,11 @@
           }
 
           if (battle.phase === 'lasso') {
+            const spdM = battle.targetSpeedMult !== undefined ? battle.targetSpeedMult : 1.0;
             battle.entities.forEach(e => {
               e.phase += dt * 1.4;
               if (e.scaleAnim < 1) e.scaleAnim = Math.min(1, e.scaleAnim + dt * 4);
-              e.x += e.vx * dt * 60; e.y += e.vy * dt * 60;
+              e.x += e.vx * spdM * dt * 60; e.y += e.vy * spdM * dt * 60;
               if (e.x < 22) { e.x = 22; e.vx = Math.abs(e.vx); }
               if (e.x > W - 22) { e.x = W - 22; e.vx = -Math.abs(e.vx); }
               if (e.y < topY + 24) { e.y = topY + 24; e.vy = Math.abs(e.vy); }
@@ -2105,7 +2306,7 @@
         }
         document.getElementById('battlePhaseBadge').textContent =
           battle.phase === 'lasso' ? (battle.timerStarted ? `套索 ${battle.timer.toFixed(1)}s` : '點擊開始計時')
-            : (battle.phase === 'walk' ? '前進中...' : (battle.phase === 'boss_intro' ? 'BOSS 登場！' : (battle.phase === 'gather_energy' || battle.phase === 'combo_merge' ? '能量蓄力！' : (battle.phase === 'hero_attack' ? '主角攻擊！' : (battle.phase === 'enemy_attack' ? '敵方攻擊！' : '結算')))));
+            : (battle.phase === 'walk' ? '前進中...' : (battle.phase === 'boss_intro' ? 'BOSS 登場！' : (battle.phase === 'gather_energy' || battle.phase === 'combo_merge' ? '能量蓄力！' : (battle.phase === 'hero_attack' ? '主角攻擊！' : (battle.phase === 'enemy_attack' ? '敵方行動！' : '結算')))));
 
         const bgGrad = gCtx.createLinearGradient(0, 0, 0, bh);
         bgGrad.addColorStop(0, battle.enemy.spec.isBoss ? '#4c0519' : '#064e3b');
@@ -2131,7 +2332,6 @@
 
         drawStoryBush(gCtx, W * 0.78, bh - 2, battle.bushShakeTimer > 0, battle.phase === 'walk' ? 0 : battle.enemySpawnAnim, battle.totalT);
 
-        // 傳入動作經過時間，確保 attack / hurt / dead 每次都從第 0 格開始播放
         const heroElapsedT = Math.max(0, battle.totalT - (battle.heroAnimStartT || 0));
         drawHeroVisual(gCtx, battle.hero, W * 0.2, bh - 2, Math.max(0.45, Math.min(0.62, bh / 190)), Math.max(52, Math.min(120, bh - 14)), battle.heroAnim, heroElapsedT);
 
@@ -2149,7 +2349,7 @@
           gCtx.restore();
         }
 
-        const ex = W * 0.78, ey = bh - 34;
+        const ex = W * 0.74, ey = bh - 34;
         if (battle.phase !== 'walk') {
           const enemyElapsedT = Math.max(0, battle.totalT - (battle.enemyStateStartT || 0));
           const drawnEnemySheet = draw5x5Sheet(gCtx, SPRITE_SHEETS['enemy_' + battle.enemy.spec.id], ex, bh - 2, battle.enemy.spec.isBoss ? Math.min(120, bh - 12) : Math.min(84, bh - 20), battle.enemyState, enemyElapsedT);
@@ -2164,10 +2364,39 @@
               gCtx.strokeStyle = '#fff'; gCtx.lineWidth = 2; gCtx.stroke();
             }
           }
-          const ew = 84, eh = 7;
-          gCtx.fillStyle = 'rgba(0,0,0,0.65)'; gCtx.fillRect(ex - ew * 0.5, ey - 38, ew, eh);
+
+          // 敵人 Stage 護盾（左側顯示對應 Stage 目標小圖示 × 層數，連接護盾條）
+          if (battle.enemy.shieldLayers > 0) {
+            gCtx.save();
+            gCtx.strokeStyle = `rgba(56, 189, 248, ${0.55 + 0.3 * Math.sin(battle.totalT * 5)})`;
+            gCtx.lineWidth = 3;
+            gCtx.shadowColor = '#0ea5e9';
+            gCtx.shadowBlur = 14;
+            gCtx.beginPath();
+            gCtx.arc(ex, ey + 2, battle.enemy.spec.isBoss ? 34 : 26, Math.PI * 0.85, Math.PI * 2.15);
+            gCtx.stroke();
+            gCtx.restore();
+
+            const barW = 88, barX = ex - barW * 0.5, barY = ey - 48;
+            const stageIdx = Math.max(0, Math.min(5, (battle.enemy.shieldStage || 3) - 1));
+            // 護盾條左邊：對應 Stage 小圖示 × 剩餘層數
+            drawTargetEntity(gCtx, battle.isOrb, barX - 24, barY + 2, stageIdx, 8.5, battle.totalT, 1, false, false);
+            gCtx.fillStyle = '#bae6fd';
+            gCtx.font = '900 10px sans-serif';
+            gCtx.textAlign = 'left';
+            gCtx.fillText(`×${battle.enemy.shieldLayers}`, barX - 13, barY + 5);
+            // 連接護盾條
+            gCtx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+            gCtx.fillRect(barX, barY, barW, 5);
+            gCtx.fillStyle = '#38bdf8';
+            gCtx.fillRect(barX, barY, barW, 5);
+          }
+
+          // 敵人血條
+          const ew = 88, eh = 7;
+          gCtx.fillStyle = 'rgba(0,0,0,0.72)'; gCtx.fillRect(ex - ew * 0.5, ey - 40, ew, eh);
           gCtx.fillStyle = battle.enemy.spec.isBoss ? '#f43f5e' : '#fb923c';
-          gCtx.fillRect(ex - ew * 0.5, ey - 38, ew * Math.max(0, battle.enemy.hp / battle.enemy.maxHp), eh);
+          gCtx.fillRect(ex - ew * 0.5, ey - 40, ew * Math.max(0, battle.enemy.hp / battle.enemy.maxHp), eh);
         }
 
         battle.fxParticles.forEach(fp => {
@@ -2190,7 +2419,8 @@
         gCtx.fillStyle = battle.heroHp / battle.heroMaxHp < 0.3 ? '#ef4444' : '#22c55e';
         gCtx.fillRect(10, bh + 10, hpW * Math.max(0, battle.heroHp / battle.heroMaxHp), 14);
         gCtx.fillStyle = '#fff'; gCtx.font = 'bold 10px sans-serif'; gCtx.textAlign = 'center';
-        gCtx.fillText(`HP ${Math.round(battle.heroHp)}/${battle.heroMaxHp}`, 10 + hpW * 0.5, bh + 20.5);
+        const poisonTag = battle.heroPoisonTurns > 0 ? ` ☠️${battle.heroPoisonTurns}T` : '';
+        gCtx.fillText(`HP ${Math.round(battle.heroHp)}/${battle.heroMaxHp}${poisonTag}`, 10 + hpW * 0.5, bh + 20.5);
 
         const rightStart = 18 + hpW, slotW = (W - rightStart - 8) / 6;
         for (let c = 0; c < 6; c++) {
@@ -2202,7 +2432,7 @@
         }
 
         gCtx.fillStyle = battle.isOrb ? '#0c1a3a' : '#0b2b1d'; gCtx.fillRect(0, topY, W, H - topY);
-        battle.entities.forEach(e => drawTargetEntity(gCtx, battle.isOrb, e.x, e.y, e.tier, e.r, e.phase, e.scaleAnim));
+        battle.entities.forEach(e => drawTargetEntity(gCtx, battle.isOrb, e.x, e.y, e.tier, e.r, e.phase, e.scaleAnim, battle.targetDarkMode, e.poisoned));
         battle.skillTokens.forEach(tk => {
           gCtx.save(); gCtx.globalAlpha = tk.cooldown > 0 ? 0.42 : 1;
           gCtx.fillStyle = '#0f172a'; gCtx.strokeStyle = tk.skill.color; gCtx.lineWidth = 2.5;
@@ -2306,14 +2536,14 @@
         if (!battle) return; battle.paused = false; document.getElementById('pauseModal').classList.add('hidden');
       });
       document.getElementById('btnPauseStages').addEventListener('click', () => {
-        battle = null; document.getElementById('pauseModal').classList.add('hidden'); renderStageSelect(); showScreen('stages');
+        battle = null; renderEnemySkillsUI(); document.getElementById('pauseModal').classList.add('hidden'); renderStageSelect(); showScreen('stages');
       });
       document.getElementById('brStagesBtn').addEventListener('click', () => {
-        battle = null; document.getElementById('battleResultModal').classList.add('hidden'); renderStageSelect(); showScreen('stages');
+        battle = null; renderEnemySkillsUI(); document.getElementById('battleResultModal').classList.add('hidden'); renderStageSelect(); showScreen('stages');
       });
 
       // ============================================================
-      // 6. 裝備頁 (同步使用 GitHub 新精靈圖)
+      // 6. 裝備頁
       // ============================================================
       let previewHeroId = saveData.selectedHeroId;
       function renderEquipScreen(tab) {
@@ -2357,7 +2587,7 @@
           document.getElementById('equipHeroLevel').textContent = `Lv.${st.level}`;
           document.getElementById('equipHeroAtk').innerHTML = formatStatHtml(st.baseAtk, st.atkBonus);
           document.getElementById('equipHeroHp').innerHTML = formatStatHtml(st.baseHp, st.hpBonus);
-          document.getElementById('equipHeroSkills').innerHTML = cur.skills.map(s => `<div class="bg-white/10 rounded-xl px-2.5 py-1.5">${s.icon} <span class="font-bold text-white">${s.name}</span>：${s.desc}</div>`).join('');
+          document.getElementById('equipHeroSkills').innerHTML = cur.skills.map(s => `<div class="bg-white/10 rounded-xl px-2.5 py-1.5">${s.icon} <span class="font-bold text-white">${s.name}</span> (CD:${s.cd}T)：${s.desc}</div>`).join('');
           const cv = document.getElementById('equipHeroCanvas');
           const c = cv.getContext('2d');
           c.clearRect(0, 0, cv.width, cv.height);
@@ -2406,7 +2636,7 @@
       document.getElementById('equipTabLasso').addEventListener('click', () => renderEquipScreen('lasso'));
 
       // ============================================================
-      // 7. 圖鑑頁 (同步使用 GitHub 新精靈圖)
+      // 7. 圖鑑頁
       // ============================================================
       function openDexDetail(title, sub, statsHtml, drawFn) {
         document.getElementById('dexDetailTitle').textContent = title;
@@ -2451,7 +2681,7 @@
               card.addEventListener('click', () => openDexDetail(
                 h.name, `${h.rarity}・${h.title}`,
                 `<div>等級：<b>Lv.${st.level} / 10</b></div><div>攻擊力：<b>${formatStatHtml(st.baseAtk, st.atkBonus)}</b></div><div>血量：<b>${formatStatHtml(st.baseHp, st.hpBonus)}</b></div>` +
-                h.skills.map(s => `<div>${s.icon} ${s.name}：${s.desc}</div>`).join(''),
+                h.skills.map(s => `<div>${s.icon} ${s.name} (CD:${s.cd}T)：${s.desc}</div>`).join(''),
                 dc => drawHeroVisual(dc, h, 60, 110, 0.78, 96, 'idle', 0)
               ));
             }
@@ -2486,9 +2716,14 @@
             lbl.textContent = seen ? e.name : '???';
             card.appendChild(lbl);
             if (seen) {
+              const skHtml = (e.skills || []).map(id => {
+                const sk = ENEMY_SKILLS[id];
+                return sk ? `<div>${sk.icon} <b>${sk.name}</b> (CD:${sk.cd}T)：${sk.desc}</div>` : '';
+              }).join('') || '<div>無特殊技能</div>';
+              const shTxt = e.shieldLayers > 0 ? `Stage ${e.shieldStage} × ${e.shieldLayers} 層` : '無護盾';
               card.addEventListener('click', () => openDexDetail(
                 e.name, e.isBoss ? 'BOSS 強敵' : '一般敵人',
-                `<div>基礎 HP：<b>${e.hp}</b></div><div>基礎攻擊：<b>${e.atk}</b></div><div>技能：<b>${e.skillDesc}</b></div>`,
+                `<div>基礎 HP：<b>${e.hp}</b></div><div>基礎攻擊：<b>${e.atk}</b></div><div>護盾：<b>${shTxt}</b></div>${skHtml}`,
                 dc => drawEnemyVisual(dc, e, 60, 108, 60, e.isBoss ? 38 : 28, e.isBoss ? 94 : 76, 'idle', 0)
               ));
             }
@@ -2510,7 +2745,7 @@
       }
 
       // ============================================================
-      // 8. 月夜湖泊抽角色演出 (防加速 + 雙格式影片置換 + 迷霧粒子 + 精修捕蟲網)
+      // 8. 月夜湖泊抽角色演出
       // ============================================================
       const gachaCanvas = document.getElementById('gachaCanvas');
       const gachaCtx = gachaCanvas.getContext('2d');
